@@ -1,0 +1,206 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { X } from 'lucide-react';
+import { commandNames, runCommand, type Line, type TermCtx } from '@/lib/terminalCommands';
+import { useAchievements } from '@/lib/achievements';
+import { useQuality, useQualityStore } from '@/lib/quality';
+import { useSound } from '@/lib/sound';
+import { useBus } from '@/lib/bus';
+import { useGoSection, useOpenProjectPage } from '@/lib/navigation';
+import { copyText } from '@/lib/clipboard';
+import { requestReboot } from '@/lib/intro';
+import { person } from '@/config/site';
+
+type Ctx = { open: boolean; setOpen: (o: boolean) => void; toggleOverdrive: () => boolean };
+const TerminalContext = createContext<Ctx | null>(null);
+
+export function useTerminal() {
+  const c = useContext(TerminalContext);
+  if (!c) throw new Error('TerminalProvider missing');
+  return c;
+}
+
+const toneClass: Record<string, string> = {
+  plain: 'text-platinum/90',
+  muted: 'text-platinum-muted',
+  accent: 'text-violet-300',
+  ok: 'text-success-300',
+  warn: 'text-warning-300',
+  err: 'text-error-300',
+};
+
+const greeting: Line[] = [
+  { text: `${person.firstName.toLowerCase()}-os terminal v0.1 — you found the back door.`, tone: 'accent' },
+  { text: 'Type `help` to begin. Press Esc to leave.', tone: 'muted' },
+];
+
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+
+export function TerminalProvider({ children }: { children: ReactNode }) {
+  const [open, setOpenState] = useState(false);
+  const bus = useBus();
+  const { unlock } = useAchievements();
+
+  const setOpen = useCallback(
+    (o: boolean) => {
+      setOpenState(o);
+      if (o) unlock('terminal');
+    },
+    [unlock],
+  );
+
+  const toggleOverdrive = useCallback(() => {
+    bus.overdrive.on = !bus.overdrive.on;
+    if (bus.overdrive.on) unlock('konami');
+    return bus.overdrive.on;
+  }, [bus, unlock]);
+
+  useEffect(() => {
+    let seq: string[] = [];
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      const typing = t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable;
+      if (!typing && (e.key === '`' || e.key === '~')) {
+        e.preventDefault();
+        setOpenState((o) => {
+          if (!o) unlock('terminal');
+          return !o;
+        });
+        return;
+      }
+      if (typing) return;
+      seq = [...seq, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-KONAMI.length);
+      if (seq.join() === KONAMI.join()) {
+        seq = [];
+        toggleOverdrive();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [toggleOverdrive, unlock]);
+
+  const value = useMemo(() => ({ open, setOpen, toggleOverdrive }), [open, setOpen, toggleOverdrive]);
+  return (
+    <TerminalContext.Provider value={value}>
+      {children}
+      {open && <TerminalPanel />}
+    </TerminalContext.Provider>
+  );
+}
+
+function TerminalPanel() {
+  const { setOpen, toggleOverdrive } = useTerminal();
+  const { unlock, unlocked } = useAchievements();
+  const quality = useQuality();
+  const store = useQualityStore();
+  const sound = useSound();
+  const goSection = useGoSection();
+  const openProject = useOpenProjectPage();
+  const [lines, setLines] = useState<Line[]>(greeting);
+  const [value, setValue] = useState('');
+  const history = useRef<string[]>([]);
+  const hIndex = useRef(-1);
+  const input = useRef<HTMLInputElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const qualityRef = useRef(quality);
+  qualityRef.current = quality;
+  const unlockedRef = useRef(unlocked);
+  unlockedRef.current = unlocked;
+
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    input.current?.focus();
+    return () => prev?.focus?.();
+  }, []);
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  }, [lines]);
+
+  const ctx: TermCtx = {
+    navigate: (to) => (to.startsWith('/projects/') ? openProject(to.split('/').pop()!) : goSection(to)),
+    goSection,
+    setQuality: quality.setMode,
+    qualityInfo: () => `quality: ${qualityRef.current.mode} (rendering at ${qualityRef.current.tier})`,
+    renderer: () => qualityRef.current.renderer,
+    fps: () => store.fps(),
+    reboot: () =>
+      window.setTimeout(() => {
+        setOpen(false);
+        requestReboot();
+        if (window.location.pathname !== '/') goSection('hero');
+      }, 700),
+    sound: sound.setEnabled,
+    unlock,
+    unlocked: () => unlockedRef.current,
+    toggleOverdrive,
+    close: () => window.setTimeout(() => setOpen(false), 450),
+    copy: (t) => void copyText(t),
+  };
+
+  const submit = () => {
+    const cmd = value;
+    setValue('');
+    hIndex.current = -1;
+    if (cmd.trim()) history.current = [cmd, ...history.current].slice(0, 50);
+    const out = runCommand(cmd, ctx);
+    if (out === 'clear') setLines([]);
+    else setLines((l) => [...l, { text: `› ${cmd}`, tone: 'muted' }, ...out]);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') submit();
+    else if (e.key === 'Escape') setOpen(false);
+    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const h = history.current;
+      hIndex.current = Math.max(-1, Math.min(h.length - 1, hIndex.current + (e.key === 'ArrowUp' ? 1 : -1)));
+      setValue(hIndex.current >= 0 ? h[hIndex.current] : '');
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      const match = commandNames.filter((c) => c.startsWith(value.trim()));
+      if (match.length === 1) setValue(match[0] + ' ');
+      else if (match.length > 1) setLines((l) => [...l, { text: match.join('   '), tone: 'muted' }]);
+    }
+  };
+
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-[90] flex justify-center p-3 md:p-6" role="dialog" aria-modal="false" aria-label="Interactive terminal">
+      <div
+        className="boot-line w-full max-w-3xl border border-violet-400/25 bg-obsidian/95 backdrop-blur-xl"
+        style={{ boxShadow: '0 24px 48px rgb(0 0 0 / 0.5), 0 0 60px rgb(134 92 255 / 0.12)' }}
+        onClick={() => input.current?.focus()}
+      >
+        <div className="flex items-center justify-between border-b hairline px-4 py-2">
+          <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-platinum-muted">~/{person.firstName.toLowerCase()} — zsh-ish</p>
+          <button type="button" onClick={() => setOpen(false)} className="p-1 text-platinum-muted transition-colors hover:text-platinum" aria-label="Close terminal">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div ref={scroller} className="h-64 overflow-y-auto px-4 py-3 font-mono text-[13px] leading-relaxed md:h-80" aria-live="polite">
+          {lines.map((l, i) => (
+            <p key={i} className={`whitespace-pre-wrap break-words ${toneClass[l.tone ?? 'plain']}`}>
+              {l.text}
+            </p>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 border-t hairline px-4 py-3 font-mono text-[13px]">
+          <span className="text-violet-300" aria-hidden>
+            ›
+          </span>
+          <span className="sr-only">Command</span>
+          <input
+            ref={input}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={onKeyDown}
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="off"
+            className="flex-1 bg-transparent text-platinum caret-violet-300 outline-none placeholder:text-platinum-dim"
+            placeholder="type a command…"
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
