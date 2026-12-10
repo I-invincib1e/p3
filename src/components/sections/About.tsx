@@ -73,10 +73,10 @@ export function About() {
       aria-labelledby="about-title"
     >
       {/* Half-hemisphere rotating Mercury emerging from the right viewport edge */}
-      <HorizonPlanet planet="mercury" variant="edge-half" edge="right" topClass="top-8 sm:top-10" parallax={26} />
+      <HorizonPlanet planet="mercury" variant="edge-half" edge="right" topClass="top-4 sm:top-6" opacityClass="opacity-35 sm:opacity-65 lg:opacity-90" parallax={22} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        <div className="max-w-3xl">
+        <div className="max-w-3xl md:pr-28 lg:pr-44">
           <SectionHeading
             eyebrow={`${mercury.name} · ${mercury.au} · About`}
             index={mercury.index}
@@ -111,13 +111,15 @@ export function About() {
           </div>
 
           <div className="lg:col-span-7">
-            <ReadingLine text={lead} />
-            <div className="mt-7 space-y-5 sm:mt-8">
-              {rest.map((p, i) => (
-                <p key={i} className="max-w-2xl text-base leading-relaxed text-platinum-muted sm:text-lg" data-animate>
-                  {p}
-                </p>
-              ))}
+            <div className="md:pr-20 lg:pr-40">
+              <ReadingLine text={lead} />
+              <div className="mt-7 space-y-5 sm:mt-8">
+                {rest.map((p, i) => (
+                  <p key={i} className="max-w-2xl text-base leading-relaxed text-platinum-muted sm:text-lg" data-animate>
+                    {p}
+                  </p>
+                ))}
+              </div>
             </div>
 
             <div className="mt-10 border-t border-white/[0.09] pt-8" data-animate>

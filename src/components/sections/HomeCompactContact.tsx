@@ -21,10 +21,10 @@ export function HomeCompactContact() {
       className="section-pad relative overflow-x-clip"
       aria-labelledby="compact-contact-title"
     >
-      <HorizonPlanet planet="neptune" variant="edge-half" edge="right" topClass="top-6 sm:top-10" parallax={20} />
+      <HorizonPlanet planet="neptune" variant="edge-half" edge="right" topClass="top-6 sm:top-1/2 sm:-translate-y-1/2" opacityClass="opacity-35 sm:opacity-65 lg:opacity-90" parallax={18} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        <div className="border border-white/[0.1] bg-obsidian-2/85 p-7 sm:p-10 md:p-14" data-animate>
+        <div className="border border-white/[0.1] bg-obsidian-2/85 p-7 sm:p-10 md:mr-[135px] md:p-12 lg:mr-[195px] lg:p-14" data-animate>
           <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
               <p className="eyebrow flex items-center gap-2.5 text-platinum-muted">

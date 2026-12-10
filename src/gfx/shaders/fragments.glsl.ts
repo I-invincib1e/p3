@@ -63,78 +63,129 @@ uniform vec2 uRes; uniform float uTime; uniform float uMode; uniform float uReve
 uniform float uHover; uniform vec2 uMouse; uniform sampler2D uTex; uniform float uHasTex;
 varying vec2 vUv;
 ${common}
-vec3 voice(vec2 p, float t){
-  float r = length(p); float a = atan(p.y, p.x);
-  float rings = 0.0;
-  for (int i = 0; i < 5; i++){
-    float fi = float(i);
-    float rr = fract(t * 0.18 + fi * 0.2) * 1.4;
-    float wob = 0.03 * sin(a * (3.0 + fi) + t * 2.0) * (1.0 - rr);
-    rings += ss(0.012, 0.0, abs(r - rr - wob)) * (1.0 - rr / 1.4);
-  }
-  float wave = 0.0;
-  float amp = 0.18 * exp(-p.x * p.x * 3.0) * (0.6 + 0.4 * sin(t * 3.0));
-  float y = amp * sin(p.x * 18.0 + t * 4.0) * sin(p.x * 3.0 - t);
-  wave = ss(0.01, 0.0, abs(p.y - y));
-  return vec3(0.85, 0.83, 0.95) * wave + vec3(0.55, 0.4, 1.0) * rings * 0.8;
-}
-vec3 code(vec2 p, float t){
-  vec2 g = p * vec2(14.0, 22.0); g.y += t * 1.6 * (0.6 + hash(vec2(floor(g.x), 3.0)));
-  vec2 id = floor(g); vec2 f = fract(g);
-  float on = step(0.55, hash(id)) * step(hash(id + 7.0), 0.8);
-  float len = hash(id * 1.7);
-  float glyph = on * step(abs(f.y - 0.5), 0.18) * step(f.x, 0.2 + len * 0.7);
-  float pulse = 0.4 + 0.6 * step(0.92, hash(id + floor(t * 2.0)));
-  vec3 c = mix(vec3(0.5, 0.88, 1.0), vec3(0.68, 0.58, 1.0), hash(vec2(id.x, 1.0)));
-  return c * glyph * pulse * 0.9;
-}
-vec3 neural(vec2 p, float t){
+
+// 0: Weeber — Sculptural Acoustic Ribbons & Solar-Violet Harmonics
+vec3 abstractVoice(vec2 p, float t){
   float r = length(p);
-  vec3 col = vec3(1.0, 0.62, 0.8) * 0.06 / (r + 0.05);
-  for (int i = 0; i < 7; i++){
+  float a = atan(p.y, p.x);
+  vec2 q = vec2(fbm(p * 1.8 + vec2(t * 0.08, -t * 0.05), 4.0), fbm(p * 1.8 + vec2(4.1, 2.3), 4.0));
+  vec3 bg = mix(vec3(0.035, 0.032, 0.055), vec3(0.14, 0.09, 0.24), ss(0.25, 0.85, q.x));
+  float ribbons = 0.0;
+  for (int i = 0; i < 6; i++){
     float fi = float(i);
-    float rad = 0.22 + fi * 0.09; float sp = 0.3 + hash(vec2(fi, 2.0)) * 0.6;
-    float ang = t * sp * (mod(fi, 2.0) * 2.0 - 1.0) + fi * 2.1;
-    vec2 node = vec2(cos(ang), sin(ang)) * rad;
-    col += vec3(0.7, 0.55, 1.0) * 0.004 / (dot(p - node, p - node) + 0.0006);
-    col += vec3(0.6, 0.5, 0.9) * ss(0.004, 0.0, abs(r - rad)) * 0.25;
-    vec2 pa = p; vec2 ba = node;
-    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-    col += vec3(1.0, 0.6, 0.85) * ss(0.004, 0.0, length(pa - ba * h)) * 0.35 * (0.5 + 0.5 * sin(t * 3.0 + fi));
+    float freq = 2.6 + fi * 0.65;
+    float amp = (0.14 + fi * 0.025) * exp(-p.x * p.x * 1.15);
+    float y = amp * sin(p.x * freq + t * (0.8 + fi * 0.14) + fi * 1.1) * cos(p.x * 1.4 - t * 0.4 + q.y * 2.0);
+    float d = abs(p.y - y);
+    ribbons += ss(0.018, 0.0, d) * (0.45 + 0.55 * (1.0 - fi / 6.0));
+    ribbons += 0.0022 / (d + 0.004) * 0.18;
   }
+  float rings = 0.0;
+  for (int j = 0; j < 4; j++){
+    float fj = float(j);
+    float rad = 0.2 + fj * 0.19 + 0.04 * sin(t * 0.6 + fj * 1.7 + a * 2.0);
+    rings += ss(0.008, 0.0, abs(r - rad)) * (0.55 - fj * 0.1);
+  }
+  vec3 gold = vec3(0.92, 0.72, 0.46);
+  vec3 violet = vec3(0.73, 0.61, 1.0);
+  vec3 plat = vec3(0.94, 0.92, 0.89);
+  return bg + mix(violet, plat, ss(0.2, 1.2, ribbons)) * ribbons * 0.62 + gold * rings * 0.55;
+}
+
+// 1: Nox — Sculptural Signal Interference & Cyan-Platinum Relay Lattice
+vec3 abstractRelay(vec2 p, float t){
+  vec2 wp = p + 0.14 * vec2(sin(p.y * 3.5 + t * 0.5), cos(p.x * 3.5 - t * 0.4));
+  float f1 = fbm(wp * 2.4 + t * 0.06, 4.0);
+  float f2 = fbm(wp * 4.2 - t * 0.08 + f1 * 2.0, 4.0);
+  float contour = abs(fract(f2 * 6.0 + t * 0.08) - 0.5);
+  float lines = ss(0.055, 0.0, contour);
+  float sweep = ss(0.025, 0.0, abs(sin((p.x * 1.1 + p.y * 0.7) * 5.0 - t * 0.9 + f1 * 3.2)));
+  float glow = exp(-length(p - vec2(0.18 * sin(t * 0.4), 0.12 * cos(t * 0.3))) * 2.6);
+  vec3 base = mix(vec3(0.03, 0.04, 0.065), vec3(0.08, 0.16, 0.22), f1);
+  vec3 cyan = vec3(0.56, 0.86, 0.94);
+  vec3 silver = vec3(0.84, 0.82, 0.96);
+  return base + cyan * lines * 0.55 + silver * sweep * 0.35 + cyan * glow * 0.28;
+}
+
+// 2: CodeSaathi — Architectural Light Planes & Monolith Strata
+vec3 abstractStrata(vec2 p, float t){
+  float ang = 0.42;
+  mat2 rot = mat2(cos(ang), -sin(ang), sin(ang), cos(ang));
+  vec2 rp = rot * p;
+  float warp = fbm(rp * 1.9 + vec2(t * 0.05, -t * 0.04), 5.0);
+  float bands = sin(rp.x * 11.0 + warp * 5.5 + t * 0.35);
+  float razor = pow(max(0.0, 1.0 - abs(bands)), 6.0);
+  float gridX = ss(0.014, 0.0, abs(fract(rp.x * 4.0 + 0.5) - 0.5));
+  float gridY = ss(0.014, 0.0, abs(fract(rp.y * 4.0 + 0.5) - 0.5));
+  float lattice = (gridX + gridY) * 0.14 * ss(0.9, 0.1, length(p));
+  vec3 obsidian = vec3(0.04, 0.038, 0.058);
+  vec3 warmPlat = vec3(0.93, 0.89, 0.83);
+  vec3 violet = vec3(0.71, 0.58, 0.98);
+  vec3 col = mix(obsidian, vec3(0.15, 0.13, 0.22), ss(0.25, 0.78, warp));
+  col += mix(violet, warmPlat, ss(0.35, 0.75, warp)) * razor * 0.65;
+  col += warmPlat * lattice;
   return col;
 }
-vec3 liquid(vec2 p, float t){
-  vec2 q = vec2(fbm(p * 2.0 + t * 0.1, 5.0), fbm(p * 2.0 + vec2(5.2, 1.3) - t * 0.08, 5.0));
-  float f = fbm(p * 2.0 + 4.0 * q + t * 0.05, 5.0);
-  vec3 iri = pal(f * 2.0 + length(q) + t * 0.05);
-  float band = pow(abs(sin(f * 12.0 + t)), 8.0);
-  return mix(vec3(0.05, 0.05, 0.08), iri * 0.8, ss(0.35, 0.8, f)) + band * 0.35;
+
+// 3: CORTANA — Ethereal Orbital Neural Prism & Caustics
+vec3 abstractNeural(vec2 p, float t){
+  float r = length(p);
+  float f = fbm(p * 2.2 + vec2(cos(t * 0.09), sin(t * 0.07)), 5.0);
+  vec3 col = mix(vec3(0.04, 0.03, 0.06), vec3(0.18, 0.1, 0.25), f);
+  col += vec3(0.82, 0.62, 0.96) * 0.05 / (r + 0.08);
+  for (int i = 0; i < 6; i++){
+    float fi = float(i);
+    float rad = 0.16 + fi * 0.095;
+    float ang = t * (0.24 + fi * 0.06) * (mod(fi, 2.0) * 2.0 - 1.0) + fi * 1.9;
+    vec2 node = vec2(cos(ang), sin(ang) * 0.72) * rad;
+    col += vec3(0.94, 0.88, 0.96) * 0.0032 / (dot(p - node, p - node) + 0.0012);
+    float ring = abs(length(vec2(p.x, p.y / 0.72)) - rad);
+    col += vec3(0.72, 0.6, 1.0) * ss(0.005, 0.0, ring) * 0.28;
+  }
+  float caustic = pow(abs(sin(f * 10.0 - t * 0.5 + r * 4.0)), 7.0);
+  col += vec3(0.95, 0.74, 0.86) * caustic * 0.34;
+  return col;
 }
+
+// 4: Shader Laboratory — Iridescent Liquid Obsidian-Chrome Flow
+vec3 abstractLiquid(vec2 p, float t){
+  vec2 q = vec2(fbm(p * 1.9 + t * 0.09, 5.0), fbm(p * 1.9 + vec2(5.2, 1.3) - t * 0.07, 5.0));
+  vec2 r = vec2(fbm(p * 2.1 + 3.2 * q + vec2(1.7, 9.2) + t * 0.05, 5.0), fbm(p * 2.1 + 3.2 * q + vec2(8.3, 2.8) - t * 0.05, 5.0));
+  float f = fbm(p * 2.0 + 3.4 * r, 5.0);
+  vec3 iri = pal(f * 1.7 + length(q) * 0.8 + t * 0.04);
+  float specular = pow(abs(sin(f * 13.0 + t * 0.7)), 9.0);
+  vec3 chrome = mix(vec3(0.05, 0.048, 0.08), iri * 0.78, ss(0.32, 0.82, f));
+  return chrome + vec3(0.94, 0.91, 0.98) * specular * 0.42;
+}
+
 void main(){
   vec2 uv = vUv; float aspect = uRes.x / uRes.y;
   vec2 m = uMouse;
   vec2 dm = (uv - m) * vec2(aspect, 1.0);
-  float lens = uHover * 0.08 * exp(-dot(dm, dm) * 9.0);
+  float lens = uHover * 0.09 * exp(-dot(dm, dm) * 7.5);
   uv -= (uv - m) * lens;
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
   float t = uTime;
   vec3 col;
-  if (uMode < 0.5) col = voice(p, t);
-  else if (uMode < 1.5) col = code(p, t);
-  else if (uMode < 2.5) col = neural(p, t);
-  else col = liquid(p, t);
+  if (uMode < 0.5) col = abstractVoice(p, t);
+  else if (uMode < 1.5) col = abstractRelay(p, t);
+  else if (uMode < 2.5) col = abstractStrata(p, t);
+  else if (uMode < 3.5) col = abstractNeural(p, t);
+  else col = abstractLiquid(p, t);
+
   if (uHasTex > 0.5){
     vec3 tex = texture2D(uTex, uv).rgb;
     col = tex * (0.85 + uHover * 0.15) + col * 0.25;
   }
-  col += vec3(0.03, 0.025, 0.05);
-  col *= 1.0 + uHover * 0.25;
-  float n = fbm(vUv * 5.0 + 3.0, 4.0);
+
+  col += vec3(0.025, 0.022, 0.042);
+  col *= 1.0 + uHover * 0.22;
+  float n = fbm(vUv * 4.5 + 2.4, 4.0);
   float edge = ss(0.06, 0.0, abs(n - uReveal + 0.05));
   float mask = step(n, uReveal);
-  col = col * mask + vec3(0.6, 0.45, 1.0) * edge * (1.0 - step(1.05, uReveal)) * 1.6;
-  col *= ss(1.2, 0.35, length(vUv - 0.5) * 1.6);
+  col = col * mask + vec3(0.72, 0.6, 1.0) * edge * (1.0 - step(1.05, uReveal)) * 1.4;
+  col *= ss(1.3, 0.28, length(vUv - 0.5) * 1.5);
   gl_FragColor = vec4(col, 1.0);
 }
 `;
+

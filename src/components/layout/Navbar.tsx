@@ -133,7 +133,7 @@ export function Navbar() {
             {/* Left Column: Editorial Numbered Route List */}
             <div className="lg:col-span-7">
               <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.24em] text-platinum-dim">
-                Navigation · 06 Chapters
+                Navigation · {String(siteRoutes.length).padStart(2, '0')} Chapters
               </p>
               <ul className="border-t border-white/[0.08]">
                 {siteRoutes.map((item, i) => {

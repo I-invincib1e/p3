@@ -152,12 +152,12 @@ export const contact = {
 };
 
 export type SiteRouteItem = {
-  id: 'home' | 'work' | 'about' | 'workflows' | 'lab' | 'contact';
+  id: 'home' | 'work' | 'about' | 'workflows' | 'design-system' | 'lab' | 'contact';
   route: string;
   label: string;
   shortLabel: string;
   index: string;
-  planet: 'sun' | 'mars' | 'mercury' | 'uranus' | 'saturn' | 'neptune';
+  planet: 'sun' | 'mars' | 'mercury' | 'uranus' | 'jupiter' | 'saturn' | 'neptune';
   planetLabel: string;
   summary: string;
   desktopNote?: string;
@@ -205,11 +205,21 @@ export const siteRoutes: SiteRouteItem[] = [
     summary: 'Interactive voice & automation pipeline simulator paired with the live Liquid Matter shader.',
   },
   {
+    id: 'design-system',
+    route: '/design-system',
+    label: 'Helios System',
+    shortLabel: 'Helios',
+    index: '05',
+    planet: 'jupiter',
+    planetLabel: 'Jupiter · 5.20 AU',
+    summary: 'Tokens, color ratios, Fraunces + Jakarta typography, motion curves, and primitives behind this portfolio.',
+  },
+  {
     id: 'lab',
     route: '/lab',
     label: 'Interactive Lab',
     shortLabel: 'Lab',
-    index: '05',
+    index: '06',
     planet: 'saturn',
     planetLabel: 'Saturn · 9.58 AU',
     summary: '49 interactive React, Tailwind, WebGL, and 3D Solar System components with copyable TSX.',
@@ -220,7 +230,7 @@ export const siteRoutes: SiteRouteItem[] = [
     route: '/contact',
     label: 'Contact',
     shortLabel: 'Contact',
-    index: '06',
+    index: '07',
     planet: 'neptune',
     planetLabel: 'Neptune · 30.1 AU',
     summary: 'Open roles, freelance project brief composer, direct channels, and off-duty curiosities.',
@@ -232,9 +242,9 @@ export const navLinks = [
   { id: 'experience', label: 'Experience', index: '03', planet: 'Earth', topBar: false, route: '/about#experience' },
   { id: 'work', label: 'Work', index: '02', planet: 'Mars', topBar: true, route: '/work' },
   { id: 'arsenal', label: 'Areas', index: '02', planet: 'Jupiter', topBar: false, route: '/work#arsenal' },
-  { id: 'laboratory', label: 'Lab', index: '05', planet: 'Saturn', topBar: true, route: '/lab' },
+  { id: 'laboratory', label: 'Lab', index: '06', planet: 'Saturn', topBar: true, route: '/lab' },
   { id: 'workflows', label: 'Workflows', index: '04', planet: 'Uranus', topBar: true, route: '/workflows' },
-  { id: 'contact', label: 'Contact', index: '06', planet: 'Neptune', topBar: true, route: '/contact' },
+  { id: 'contact', label: 'Contact', index: '07', planet: 'Neptune', topBar: true, route: '/contact' },
 ] as const;
 
 export type SectionId = 'hero' | (typeof navLinks)[number]['id'];

@@ -16,6 +16,7 @@ import { HomePage } from '@/pages/HomePage';
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })));
 const WorkPage = lazy(() => import('@/pages/WorkPage').then((m) => ({ default: m.WorkPage })));
 const WorkflowsPage = lazy(() => import('@/pages/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage })));
+const DesignSystemPage = lazy(() => import('@/pages/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage })));
 const ContactPage = lazy(() => import('@/pages/ContactPage').then((m) => ({ default: m.ContactPage })));
 const LabPage = lazy(() => import('@/pages/LabPage').then((m) => ({ default: m.LabPage })));
 const ProjectPage = lazy(() => import('@/pages/ProjectPage').then((m) => ({ default: m.ProjectPage })));
@@ -77,6 +78,7 @@ function AppShell() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/work" element={<WorkPage />} />
           <Route path="/workflows" element={<WorkflowsPage />} />
+          <Route path="/design-system" element={<DesignSystemPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/lab" element={<LabPage />} />
           <Route path="/projects/:slug" element={<ProjectPage />} />

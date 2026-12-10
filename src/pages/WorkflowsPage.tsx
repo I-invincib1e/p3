@@ -13,9 +13,9 @@ export function WorkflowsPage() {
       defaultTint={0.6}
       defaultCalm={0.25}
       nextRoute={{
-        to: '/contact',
-        eyebrow: 'Next chapter · Neptune',
-        label: 'Off-Duty & Open Signal',
+        to: '/design-system',
+        eyebrow: 'Next chapter · Jupiter',
+        label: 'Helios Design System',
       }}
     >
       <WorkflowPlayground />

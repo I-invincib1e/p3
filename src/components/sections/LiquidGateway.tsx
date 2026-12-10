@@ -63,10 +63,10 @@ export function LiquidGateway() {
       aria-labelledby="lab-gateway-title"
     >
       {/* Half-cropped ringed Saturn sweeping in gently from the right edge */}
-      <HorizonPlanet planet="saturn" variant="edge-rings" edge="right" topClass="top-2 sm:top-6" parallax={24} />
+      <HorizonPlanet planet="saturn" variant="edge-rings" edge="right" topClass="top-2 sm:top-4" opacityClass="opacity-35 sm:opacity-65 lg:opacity-90" parallax={20} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        <div className="max-w-3xl">
+        <div className="max-w-3xl md:pr-44 lg:pr-[285px]">
           <SectionHeading
             eyebrow={`${saturn.name} · ${saturn.au} · Interactive Lab`}
             index={saturn.index}
@@ -87,7 +87,7 @@ export function LiquidGateway() {
           </div>
         </div>
 
-        <div className="mt-10 border border-white/[0.09] bg-obsidian-2/90 sm:mt-14" data-animate>
+        <div className="mt-12 border border-white/[0.09] bg-obsidian-2/90 sm:mt-16 lg:mt-20" data-animate>
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3.5 sm:px-6">
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.22em] text-violet-200">

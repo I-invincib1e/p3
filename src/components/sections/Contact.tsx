@@ -79,10 +79,10 @@ export function Contact() {
       aria-labelledby="contact-title"
     >
       {/* Half-hemisphere rotating Neptune emerging from the right outer horizon */}
-      <HorizonPlanet planet="neptune" variant="edge-half" edge="right" topClass="top-6 sm:top-10" parallax={24} />
+      <HorizonPlanet planet="neptune" variant="edge-half" edge="right" topClass="top-4 sm:top-6" opacityClass="opacity-35 sm:opacity-65 lg:opacity-90" parallax={22} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        <div className="max-w-3xl">
+        <div className="max-w-3xl md:pr-32 lg:pr-48">
           <SectionHeading
             eyebrow={`${neptune.name} · ${neptune.au} · Off-Duty & Contact`}
             index={neptune.index}
@@ -102,7 +102,7 @@ export function Contact() {
         </div>
 
         {/* Final Slab: Off-Duty Interests */}
-        <div className="mt-10 border border-white/[0.09] bg-obsidian-2/85 p-6 sm:mt-14 sm:p-8 md:p-10" data-animate>
+        <div className="mt-12 border border-white/[0.09] bg-obsidian-2/85 p-6 sm:mt-16 sm:p-8 md:p-10 lg:mt-20" data-animate>
           <div className="grid gap-8 md:grid-cols-12 md:items-center">
             <div className="md:col-span-3">
               <p className="eyebrow text-violet-200/90">Off-duty</p>

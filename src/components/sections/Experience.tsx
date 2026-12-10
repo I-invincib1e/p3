@@ -29,12 +29,12 @@ export function Experience() {
       aria-labelledby="experience-title"
     >
       {/* Half-hemisphere rotating Earth emerging from the left viewport edge */}
-      <HorizonPlanet planet="earth" variant="edge-half" edge="left" topClass="top-8 sm:top-10" parallax={26} />
+      <HorizonPlanet planet="earth" variant="edge-half" edge="left" topClass="top-4 sm:top-6" opacityClass="opacity-35 sm:opacity-65 lg:opacity-90" parallax={22} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        {/* Reclaimed right-offset heading balancing left-edge Earth */}
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-8 lg:col-start-3">
+        {/* Only the top header curves around left-edge Earth; the career grid below runs full width */}
+        <div className="grid gap-8 md:pl-[130px] lg:grid-cols-12 lg:items-end lg:pl-[200px]">
+          <div className="lg:col-span-8">
             <SectionHeading
               eyebrow={`${earth.name} · ${earth.au} · Experience`}
               index={earth.index}
@@ -61,7 +61,7 @@ export function Experience() {
             </div>
           </div>
 
-          <dl className="grid grid-cols-3 gap-4 border-t border-white/[0.08] pt-5 lg:col-span-2 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0" data-animate>
+          <dl className="grid grid-cols-3 gap-4 border-t border-white/[0.08] pt-5 lg:col-span-4 lg:grid-cols-1 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0" data-animate>
             {envHighlights.map((h) => (
               <div key={h.label}>
                 <dt className="font-mono text-[9px] uppercase tracking-[0.2em] text-platinum-dim">{h.label}</dt>
@@ -71,8 +71,8 @@ export function Experience() {
           </dl>
         </div>
 
-        {/* Generative Harmonics Plate + Expandable Career Ledger */}
-        <div className="mt-10 grid gap-8 sm:mt-14 lg:grid-cols-12 lg:items-start">
+        {/* Generative Harmonics Plate + Expandable Career Ledger spanning full width below Earth */}
+        <div className="mt-12 grid gap-8 sm:mt-16 lg:mt-20 lg:grid-cols-12 lg:items-start">
           <div className="editorial-plate lg:col-span-4" data-animate>
             <SpaceGeometryPlate
               variant="harmonics"

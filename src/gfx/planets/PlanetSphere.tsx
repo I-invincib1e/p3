@@ -6,9 +6,9 @@ import { useInView } from '@/lib/useInView';
 export type PlanetVariant = 'hero-half' | 'edge-half' | 'edge-rings' | 'gravity-core' | 'anchor' | 'wide' | 'compact';
 
 const variantBox: Record<PlanetVariant, string> = {
-  'hero-half': 'h-[430px] w-[430px] sm:h-[580px] sm:w-[580px] lg:h-[760px] lg:w-[760px] xl:h-[860px] xl:w-[860px]',
-  'edge-half': 'h-[280px] w-[280px] sm:h-[380px] sm:w-[380px] lg:h-[490px] lg:w-[490px]',
-  'edge-rings': 'aspect-[16/9] w-[410px] sm:w-[580px] lg:w-[740px]',
+  'hero-half': 'h-[260px] w-[260px] sm:h-[360px] sm:w-[360px] md:h-[440px] md:w-[440px] lg:h-[580px] lg:w-[580px] xl:h-[680px] xl:w-[680px]',
+  'edge-half': 'h-[210px] w-[210px] sm:h-[290px] sm:w-[290px] lg:h-[390px] lg:w-[390px]',
+  'edge-rings': 'aspect-[16/9] w-[300px] sm:w-[420px] lg:w-[540px]',
   'gravity-core': 'h-[260px] w-[260px] sm:h-[340px] sm:w-[340px] lg:h-[410px] lg:w-[410px]',
   anchor: 'h-[190px] w-[190px] sm:h-[235px] sm:w-[235px] lg:h-[270px] lg:w-[270px]',
   wide: 'aspect-[16/9] w-[280px] sm:w-[370px] lg:w-[440px]',
@@ -209,11 +209,11 @@ export function HorizonPlanet({
   const edgePosition =
     resolvedEdge === 'left'
       ? variant === 'hero-half'
-        ? 'left-0 -translate-x-[56%] sm:-translate-x-[52%] lg:-translate-x-[48%]'
-        : 'left-0 -translate-x-[54%] sm:-translate-x-[50%] lg:-translate-x-[48%]'
+        ? 'left-0 -translate-x-[72%] sm:-translate-x-[66%] md:-translate-x-[58%] lg:-translate-x-[48%] xl:-translate-x-[46%]'
+        : 'left-0 -translate-x-[64%] sm:-translate-x-[60%] lg:-translate-x-[56%]'
       : variant === 'edge-rings'
-        ? 'right-0 translate-x-[42%] sm:translate-x-[38%] lg:translate-x-[35%]'
-        : 'right-0 translate-x-[54%] sm:translate-x-[50%] lg:translate-x-[48%]';
+        ? 'right-0 translate-x-[48%] sm:translate-x-[45%] lg:translate-x-[42%]'
+        : 'right-0 translate-x-[64%] sm:translate-x-[60%] lg:translate-x-[56%]';
 
   return (
     <div className={`pointer-events-none absolute z-[1] ${topClass} ${edgePosition} ${opacityClass}`} aria-hidden>

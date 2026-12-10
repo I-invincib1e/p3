@@ -69,10 +69,10 @@ export function Projects() {
       aria-labelledby="work-title"
     >
       {/* Half-hemisphere rotating Mars emerging from the right frontier */}
-      <HorizonPlanet planet="mars" variant="edge-half" edge="right" topClass="top-6 sm:top-10" parallax={26} />
+      <HorizonPlanet planet="mars" variant="edge-half" edge="right" topClass="top-4 sm:top-6" opacityClass="opacity-35 sm:opacity-65 lg:opacity-90" parallax={22} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        <div className="max-w-3xl">
+        <div className="max-w-3xl md:pr-32 lg:pr-48">
           <SectionHeading
             eyebrow={`${mars.name} · ${mars.au} · Work`}
             index={mars.index}

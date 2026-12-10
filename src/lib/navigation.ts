@@ -11,6 +11,8 @@ const SECTION_ROUTE_MAP: Record<string, { path: string; hash?: string }> = {
   arsenal: { path: '/work', hash: 'arsenal' },
   workflows: { path: '/workflows' },
   laboratory: { path: '/workflows', hash: 'laboratory' },
+  'design-system': { path: '/design-system' },
+  helios: { path: '/design-system' },
   lab: { path: '/lab' },
   contact: { path: '/contact' },
 };

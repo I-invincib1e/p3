@@ -30,7 +30,7 @@ function FeaturedCard({
 
   return (
     <article
-      className={index === 0 ? 'md:col-span-7' : index === 1 ? 'md:col-span-5' : 'md:col-span-12'}
+      className={index === 0 ? 'md:col-span-7' : index === 1 ? 'md:col-span-5 md:mt-14 lg:mt-20' : 'md:col-span-12'}
       data-animate
       style={{ ['--i' as string]: index }}
     >
@@ -83,10 +83,10 @@ export function HomeFeaturedProjects() {
       className="section-pad relative overflow-x-clip"
       aria-labelledby="featured-work-title"
     >
-      <HorizonPlanet planet="mars" variant="edge-half" edge="right" topClass="top-6 sm:top-10" parallax={24} />
+      <HorizonPlanet planet="mars" variant="edge-half" edge="right" topClass="top-4 sm:top-6" opacityClass="opacity-40 sm:opacity-65 lg:opacity-90" parallax={22} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/[0.08] pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/[0.08] pb-6 md:pr-[140px] lg:pr-[205px]">
           <div>
             <p className="eyebrow flex items-center gap-2.5 text-platinum-muted">
               <span className="tabular-nums" style={{ color: mars.accent }}>

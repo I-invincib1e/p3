@@ -5,10 +5,11 @@ import { useInView } from '@/lib/useInView';
 import { useBus } from '@/lib/bus';
 
 const fallbackTint = [
-  'radial-gradient(60% 60% at 50% 50%, rgb(176 150 255 / 0.35), transparent 70%)',
-  'radial-gradient(60% 60% at 40% 40%, rgb(127 231 255 / 0.25), transparent 70%)',
-  'radial-gradient(50% 50% at 50% 50%, rgb(255 158 199 / 0.3), transparent 70%)',
-  'conic-gradient(from 120deg at 50% 50%, rgb(127 231 255 / 0.25), rgb(176 150 255 / 0.3), rgb(255 158 199 / 0.25), rgb(127 231 255 / 0.25))',
+  'radial-gradient(62% 54% at 32% 48%, rgb(185 157 255 / 0.34), transparent 72%), radial-gradient(48% 58% at 72% 44%, rgb(232 179 109 / 0.26), transparent 68%), linear-gradient(135deg, #090810 0%, #141022 100%)',
+  'radial-gradient(58% 56% at 62% 42%, rgb(155 213 222 / 0.32), transparent 68%), conic-gradient(from 210deg at 36% 60%, rgb(155 213 222 / 0.16), rgb(185 157 255 / 0.24), transparent 55%), linear-gradient(145deg, #080b12 0%, #0e1622 100%)',
+  'repeating-linear-gradient(125deg, rgb(240 236 230 / 0.05) 0px, rgb(240 236 230 / 0.05) 1px, transparent 1px, transparent 28px), radial-gradient(56% 52% at 50% 45%, rgb(185 157 255 / 0.26), transparent 72%), linear-gradient(160deg, #0a0910 0%, #171323 100%)',
+  'radial-gradient(44% 44% at 50% 50%, rgb(242 172 212 / 0.28), transparent 68%), radial-gradient(64% 58% at 30% 65%, rgb(157 122 255 / 0.26), transparent 72%), linear-gradient(140deg, #0b0812 0%, #171024 100%)',
+  'conic-gradient(from 120deg at 50% 50%, rgb(140 190 242 / 0.26), rgb(185 157 255 / 0.34), rgb(240 180 205 / 0.26), rgb(140 190 242 / 0.26)), linear-gradient(135deg, #08080f 0%, #151224 100%)',
 ];
 
 type Props = { mode: number; image?: string; alt?: string; className?: string; intensity?: number };

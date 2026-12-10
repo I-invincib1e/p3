@@ -294,10 +294,10 @@ export function WorkflowPlayground() {
       aria-labelledby="workflows-title"
     >
       {/* Half-hemisphere rotating Uranus emerging from the left edge */}
-      <HorizonPlanet planet="uranus" variant="edge-half" edge="left" topClass="top-6 sm:top-10" parallax={26} />
+      <HorizonPlanet planet="uranus" variant="edge-half" edge="left" topClass="top-4 sm:top-6" opacityClass="opacity-35 sm:opacity-65 lg:opacity-90" parallax={22} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        <div className="lg:ml-[18%] lg:max-w-3xl">
+        <div className="max-w-4xl md:pl-[130px] lg:pl-[205px]">
           <SectionHeading
             eyebrow={`${uranus.name} · ${uranus.au} · AI & Automation`}
             index={uranus.index}
@@ -316,7 +316,7 @@ export function WorkflowPlayground() {
           </div>
         </div>
 
-        <div className="mt-10 border border-white/[0.09] bg-obsidian-2/90 sm:mt-14" data-animate>
+        <div className="mt-12 border border-white/[0.09] bg-obsidian-2/90 sm:mt-16 lg:mt-20" data-animate>
           {/* Blueprint selector & Run controls */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] px-4 py-3.5 sm:px-6">
             <div className="no-scrollbar flex items-center gap-2 overflow-x-auto" role="tablist" aria-label="Automation blueprints">
