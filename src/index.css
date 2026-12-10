@@ -452,6 +452,10 @@ html.reduce-motion [data-animate] {
 }
 
 .cinematic-hero { min-height: min(900px, 100svh); }
+@media (min-width: 768px) {
+  .cinematic-hero { height: 100svh; min-height: min-content; }
+  .cinematic-hero > :first-child { flex-shrink: 0; }
+}
 .hero-name { font-size: 11vw; }
 .hero-field-pointer { transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1); }
 .hero-signal-ribbons { transform-origin: 600px 260px; animation: hero-signal-breathe 9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }

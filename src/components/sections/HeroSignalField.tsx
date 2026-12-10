@@ -4,7 +4,7 @@ import { useReducedMotion } from '@/lib/motion';
 export function HeroSignalField() {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-  return <div className="hero-field relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden md:min-h-[360px]" onPointerMove={(event) => {
+  return <div className="hero-field relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden md:min-h-0" onPointerMove={(event) => {
     if (reduced || event.pointerType === 'touch' || !ref.current) return;
     const rect = event.currentTarget.getBoundingClientRect();
     ref.current.style.transform = `translate(${((event.clientX - rect.left) / rect.width - 0.5) * 24}px, ${((event.clientY - rect.top) / rect.height - 0.5) * 16}px)`;
