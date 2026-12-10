@@ -4,30 +4,21 @@ import { ArrowDownRight } from 'lucide-react';
 import { person } from '@/config/site';
 import { useBus } from '@/lib/bus';
 import { hasSeenIntro, markIntroSeen, onReboot } from '@/lib/intro';
-import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { MagneticButton } from '@/components/ui/MagneticButton';
-import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
-
+import { WorkingCanvas } from '@/components/sections/WorkingCanvas';
 
 type IntroMode = 'full' | 'short' | 'none';
-
-
 
 export function Hero() {
   const bus = useBus();
   const sectionRef = useRef<HTMLElement>(null);
   const [run, setRun] = useState(0);
-
-  useEffect(
-    () =>
-      onReboot(() => {
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-        setRun((r) => r + 1);
-      }),
-    [],
-  );
-
   const introRun = useRef<{ run: number; mode: IntroMode } | null>(null);
+
+  useEffect(() => onReboot(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    setRun((r) => r + 1);
+  }), []);
 
   useLayoutEffect(() => {
     if (introRun.current?.run !== run) {
@@ -36,92 +27,31 @@ export function Hero() {
     }
     const mode = introRun.current.mode;
     const ctx = gsap.context(() => {
-      if (mode === 'none') {
-        bus.intro.value = 1;
-        return;
-      }
-      if (mode === 'short') {
-        gsap.fromTo(bus.intro, { value: 0.7 }, { value: 1, duration: 0.35, ease: 'power2.out' });
-        return;
-      }
-      gsap.fromTo(bus.intro, { value: 0.35 }, { value: 1, duration: 1.0, ease: 'power3.out' });
+      if (mode === 'none') { bus.intro.value = 1; return; }
+      gsap.fromTo(bus.intro, { value: mode === 'short' ? 0.7 : 0.35 }, { value: 1, duration: mode === 'short' ? 0.35 : 0.6, ease: 'power3.out' });
     }, sectionRef);
-    return () => {
-      ctx.revert();
-      bus.intro.value = 1;
-    };
+    return () => { ctx.revert(); bus.intro.value = 1; };
   }, [bus, run]);
 
   return (
-    <section
-      ref={sectionRef}
-      id="hero"
-      data-planet="sun"
-      data-tint="0"
-      className="relative flex min-h-[100svh] flex-col justify-center overflow-x-clip pb-14 pt-24 sm:pb-16 sm:pt-28"
-      aria-label="Introduction"
-    >
-      {/* Band 1: Full-width top orbital eyebrow bar — clear above the solar limb */}
-      <div className="relative z-20 mx-auto w-full max-w-[1440px] px-5 sm:px-7 md:px-10 2xl:pr-28">
-        <div
-          className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-white/[0.09] pb-4 sm:mb-8"
-          data-hero-fade
-        >
-          <p className="eyebrow">
-            <ChapterEyebrow route="/" suffix={person.title[0]} />
-          </p>
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-violet-200/90">{person.availability}</p>
+    <section ref={sectionRef} id="hero" data-tint="0.08" className="relative overflow-x-clip px-5 pb-12 pt-24 sm:px-7 md:px-10 md:pb-16 md:pt-28" aria-label="Introduction">
+      <div className="mx-auto max-w-[1440px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
+          <p className="eyebrow">01 / A personal introduction</p>
+          <p className="max-w-sm text-xs leading-relaxed text-platinum-muted">{person.availability}</p>
         </div>
-      </div>
-
-      {/* Band 2: Full-bleed middle solar stage — left viewport-edge Sun balanced against right-side headline & tagline */}
-      <div className="relative flex min-h-[280px] w-full items-center py-6 sm:min-h-[340px] sm:py-10 md:min-h-[400px] lg:min-h-[460px] lg:py-12">
-        <HorizonPlanet
-          planet="sun"
-          variant="hero-half"
-          edge="left"
-          topClass="top-0 sm:top-1/2 sm:-translate-y-1/2"
-          opacityClass="opacity-65 sm:opacity-85 lg:opacity-95"
-          parallax={16}
-        />
-
-        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-5 sm:px-7 md:px-10 2xl:pr-28">
-          {/* Right-side headline & tagline block — guaranteed clear of the left Sun at every breakpoint */}
-          <div className="ml-auto w-full pt-44 sm:w-[64%] sm:pt-0 md:w-[58%] lg:w-[54%] xl:w-[50%]">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-platinum-muted" data-hero-fade>
-              {person.title[0]} <span className="text-platinum-dim">/ MCA student</span>
-            </p>
-
-            <h1
-              className="mt-4 max-w-2xl overflow-x-visible font-display text-[clamp(2.25rem,4.8vw,4.65rem)] leading-[1.03] tracking-[-0.03em] text-platinum [text-wrap:balance]"
-              data-hero-fade
-            >
-              {person.firstName}<br />
-              <em className="italic text-platinum-muted">{person.lastName}.</em>
-            </h1>
-
-            <p
-              className="mt-5 max-w-xl text-base leading-relaxed text-platinum-muted sm:mt-6 sm:text-lg"
-              data-hero-fade
-            >
-              {person.tagline}
-            </p>
-
-            <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" data-hero-fade>
-              <MagneticButton
-                to="/work"
-                className="min-h-[48px] w-full justify-between bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian transition-colors duration-300 hover:bg-white sm:w-auto sm:justify-center"
-              >
-                View my work
-                <ArrowDownRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" aria-hidden />
-              </MagneticButton>
-
-            </div>
+        <div className="grid items-center gap-10 py-10 md:grid-cols-12 md:gap-8 md:py-14">
+          <div className="relative md:col-span-6">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-platinum-muted">{person.title[0]} <span className="text-platinum-dim">/ MCA student</span></p>
+            <h1 className="mt-5 font-display text-[clamp(3.8rem,7.4vw,7.5rem)] leading-[0.94] tracking-[-0.045em] text-platinum">{person.firstName}<br /><em className="text-platinum-muted">{person.lastName}.</em></h1>
+            <p className="mt-7 max-w-md font-display text-2xl leading-[1.25] text-platinum sm:text-3xl">{person.tagline}</p>
+            <p className="mt-5 max-w-md text-sm leading-relaxed text-platinum-muted">Voice AI, backend systems, and the curiosity to find out what happens when they connect.</p>
+            <MagneticButton to="/work" className="mt-8 min-h-[48px] w-full justify-between bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian transition-colors hover:bg-white sm:w-auto">View my work<ArrowDownRight className="h-4 w-4" aria-hidden /></MagneticButton>
           </div>
+          <div className="md:col-span-6 lg:col-span-5 lg:col-start-8"><WorkingCanvas /></div>
         </div>
+        <div className="flex items-center justify-between border-t border-white/10 pt-4 text-xs text-platinum-muted"><span>Not just what I build. How I think.</span><a href="#highlights" className="inline-flex min-h-[44px] items-center gap-2 text-platinum">Continue the story <ArrowDownRight className="h-3.5 w-3.5" /></a></div>
       </div>
-
-
     </section>
   );
 }

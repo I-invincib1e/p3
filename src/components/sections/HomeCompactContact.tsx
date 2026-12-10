@@ -1,7 +1,5 @@
 import { ArrowRight, ArrowUpRight, Terminal as TerminalIcon } from 'lucide-react';
 import { contact, person } from '@/config/site';
-import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
-import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { useTerminal } from '@/components/ui/Terminal';
 import { isReal } from '@/components/ui/Txt';
@@ -13,26 +11,25 @@ export function HomeCompactContact() {
   return (
     <section
       id="contact"
-      data-planet="neptune"
       data-tint="0.05"
       data-calm="1"
       className="section-pad relative overflow-x-clip"
       aria-labelledby="compact-contact-title"
     >
-      <HorizonPlanet planet="neptune" variant="edge-half" edge="right" topClass="top-6 sm:top-1/2 sm:-translate-y-1/2" opacityClass="opacity-35 sm:opacity-65 lg:opacity-90" parallax={18} />
 
-      <div className="relative z-10 mx-auto max-w-[1440px] 2xl:pr-28">
-        <div className="border border-white/[0.1] bg-obsidian-2/85 p-7 sm:p-10 md:mr-[135px] md:p-12 lg:mr-[195px] lg:p-14" data-animate>
+
+      <div className="relative z-10 mx-auto max-w-[1440px]">
+        <div className="border-t border-white/15 py-8 sm:py-10 md:py-12" data-animate>
           <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
               <p className="eyebrow">
-                <ChapterEyebrow route="/contact" suffix="Open Signal" />
+                05 / The next conversation
               </p>
               <h2
                 id="compact-contact-title"
                 className="mt-4 font-display text-[clamp(2rem,5vw,3.6rem)] leading-[1.04] tracking-[-0.025em] text-platinum"
               >
-                Let’s <em className="italic text-platinum-muted">talk.</em>
+                Good work starts<br />with a <em className="italic text-platinum-muted">conversation.</em>
               </h2>
               <p className="mt-4 max-w-lg text-sm leading-relaxed text-platinum-muted sm:text-base">
                 {person.availability}. If my work resonates with you, I’d like to hear from you.
