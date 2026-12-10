@@ -340,7 +340,7 @@ export function Arsenal() {
             }
           />
           <p className="text-base leading-relaxed text-platinum-muted md:col-span-5" data-animate>
-            {jupiter.purpose}. Move across Jupiter&apos;s orbital field to pull nearby stars or pin any domain to trace how it connects.
+            Move across Jupiter&apos;s orbital field to pull stars, or click any domain to pin its connections.
           </p>
         </div>
 

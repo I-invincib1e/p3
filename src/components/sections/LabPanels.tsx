@@ -19,15 +19,34 @@ export function Collapsible({ id, open, children }: { id: string; open: boolean;
   );
 }
 
-export function ParamControls({ defs, values, onChange }: { defs: ParamDef[]; values: Params; onChange: (key: string, v: number) => void }) {
+export function ParamControls({
+  defs,
+  values,
+  onChange,
+  layout = 'grid',
+}: {
+  defs: ParamDef[];
+  values: Params;
+  onChange: (key: string, v: number) => void;
+  layout?: 'grid' | 'column';
+}) {
+  const isColumn = layout === 'column';
+
   return (
-    <div className="grid gap-x-8 gap-y-6 pb-2 pt-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className={isColumn ? 'flex flex-col divide-y divide-white/[0.07]' : 'grid gap-x-8 gap-y-6 pb-2 pt-6 sm:grid-cols-2 lg:grid-cols-4'}>
       {defs.map((d) => {
         const v = values[d.key];
         if (d.toggle) {
           const on = v > 0.5;
           return (
-            <div key={d.key} className="flex items-center justify-between gap-4 self-end border-b border-white/10 pb-3">
+            <div
+              key={d.key}
+              className={
+                isColumn
+                  ? 'flex items-center justify-between gap-4 py-4 first:pt-1'
+                  : 'flex items-center justify-between gap-4 self-end border-b border-white/10 pb-3'
+              }
+            >
               <span id={`lab-${d.key}`} className="text-sm text-platinum">
                 {d.label}
               </span>
@@ -49,17 +68,17 @@ export function ParamControls({ defs, values, onChange }: { defs: ParamDef[]; va
         }
         if (d.options) {
           return (
-            <fieldset key={d.key} className="sm:col-span-2">
-              <legend className="mb-3 text-sm text-platinum">{d.label}</legend>
-              <div className="flex flex-wrap gap-2">
+            <fieldset key={d.key} className={isColumn ? 'py-4 first:pt-1' : 'sm:col-span-2'}>
+              <legend className="mb-2.5 text-sm text-platinum">{d.label}</legend>
+              <div className="flex flex-wrap gap-1.5">
                 {d.options.map((o, i) => (
                   <button
                     key={o}
                     type="button"
                     aria-pressed={v === i}
                     onClick={() => onChange(d.key, i)}
-                    className={`press border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors duration-300 ${
-                      v === i ? 'border-platinum/60 bg-platinum/10 text-platinum' : 'border-white/10 text-platinum-muted hover:border-white/25 hover:text-platinum'
+                    className={`press border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors duration-300 ${
+                      v === i ? 'border-violet-300/70 bg-violet-400/15 text-platinum' : 'border-white/10 text-platinum-muted hover:border-white/25 hover:text-platinum'
                     }`}
                   >
                     {o}
@@ -70,12 +89,20 @@ export function ParamControls({ defs, values, onChange }: { defs: ParamDef[]; va
           );
         }
         return (
-          <label key={d.key} className="block">
-            <span className="mb-3 flex items-baseline justify-between gap-3">
+          <label key={d.key} className={isColumn ? 'block py-4 first:pt-1' : 'block'}>
+            <span className="mb-2 flex items-baseline justify-between gap-3">
               <span className="text-sm text-platinum">{d.label}</span>
-              <span className="font-mono text-xs tabular-nums text-platinum-muted">{d.fmt ? d.fmt(v) : v}</span>
+              <span className="font-mono text-xs tabular-nums text-violet-200/90">{d.fmt ? d.fmt(v) : v}</span>
             </span>
-            <input type="range" className="range w-full" min={d.min} max={d.max} step={d.step} value={v} onChange={(e) => onChange(d.key, Number(e.target.value))} />
+            <input
+              type="range"
+              className="range w-full"
+              min={d.min}
+              max={d.max}
+              step={d.step}
+              value={v}
+              onChange={(e) => onChange(d.key, Number(e.target.value))}
+            />
           </label>
         );
       })}

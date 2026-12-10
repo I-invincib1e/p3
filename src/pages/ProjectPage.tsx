@@ -30,7 +30,8 @@ function ProjectView({ slug }: { slug: string }) {
   const bus = useBus();
   const goSection = useGoSection();
   const { unlock } = useAchievements();
-  const backTo = hasHomeScroll() ? '/' : '/#work';
+  const cameFromHome = hasHomeScroll();
+  const backTo = cameFromHome ? '/' : '/work';
   const stack = project.stack.filter(isReal);
   const links = project.links.filter((l) => isReal(l.url));
   const details = [
@@ -53,7 +54,7 @@ function ProjectView({ slug }: { slug: string }) {
     <main id="main" className="page-enter relative z-10 px-5 pb-24 pt-28 md:px-10 md:pt-32">
       <article className="mx-auto max-w-[1440px]">
         <Link to={backTo} className="link-grow inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum-muted hover:text-platinum">
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to experiments
+          <ArrowLeft className="h-3.5 w-3.5" /> {cameFromHome ? 'Back to home' : 'Back to work'}
         </Link>
 
         <header className="mt-10 grid gap-8 md:grid-cols-12 md:items-end">

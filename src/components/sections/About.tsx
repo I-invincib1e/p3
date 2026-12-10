@@ -76,7 +76,6 @@ export function About() {
       <HorizonPlanet planet="mercury" variant="edge-half" edge="right" topClass="top-8 sm:top-10" parallax={26} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
-        {/* Reclaimed open heading area on the left balancing right-edge Mercury */}
         <div className="max-w-3xl">
           <SectionHeading
             eyebrow={`${mercury.name} · ${mercury.au} · About`}
@@ -88,9 +87,6 @@ export function About() {
               </span>
             }
           />
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-platinum-muted sm:text-lg" data-animate>
-            {mercury.purpose}. Strengthening computer science fundamentals while turning emerging AI and automation tools into dependable software products.
-          </p>
         </div>
 
         <div className="mt-10 grid gap-10 border-t border-white/[0.09] pt-10 sm:mt-14 md:pt-14 lg:grid-cols-12 lg:items-start lg:gap-10">

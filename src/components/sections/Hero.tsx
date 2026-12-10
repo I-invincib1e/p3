@@ -5,7 +5,6 @@ import { ArrowDownRight, ArrowUpRight, Sparkles } from 'lucide-react';
 import { person } from '@/config/site';
 import { PLANETS } from '@/gfx/planets/planetTextures';
 import { useBus } from '@/lib/bus';
-import { useGoSection } from '@/lib/navigation';
 import { hasSeenIntro, markIntroSeen, onReboot } from '@/lib/intro';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
@@ -30,7 +29,6 @@ export function Hero() {
   const bus = useBus();
   const sectionRef = useRef<HTMLElement>(null);
   const [run, setRun] = useState(0);
-  const goSection = useGoSection();
   const sun = PLANETS.sun;
 
   useEffect(
@@ -126,37 +124,36 @@ export function Hero() {
             </h1>
 
             <p
-              className="mt-6 max-w-xl text-base leading-relaxed text-platinum-muted sm:mt-7 sm:text-lg md:text-[1.12rem]"
+              className="mt-5 max-w-lg text-base leading-relaxed text-platinum-muted sm:mt-6 sm:text-lg"
               data-hero-fade
             >
-              Software developer and MCA student from Maharashtra turning operational friction into voice AI products, Shopify storefronts, and dependable backend systems — grounded in computer science fundamentals.
+              Software developer &amp; MCA student shipping voice AI products, Shopify storefronts, and reliable automation.
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" data-hero-fade>
-              <MagneticButton
-                onClick={() => goSection('work')}
-                className="min-h-[48px] w-full justify-between bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian transition-colors duration-300 hover:bg-white sm:w-auto sm:justify-center"
-              >
-                Explore my work
-                <ArrowDownRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" />
-              </MagneticButton>
+            <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" data-hero-fade>
+              <Link to="/work" className="w-full sm:w-auto">
+                <MagneticButton className="min-h-[48px] w-full justify-between bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian transition-colors duration-300 hover:bg-white sm:w-auto sm:justify-center">
+                  Explore work
+                  <ArrowDownRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" />
+                </MagneticButton>
+              </Link>
               <Link
                 to="/lab"
-                className="press inline-flex min-h-[48px] w-full items-center justify-between gap-2 border border-white/15 bg-obsidian-2/85 px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum transition-colors duration-300 hover:border-violet-300/60 hover:text-white sm:w-auto sm:justify-center"
+                className="press hidden min-h-[48px] items-center justify-center gap-2 border border-white/15 bg-obsidian-2/85 px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum transition-colors duration-300 hover:border-violet-300/60 hover:text-white lg:inline-flex"
               >
                 <span className="inline-flex items-center gap-2">
                   <Sparkles className="h-3.5 w-3.5 text-violet-300" aria-hidden />
-                  Open /lab library
+                  Open /lab
                 </span>
                 <ArrowUpRight className="h-3.5 w-3.5 text-platinum-muted" aria-hidden />
               </Link>
-              <button
-                type="button"
-                onClick={() => goSection('about')}
-                className="link-grow inline-flex min-h-[44px] items-center justify-center px-2 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum-muted hover:text-platinum sm:justify-start"
+              <Link
+                to="/about"
+                className="link-grow inline-flex min-h-[44px] items-center justify-center gap-1.5 px-2 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum-muted hover:text-platinum sm:justify-start"
               >
-                Begin solar tour ↓
-              </button>
+                About &amp; story
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
             </div>
           </div>
 
@@ -167,7 +164,7 @@ export function Hero() {
             data-hero-fade
           >
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 font-mono text-[10px] uppercase tracking-[0.22em]">
-              <span className="text-violet-200/90">Origin Brief</span>
+              <span className="text-violet-200/90">Snapshot</span>
               <span className="tabular-nums" style={{ color: sun.accent }}>
                 Sol · 0.00 AU
               </span>
@@ -175,21 +172,12 @@ export function Hero() {
 
             <dl className="mt-1 divide-y divide-white/[0.07]">
               {quickHighlights.map((item) => (
-                <div key={item.k} className="py-3">
+                <div key={item.k} className="py-2.5">
                   <dt className="font-mono text-[9px] uppercase tracking-[0.22em] text-platinum-dim">{item.k}</dt>
-                  <dd className="mt-1 text-sm font-medium text-platinum/95">{item.v}</dd>
+                  <dd className="mt-0.5 text-sm font-medium text-platinum/95">{item.v}</dd>
                 </div>
               ))}
             </dl>
-
-            <button
-              type="button"
-              onClick={() => goSection('about')}
-              className="mt-3 flex min-h-[44px] w-full items-center justify-between border-t border-white/[0.08] pt-3 text-left font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-muted transition-colors hover:text-platinum"
-            >
-              <span>Next: Mercury (0.39 AU)</span>
-              <span aria-hidden>↓</span>
-            </button>
           </aside>
         </div>
 

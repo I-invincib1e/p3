@@ -7,11 +7,10 @@ export const person = {
   alias: 'Invi',
   title: ['Software Developer', 'AI & Automation Enthusiast'],
   tagline: 'Turning real-world problems into functional AI, SaaS, and automated software.',
-  availability: 'Open to job opportunities and freelance projects',
+  availability: 'Open to full-time roles & freelance builds',
   bio: [
-    'Software developer and MCA student with hands-on experience building AI-powered applications, SaaS platforms, Shopify storefronts, and practical automation.',
-    "My experience includes contributing to a voice AI startup, maintaining Shopify storefronts and building independent software projects. I'm particularly interested in intelligent agents, backend systems, automation and practical applications of artificial intelligence.",
-    'I enjoy exploring emerging technologies, solving real-world problems and turning ideas into functional software products while continuously strengthening my computer science fundamentals.',
+    'Software developer and MCA student building voice AI platforms, Shopify storefronts, and practical automation.',
+    'From startup voice workflows to independent merchant systems, I turn operational friction into dependable software grounded in CS fundamentals.',
   ],
   location: 'Chhatrapati Sambhajinagar, Maharashtra, India',
 };
@@ -60,13 +59,12 @@ export const experience: ExperienceEntry[] = [
     role: 'Product & Engineering Contributor',
     organization: 'Weeber',
     period: 'Mar 2026 – Aug 2026',
-    summary:
-      'Contributed across product and engineering for a voice-first AI receptionist SaaS platform handling inbound call flows and operator tooling.',
+    summary: 'Built conversational workflows and SaaS tooling for a voice-first AI receptionist platform.',
     highlights: [
-      'Shaped conversational workflows, API integrations, and real-time voice AI response paths.',
-      'Collaborated on SaaS architecture and product iterations from early prototypes toward production reliability.',
+      'Engineered inbound call routing, API integrations, and real-time voice response flows.',
+      'Moved early product prototypes toward reliable multi-tenant SaaS architecture.',
     ],
-    areas: ['Voice AI systems', 'SaaS architecture', 'API integrations'],
+    areas: ['Voice AI', 'SaaS Architecture', 'APIs'],
     projectSlug: 'weeber',
   },
   {
@@ -76,13 +74,12 @@ export const experience: ExperienceEntry[] = [
     organization: 'Independent',
     period: 'Aug 2025 – Present',
     current: true,
-    summary:
-      'Maintaining live Shopify storefronts, refining commerce experiences, and automating operational workflows for independent merchants.',
+    summary: 'Maintaining live Shopify storefronts and automating backend merchant operations.',
     highlights: [
-      'Maintained storefronts, theme adjustments, and catalog configurations for dependable day-to-day e-commerce operations.',
-      'Connected storefront workflows with practical automation and third-party APIs to cut repetitive manual work.',
+      'Shipped storefront refinements, catalog updates, and dependable commerce UX.',
+      'Automated order and inventory workflows via webhooks and third-party APIs.',
     ],
-    areas: ['Shopify development', 'Workflow automation', 'API integrations'],
+    areas: ['Shopify', 'Automation', 'Webhooks'],
   },
   {
     id: 'sap-sd',
@@ -90,13 +87,12 @@ export const experience: ExperienceEntry[] = [
     role: 'SAP Sales & Distribution Operations',
     organization: 'Enterprise Operations',
     period: 'Previous experience',
-    summary:
-      'Worked inside structured enterprise sales and distribution workflows—grounding how I think about business processes, data integrity, and operational software.',
+    summary: 'Operated inside enterprise order, billing, and distribution pipelines in SAP.',
     highlights: [
-      'Navigated end-to-end order, billing, and distribution operations inside an enterprise SAP environment.',
-      'Built an appreciation for where rigid manual workflows break down—and where thoughtful software automation actually helps.',
+      'Handled end-to-end order and billing cycles with strict data integrity.',
+      'Learned firsthand where manual enterprise ops break—and where automation wins.',
     ],
-    areas: ['Backend systems thinking', 'Workflow automation', 'Operational clarity'],
+    areas: ['Systems Thinking', 'Process Automation', 'Data Integrity'],
   },
 ];
 
@@ -109,9 +105,9 @@ export const interests = [
 ];
 
 export const principles = [
-  { k: 'Fundamentals', v: 'Understand the underlying system before automating around it.' },
-  { k: 'Pragmatism', v: 'Ship functional software that solves a real problem first.' },
-  { k: 'Curiosity', v: 'Explore emerging tools honestly—learn by building, not hype.' },
+  { k: 'Fundamentals', v: 'Master the system before automating around it.' },
+  { k: 'Pragmatism', v: 'Ship working software that solves real friction first.' },
+  { k: 'Curiosity', v: 'Learn emerging tools by building—not hype.' },
 ];
 
 export type GitHubRepo = {
@@ -126,21 +122,21 @@ export const githubRepos: GitHubRepo[] = [
   {
     name: 'Advanced-terminal-chatbot',
     language: 'Python',
-    summary: 'Multi-provider terminal AI assistant supporting structured CLI conversations across LLM providers including OpenAI and Anthropic.',
+    summary: 'Multi-provider terminal AI assistant for structured CLI workflows across OpenAI and Anthropic.',
     url: 'https://github.com/I-invincib1e/Advanced-terminal-chatbot',
     tags: ['AI Agents', 'CLI', 'Multi-Provider'],
   },
   {
     name: 'Bagent',
     language: 'Python',
-    summary: 'Experimental Python agent tooling exploring modular task orchestration, scriptable workflows, and developer automation.',
+    summary: 'Modular Python agent toolkit for scriptable task orchestration and developer automation.',
     url: 'https://github.com/I-invincib1e/Bagent',
     tags: ['Python', 'Automation', 'Agents'],
   },
   {
     name: 'Go-Pro',
     language: 'Go',
-    summary: 'Lightweight systems utility built in Go to explore compiled CLI performance, concurrency patterns, and backend fundamentals.',
+    summary: 'Fast compiled Go CLI utility exploring concurrency patterns and systems fundamentals.',
     url: 'https://github.com/I-invincib1e/Go-Pro',
     tags: ['Go', 'Systems', 'CLI'],
   },
@@ -155,14 +151,90 @@ export const contact = {
   ],
 };
 
+export type SiteRouteItem = {
+  id: 'home' | 'work' | 'about' | 'workflows' | 'lab' | 'contact';
+  route: string;
+  label: string;
+  shortLabel: string;
+  index: string;
+  planet: 'sun' | 'mars' | 'mercury' | 'uranus' | 'saturn' | 'neptune';
+  planetLabel: string;
+  summary: string;
+  desktopNote?: string;
+};
+
+export const siteRoutes: SiteRouteItem[] = [
+  {
+    id: 'home',
+    route: '/',
+    label: 'Home',
+    shortLabel: 'Home',
+    index: '01',
+    planet: 'sun',
+    planetLabel: 'Sol · 0.00 AU',
+    summary: 'Focused overview, flagship projects, and quick signal.',
+  },
+  {
+    id: 'work',
+    route: '/work',
+    label: 'Work & Stack',
+    shortLabel: 'Work',
+    index: '02',
+    planet: 'mars',
+    planetLabel: 'Mars · 1.52 AU',
+    summary: 'Complete case studies, open-source GitHub repos, and interactive skill constellation.',
+  },
+  {
+    id: 'about',
+    route: '/about',
+    label: 'About & Story',
+    shortLabel: 'About',
+    index: '03',
+    planet: 'mercury',
+    planetLabel: 'Mercury · 0.39 AU',
+    summary: 'Biography, BAMU MCA credentials, engineering principles, and career timeline.',
+  },
+  {
+    id: 'workflows',
+    route: '/workflows',
+    label: 'AI Workflows',
+    shortLabel: 'Workflows',
+    index: '04',
+    planet: 'uranus',
+    planetLabel: 'Uranus · 19.2 AU',
+    summary: 'Interactive voice & automation pipeline simulator paired with the live Liquid Matter shader.',
+  },
+  {
+    id: 'lab',
+    route: '/lab',
+    label: 'Interactive Lab',
+    shortLabel: 'Lab',
+    index: '05',
+    planet: 'saturn',
+    planetLabel: 'Saturn · 9.58 AU',
+    summary: '49 interactive React, Tailwind, WebGL, and 3D Solar System components with copyable TSX.',
+    desktopNote: 'Desktop landscape studio',
+  },
+  {
+    id: 'contact',
+    route: '/contact',
+    label: 'Contact',
+    shortLabel: 'Contact',
+    index: '06',
+    planet: 'neptune',
+    planetLabel: 'Neptune · 30.1 AU',
+    summary: 'Open roles, freelance project brief composer, direct channels, and off-duty curiosities.',
+  },
+];
+
 export const navLinks = [
-  { id: 'about', label: 'About', index: '02', planet: 'Mercury', topBar: true },
-  { id: 'experience', label: 'Experience', index: '03', planet: 'Earth', topBar: true },
-  { id: 'work', label: 'Work', index: '04', planet: 'Mars', topBar: true },
-  { id: 'arsenal', label: 'Areas', index: '05', planet: 'Jupiter', topBar: false },
-  { id: 'laboratory', label: 'Lab', index: '06', planet: 'Saturn', topBar: true, route: '/lab' },
-  { id: 'workflows', label: 'Workflows', index: '07', planet: 'Uranus', topBar: false },
-  { id: 'contact', label: 'Contact', index: '08', planet: 'Neptune', topBar: true },
+  { id: 'about', label: 'About', index: '03', planet: 'Mercury', topBar: true, route: '/about' },
+  { id: 'experience', label: 'Experience', index: '03', planet: 'Earth', topBar: false, route: '/about#experience' },
+  { id: 'work', label: 'Work', index: '02', planet: 'Mars', topBar: true, route: '/work' },
+  { id: 'arsenal', label: 'Areas', index: '02', planet: 'Jupiter', topBar: false, route: '/work#arsenal' },
+  { id: 'laboratory', label: 'Lab', index: '05', planet: 'Saturn', topBar: true, route: '/lab' },
+  { id: 'workflows', label: 'Workflows', index: '04', planet: 'Uranus', topBar: true, route: '/workflows' },
+  { id: 'contact', label: 'Contact', index: '06', planet: 'Neptune', topBar: true, route: '/contact' },
 ] as const;
 
 export type SectionId = 'hero' | (typeof navLinks)[number]['id'];

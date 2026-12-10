@@ -84,13 +84,12 @@ export function Projects() {
               </span>
             }
           />
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-platinum-muted sm:text-lg" data-animate>
-            {mars.purpose} — startup products, independent automation builds, concepts in exploration, and live GPU work, each labelled plainly.
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-platinum-muted" data-animate>
+            Startup products, automation builds, and interactive GPU studies.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim" data-animate>
-            <span className="tabular-nums text-platinum-muted">{projects.length} Featured studies</span>
-            <span className="tabular-nums text-platinum-muted">{githubRepos.length} Public GitHub repos</span>
-            <span className="text-violet-200/85">Click any plate to inspect full scope</span>
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim" data-animate>
+            <span className="tabular-nums text-platinum-muted">{projects.length} Studies</span>
+            <span className="tabular-nums text-platinum-muted">{githubRepos.length} GitHub Repos</span>
           </div>
         </div>
 

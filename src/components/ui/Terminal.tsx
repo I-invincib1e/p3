@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { completeTerminalInput, runCommand, type Line, type TermCtx } from '@/lib/terminalCommands';
 import { useAchievements } from '@/lib/achievements';
@@ -93,6 +94,7 @@ function TerminalPanel() {
   const quality = useQuality();
   const store = useQualityStore();
   const sound = useSound();
+  const routerNavigate = useNavigate();
   const goSection = useGoSection();
   const openProject = useOpenProjectPage();
   const [lines, setLines] = useState<Line[]>(greeting);
@@ -123,7 +125,12 @@ function TerminalPanel() {
   }, [lines]);
 
   const ctx: TermCtx = {
-    navigate: (to) => (to.startsWith('/projects/') ? openProject(to.split('/').pop()!) : goSection(to)),
+    navigate: (to) =>
+      to.startsWith('/projects/')
+        ? openProject(to.split('/').pop()!)
+        : to.startsWith('/')
+          ? routerNavigate(to)
+          : goSection(to),
     goSection,
     setQuality: quality.setMode,
     qualityInfo: () => `quality: ${qualityRef.current.mode} (rendering at ${qualityRef.current.tier})`,

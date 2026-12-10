@@ -307,13 +307,12 @@ export function WorkflowPlayground() {
               </span>
             }
           />
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-platinum-muted sm:text-lg" data-animate>
-            {uranus.purpose}. Step through three real automation architectures I build for startups and clients—run a live simulation and inspect each payload.
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-platinum-muted" data-animate>
+            Three production automation architectures—simulate a run and inspect each payload.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim" data-animate>
-            <span className="tabular-nums text-platinum-muted">03 Production blueprints</span>
-            <span className="tabular-nums text-platinum-muted">Sub-750ms turn targets</span>
-            <span className="text-violet-200/85">Live step-by-step payload inspector</span>
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim" data-animate>
+            <span className="tabular-nums text-platinum-muted">03 Blueprints</span>
+            <span className="tabular-nums text-platinum-muted">&lt;750ms pipelines</span>
           </div>
         </div>
 

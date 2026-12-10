@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
-import { PLANETS, PLANET_ORDER, type PlanetId } from '@/gfx/planets/planetTextures';
-import { useGoSection } from '@/lib/navigation';
+import { PLANETS, type PlanetId } from '@/gfx/planets/planetTextures';
+import { scrollToSection } from '@/lib/scroll';
+
+const HOME_STOPS: { planet: PlanetId; sectionId: string; label: string }[] = [
+  { planet: 'sun', sectionId: 'hero', label: 'Sol · Intro' },
+  { planet: 'mercury', sectionId: 'highlights', label: 'Highlights' },
+  { planet: 'mars', sectionId: 'work', label: 'Projects' },
+  { planet: 'neptune', sectionId: 'contact', label: 'Contact' },
+];
 
 /**
- * Subtle desktop right-edge Solar System chapter rail for quick navigation between sections.
+ * Subtle desktop right-edge chapter rail synced to the 4 streamlined Home sections.
  */
 export function PlanetRail() {
-  const goSection = useGoSection();
   const [activePlanet, setActivePlanet] = useState<PlanetId>('sun');
 
   useEffect(() => {
@@ -42,22 +48,27 @@ export function PlanetRail() {
     };
   }, []);
 
+  const jump = (sectionId: string) => {
+    if (sectionId === 'hero') window.scrollTo({ top: 0, behavior: 'smooth' });
+    else scrollToSection(sectionId);
+  };
+
   return (
     <nav
-      aria-label="Solar System chapters"
-      className="fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-2.5 xl:flex"
+      aria-label="Home sections"
+      className="fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 xl:flex"
     >
-      {PLANET_ORDER.map((id) => {
-        const spec = PLANETS[id];
-        const isCurrent = activePlanet === id;
+      {HOME_STOPS.map(({ planet, sectionId, label }) => {
+        const spec = PLANETS[planet];
+        const isCurrent = activePlanet === planet;
         return (
           <button
-            key={id}
+            key={sectionId}
             type="button"
-            onClick={() => goSection(spec.sectionId)}
+            onClick={() => jump(sectionId)}
             aria-current={isCurrent ? 'step' : undefined}
             className="group flex items-center gap-2.5 py-0.5 text-right"
-            title={`${spec.index} ${spec.name} — ${spec.chapter}`}
+            title={label}
           >
             <span
               className={`font-mono text-[9px] uppercase tracking-[0.2em] transition-all duration-300 ${
@@ -66,7 +77,7 @@ export function PlanetRail() {
                   : 'translate-x-1 text-platinum-dim opacity-0 group-hover:translate-x-0 group-hover:opacity-90'
               }`}
             >
-              {spec.name} · {spec.au}
+              {label}
             </span>
             <span
               className={`block transition-all duration-300 ${

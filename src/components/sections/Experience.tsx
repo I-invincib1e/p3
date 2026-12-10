@@ -45,10 +45,10 @@ export function Experience() {
                 </span>
               }
             />
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-platinum-muted sm:text-lg" data-animate>
-              {earth.purpose} — spanning a voice AI startup, live e-commerce storefronts, and structured enterprise operations.
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-platinum-muted" data-animate>
+              Voice AI startup engineering, live commerce storefronts, and enterprise operations.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.08] pt-5" data-animate>
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.08] pt-4" data-animate>
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-violet-200/90">{person.availability}</p>
               <button
                 type="button"

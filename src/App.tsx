@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy, type ErrorInfo, type ReactNode } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QualityProvider } from '@/lib/quality';
 import { BusProvider } from '@/lib/bus';
 import { AchievementsProvider } from '@/lib/achievements';
@@ -13,6 +13,10 @@ import { SettingsDock } from '@/components/layout/SettingsDock';
 import { RouteLoader } from '@/components/ui/RouteLoader';
 import { HomePage } from '@/pages/HomePage';
 
+const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const WorkPage = lazy(() => import('@/pages/WorkPage').then((m) => ({ default: m.WorkPage })));
+const WorkflowsPage = lazy(() => import('@/pages/WorkflowsPage').then((m) => ({ default: m.WorkflowsPage })));
+const ContactPage = lazy(() => import('@/pages/ContactPage').then((m) => ({ default: m.ContactPage })));
 const LabPage = lazy(() => import('@/pages/LabPage').then((m) => ({ default: m.LabPage })));
 const ProjectPage = lazy(() => import('@/pages/ProjectPage').then((m) => ({ default: m.ProjectPage })));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
@@ -51,6 +55,40 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error
   }
 }
 
+function AppShell() {
+  const { pathname } = useLocation();
+  const isLab = pathname === '/lab';
+
+  return (
+    <TerminalProvider>
+      <a
+        href="#main"
+        className="fixed left-4 top-4 z-[100] -translate-y-24 bg-platinum px-4 py-2 text-sm text-obsidian transition-transform focus:translate-y-0"
+      >
+        Skip to content
+      </a>
+      <BackgroundCanvas />
+      <div className="grain" aria-hidden />
+      <Cursor />
+      <Navbar />
+      <Suspense fallback={<RouteLoader label="Entering route" />}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/work" element={<WorkPage />} />
+          <Route path="/workflows" element={<WorkflowsPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/lab" element={<LabPage />} />
+          <Route path="/projects/:slug" element={<ProjectPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+      {!isLab && <Footer />}
+      {!isLab && <SettingsDock />}
+    </TerminalProvider>
+  );
+}
+
 export default function App() {
   return (
     <AppErrorBoundary>
@@ -59,28 +97,7 @@ export default function App() {
           <AchievementsProvider>
             <SoundProvider>
               <BrowserRouter>
-                <TerminalProvider>
-                  <a
-                    href="#main"
-                    className="fixed left-4 top-4 z-[100] -translate-y-24 bg-platinum px-4 py-2 text-sm text-obsidian transition-transform focus:translate-y-0"
-                  >
-                    Skip to content
-                  </a>
-                  <BackgroundCanvas />
-                  <div className="grain" aria-hidden />
-                  <Cursor />
-                  <Navbar />
-                  <Suspense fallback={<RouteLoader label="Entering route" />}>
-                    <Routes>
-                      <Route path="/" element={<HomePage />} />
-                      <Route path="/lab" element={<LabPage />} />
-                      <Route path="/projects/:slug" element={<ProjectPage />} />
-                      <Route path="*" element={<NotFoundPage />} />
-                    </Routes>
-                  </Suspense>
-                  <Footer />
-                  <SettingsDock />
-                </TerminalProvider>
+                <AppShell />
               </BrowserRouter>
             </SoundProvider>
           </AchievementsProvider>

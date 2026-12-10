@@ -77,13 +77,13 @@ export function LiquidGateway() {
               </span>
             }
           />
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-platinum-muted sm:text-lg" data-animate>
-            {saturn.purpose}. One live GPU shader preview right here—all six shaders plus reusable interactive, motion, and surface components with live customization and copyable code live in the dedicated Lab.
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-platinum-muted" data-animate>
+            One live GPU shader here. All 49 interactive components and 3D Solar System worlds live in the desktop Lab workbench.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim" data-animate>
-            <span className="tabular-nums text-platinum-muted">06 GPU Shaders</span>
-            <span className="tabular-nums text-platinum-muted">08 UI &amp; Motion Primitives</span>
-            <span className="text-violet-200/85">Live sliders + one-click code copy</span>
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim" data-animate>
+            <span className="tabular-nums text-platinum-muted">49 Live Modules</span>
+            <span className="tabular-nums text-platinum-muted">09 Solar System 3D</span>
+            <span className="text-violet-200/85">9 categories · Desktop studio</span>
           </div>
         </div>
 
@@ -124,7 +124,7 @@ export function LiquidGateway() {
               </button>
               <Link
                 to="/lab"
-                className="press inline-flex min-h-[40px] items-center gap-1.5 bg-platinum px-4 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-obsidian transition-colors hover:bg-white"
+                className="press hidden min-h-[40px] items-center gap-1.5 bg-platinum px-4 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-obsidian transition-colors hover:bg-white lg:inline-flex"
               >
                 Full /lab
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
@@ -175,22 +175,25 @@ export function LiquidGateway() {
             <div className="md:col-span-7">
               <p className="eyebrow flex items-center gap-2 text-violet-200">
                 <Layers className="h-3.5 w-3.5" aria-hidden />
-                Inside the dedicated /lab library
+                Full /lab workbench
               </p>
-              <p className="mt-2.5 text-sm leading-relaxed text-platinum-muted sm:text-base">
-                Explore all 6 real-time GPU shaders alongside copy-ready interactive cards, scroll motion hooks, and editorial surface primitives—categorized by use case with live sliders and one-click code copy.
+              <p className="mt-2 text-sm leading-relaxed text-platinum-muted sm:text-base">
+                49 components across 9 categories — WebGL shaders, 3D drag-to-orbit planets, cards, buttons, and copyable single-file TSX.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4 md:col-span-5 md:justify-end">
-              <Link to="/lab" className="w-full sm:w-auto">
-                <MagneticButton className="min-h-[48px] w-full justify-between bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian hover:bg-white sm:w-auto sm:justify-center">
+              <Link to="/lab" className="hidden lg:inline-block">
+                <MagneticButton className="min-h-[48px] justify-center bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian hover:bg-white">
                   <span className="inline-flex items-center gap-2">
                     <Sparkles className="h-4 w-4" aria-hidden />
-                    Open the Lab library
+                    Open Lab studio
                   </span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden />
                 </MagneticButton>
               </Link>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim lg:hidden">
+                Available on desktop landscape
+              </p>
             </div>
           </div>
         </div>

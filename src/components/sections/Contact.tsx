@@ -93,11 +93,11 @@ export function Contact() {
               </span>
             }
           />
-          <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.2em] text-violet-200" data-animate>
+          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.2em] text-violet-200" data-animate>
             {person.availability}
           </p>
-          <p className="mt-2.5 max-w-2xl text-base leading-relaxed text-platinum-muted sm:text-lg" data-animate>
-            {neptune.purpose}. A final slab on what keeps me curious off-duty, paired with an open line if you are hiring or planning a build.
+          <p className="mt-2 max-w-lg text-base leading-relaxed text-platinum-muted" data-animate>
+            Off-duty curiosity and an open line for roles or freelance builds.
           </p>
         </div>
 
@@ -105,10 +105,8 @@ export function Contact() {
         <div className="mt-10 border border-white/[0.09] bg-obsidian-2/85 p-6 sm:mt-14 sm:p-8 md:p-10" data-animate>
           <div className="grid gap-8 md:grid-cols-12 md:items-center">
             <div className="md:col-span-3">
-              <p className="eyebrow text-violet-200/90">Off-duty interests</p>
-              <p className="mt-2 text-sm leading-relaxed text-platinum-dim">
-                The rabbit holes that shape how I think about timing, systems, and storytelling.
-              </p>
+              <p className="eyebrow text-violet-200/90">Off-duty</p>
+              <p className="mt-2 text-sm text-platinum-dim">Timing, systems, and storytelling.</p>
             </div>
 
             <div className="md:col-span-6">
