@@ -9,7 +9,7 @@ export const person = {
   tagline: 'Turning real-world problems into functional AI, SaaS, and automated software.',
   availability: 'Open to job opportunities and freelance projects',
   bio: [
-    "I'm Rushikesh Pawar, a software developer and MCA student with hands-on experience in AI-powered applications, SaaS development, e-commerce and automation.",
+    'Software developer and MCA student with hands-on experience building AI-powered applications, SaaS platforms, Shopify storefronts, and practical automation.',
     "My experience includes contributing to a voice AI startup, maintaining Shopify storefronts and building independent software projects. I'm particularly interested in intelligent agents, backend systems, automation and practical applications of artificial intelligence.",
     'I enjoy exploring emerging technologies, solving real-world problems and turning ideas into functional software products while continuously strengthening my computer science fundamentals.',
   ],
@@ -114,6 +114,38 @@ export const principles = [
   { k: 'Curiosity', v: 'Explore emerging tools honestly—learn by building, not hype.' },
 ];
 
+export type GitHubRepo = {
+  name: string;
+  language: string;
+  summary: string;
+  url: string;
+  tags: string[];
+};
+
+export const githubRepos: GitHubRepo[] = [
+  {
+    name: 'Advanced-terminal-chatbot',
+    language: 'Python',
+    summary: 'Multi-provider terminal AI assistant supporting structured CLI conversations across LLM providers including OpenAI and Anthropic.',
+    url: 'https://github.com/I-invincib1e/Advanced-terminal-chatbot',
+    tags: ['AI Agents', 'CLI', 'Multi-Provider'],
+  },
+  {
+    name: 'Bagent',
+    language: 'Python',
+    summary: 'Experimental Python agent tooling exploring modular task orchestration, scriptable workflows, and developer automation.',
+    url: 'https://github.com/I-invincib1e/Bagent',
+    tags: ['Python', 'Automation', 'Agents'],
+  },
+  {
+    name: 'Go-Pro',
+    language: 'Go',
+    summary: 'Lightweight systems utility built in Go to explore compiled CLI performance, concurrency patterns, and backend fundamentals.',
+    url: 'https://github.com/I-invincib1e/Go-Pro',
+    tags: ['Go', 'Systems', 'CLI'],
+  },
+];
+
 export const contact = {
   email: '[your.email@example.com]',
   socials: [
@@ -124,13 +156,13 @@ export const contact = {
 };
 
 export const navLinks = [
-  { id: 'about', label: 'About', index: '02', topBar: true },
-  { id: 'experience', label: 'Experience', index: '03', topBar: true },
-  { id: 'work', label: 'Work', index: '04', topBar: true },
-  { id: 'arsenal', label: 'Areas', index: '05', topBar: false },
-  { id: 'laboratory', label: 'Lab', index: '06', topBar: true },
-  { id: 'mental-os', label: 'Mental OS', index: '07', topBar: false },
-  { id: 'contact', label: 'Contact', index: '08', topBar: true },
+  { id: 'about', label: 'About', index: '02', planet: 'Mercury', topBar: true },
+  { id: 'experience', label: 'Experience', index: '03', planet: 'Earth', topBar: true },
+  { id: 'work', label: 'Work', index: '04', planet: 'Mars', topBar: true },
+  { id: 'arsenal', label: 'Areas', index: '05', planet: 'Jupiter', topBar: false },
+  { id: 'laboratory', label: 'Lab', index: '06', planet: 'Saturn', topBar: true, route: '/lab' },
+  { id: 'workflows', label: 'Workflows', index: '07', planet: 'Uranus', topBar: false },
+  { id: 'contact', label: 'Contact', index: '08', planet: 'Neptune', topBar: true },
 ] as const;
 
 export type SectionId = 'hero' | (typeof navLinks)[number]['id'];

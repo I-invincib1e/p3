@@ -177,43 +177,90 @@ function TerminalPanel() {
     }
   };
 
+  const quickRun = (cmd: string) => {
+    history.current = [cmd, ...history.current].slice(0, 50);
+    const out = runCommand(cmd, ctx);
+    if (out === 'clear') setLines([]);
+    else setLines((l) => [...l, { text: `› ${cmd}`, tone: 'muted' }, ...out]);
+  };
+
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[90] flex justify-center p-3 md:p-6" role="dialog" aria-modal="false" aria-label="Interactive terminal">
+    <div
+      className="fixed inset-x-0 bottom-0 z-[90] flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-6"
+      role="dialog"
+      aria-modal="false"
+      aria-label="Interactive terminal"
+    >
       <div
         className="boot-line w-full max-w-3xl border border-violet-400/25 bg-obsidian/95"
         style={{ boxShadow: '0 24px 48px rgb(0 0 0 / 0.5), 0 0 60px rgb(134 92 255 / 0.12)' }}
         onClick={() => input.current?.focus()}
       >
-        <div className="flex items-center justify-between border-b hairline px-4 py-2">
+        <div className="flex items-center justify-between border-b hairline px-4 py-1.5">
           <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-platinum-muted">~/{person.alias.toLowerCase()} — zsh-ish</p>
-          <button type="button" onClick={() => setOpen(false)} className="p-1 text-platinum-muted transition-colors hover:text-platinum" aria-label="Close terminal">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setOpen(false);
+            }}
+            className="-mr-2 inline-flex h-11 w-11 items-center justify-center text-platinum-muted transition-colors hover:text-platinum"
+            aria-label="Close terminal"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div ref={scroller} className="h-64 overflow-y-auto px-4 py-3 font-mono text-[13px] leading-relaxed md:h-80" aria-live="polite">
+        <div ref={scroller} className="h-56 overflow-y-auto px-4 py-3 font-mono text-[13px] leading-relaxed sm:h-64 md:h-80" aria-live="polite">
           {lines.map((l, i) => (
             <p key={i} className={`whitespace-pre-wrap break-words ${toneClass[l.tone ?? 'plain']}`}>
               {l.text}
             </p>
           ))}
         </div>
-        <label className="flex items-center gap-2 border-t hairline px-4 py-3 font-mono text-[13px]">
-          <span className="text-violet-300" aria-hidden>
-            ›
-          </span>
-          <span className="sr-only">Command</span>
-          <input
-            ref={input}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={onKeyDown}
-            spellCheck={false}
-            autoComplete="off"
-            autoCapitalize="off"
-            className="flex-1 bg-transparent text-platinum caret-violet-300 outline-none placeholder:text-platinum-dim"
-            placeholder="type a command…"
-          />
-        </label>
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto border-t hairline px-4 py-2 sm:hidden">
+          {['help', 'about', 'experience', 'projects', 'clear'].map((cmd) => (
+            <button
+              key={cmd}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                quickRun(cmd);
+              }}
+              className="min-h-[36px] shrink-0 border border-white/10 px-2.5 py-1 font-mono text-[11px] text-platinum-muted transition-colors hover:border-violet-300/50 hover:text-platinum"
+            >
+              {cmd}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 border-t hairline px-4 py-2.5 font-mono">
+          <label className="flex flex-1 items-center gap-2">
+            <span className="text-violet-300" aria-hidden>
+              ›
+            </span>
+            <span className="sr-only">Command</span>
+            <input
+              ref={input}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={onKeyDown}
+              spellCheck={false}
+              autoComplete="off"
+              autoCapitalize="off"
+              className="min-h-[40px] flex-1 bg-transparent text-base text-platinum caret-violet-300 outline-none placeholder:text-platinum-dim sm:text-[13px]"
+              placeholder="type a command…"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              submit();
+            }}
+            className="min-h-[40px] border border-white/15 px-3 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum transition-colors hover:border-violet-300/60 sm:hidden"
+          >
+            Run
+          </button>
+        </div>
       </div>
     </div>
   );

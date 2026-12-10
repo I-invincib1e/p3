@@ -3,7 +3,6 @@ import { projects, kindLabels } from '@/config/projects';
 import { arsenal, groupMeta } from '@/config/arsenal';
 import { achievementList, hasDiscoveries, type AchievementId } from '@/lib/achievements';
 import { experiments } from '@/gfx/lab/experiments';
-import { kindLabel } from '@/gfx/lab/types';
 import type { QualityMode } from '@/lib/quality';
 import { isReal } from '@/components/ui/Txt';
 
@@ -167,13 +166,15 @@ export function runCommand(raw: string, ctx: TermCtx): Line[] | 'clear' {
     }
     case 'contact':
     case 'social':
-    case 'github': {
+    case 'github':
+    case 'repos': {
       const hasEmail = isReal(contact.email);
       const out: Line[] = [L(`status    ${person.availability}`, 'accent')];
       if (hasEmail) out.push(L(`email     ${contact.email}`));
       for (const s of contact.socials) {
         if (isReal(s.url)) out.push(L(`${s.label.padEnd(10)}${s.url} (${s.handle})`));
       }
+      out.push(L('Public repos: Advanced-terminal-chatbot · Bagent · Go-Pro', 'muted'));
       out.push(
         L(
           hasEmail
@@ -201,13 +202,16 @@ export function runCommand(raw: string, ctx: TermCtx): Line[] | 'clear' {
       return [L(`Warping to ${target}…`, 'ok')];
     }
     case 'lab': {
-      if (!arg) return [...experiments.map((e, i) => L(`0${i + 1}  ${e.id.padEnd(11)} ${e.name.padEnd(20)} ${kindLabel[e.kind]}`)), L('Type `lab <name>` to launch one.', 'muted')];
-      const i = experiments.findIndex((e, n) => e.id === arg || e.name.toLowerCase() === arg || String(n + 1) === arg || e.name.toLowerCase().startsWith(arg));
-      if (i < 0) return [L(`No experiment called "${arg}". Type \`lab\` for the list.`, 'err')];
-      ctx.goSection('laboratory');
-      window.dispatchEvent(new CustomEvent('sp:lab', { detail: i }));
+      if (!arg) {
+        ctx.navigate('/lab');
+        ctx.close();
+        return [L('Opening the /lab component & shader library…', 'ok')];
+      }
+      const match = experiments.find((e, n) => e.id === arg || e.name.toLowerCase() === arg || String(n + 1) === arg || e.name.toLowerCase().startsWith(arg));
+      if (!match) return [L(`No experiment called "${arg}". Try \`lab\` to browse the full library.`, 'err')];
+      ctx.navigate(`/lab?item=${match.id}`);
       ctx.close();
-      return [L(`Loading ${experiments[i].name}. Goggles on.`, 'ok')];
+      return [L(`Loading ${match.name} inside /lab…`, 'ok')];
     }
     case 'quality': {
       if (!arg) return [L(ctx.qualityInfo())];

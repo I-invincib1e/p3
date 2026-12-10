@@ -1,10 +1,14 @@
 import { useRef, useState } from 'react';
+import { ArrowUpRight, GitBranch } from 'lucide-react';
 import { projects, type Project } from '@/config/projects';
+import { contact, githubRepos } from '@/config/site';
+import { PLANETS } from '@/gfx/planets/planetTextures';
 import { ShaderPreview } from '@/gfx/ShaderPreview';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { KindBadge } from '@/components/ui/KindBadge';
 import { ProjectMotif } from '@/components/ui/ProjectMotif';
 import { ProjectOverlay } from '@/components/ui/ProjectOverlay';
+import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
 import { useBus } from '@/lib/bus';
 
 const SECTION_TINT = 0.35;
@@ -29,10 +33,9 @@ function ProjectCard({ project, slot, hidden, onOpen }: { project: Project; slot
         onPointerEnter={() => (bus.tint.target = 0.2 + project.mode * 0.27)}
         onPointerLeave={() => (bus.tint.target = SECTION_TINT)}
         className="group block w-full text-left"
-        data-cursor="Open"
         aria-label={`Preview ${project.name}`}
       >
-        <div ref={media} className={`relative overflow-hidden transition-opacity duration-300 ${hidden ? 'opacity-0' : ''}`}>
+        <div ref={media} className={`editorial-plate transition-opacity duration-300 ${hidden ? 'opacity-0' : ''}`}>
           <ShaderPreview
             mode={project.mode}
             image={project.image}
@@ -41,12 +44,12 @@ function ProjectCard({ project, slot, hidden, onOpen }: { project: Project; slot
           />
           <ProjectMotif motif={project.motif} />
         </div>
-        <div className="mt-6 flex items-baseline justify-between gap-4">
-          <h3 className="font-display text-4xl leading-none text-platinum md:text-5xl">{project.name}</h3>
+        <div className="mt-5 flex items-baseline justify-between gap-4 sm:mt-6">
+          <h3 className="font-display text-[clamp(1.85rem,6.8vw,3.1rem)] leading-[1.02] text-platinum">{project.name}</h3>
           <KindBadge kind={project.kind} />
         </div>
         <p className="mt-3 max-w-md text-base leading-relaxed text-platinum-muted">{project.summary}</p>
-        <p className="mt-3 font-display text-base italic text-platinum-dim transition-colors duration-500 group-hover:text-platinum-muted">{project.caption}</p>
+        <p className="mt-2.5 font-display text-base italic text-platinum-dim transition-colors duration-500 group-hover:text-platinum-muted">{project.caption}</p>
       </button>
     </article>
   );
@@ -54,16 +57,26 @@ function ProjectCard({ project, slot, hidden, onOpen }: { project: Project; slot
 
 export function Projects() {
   const [active, setActive] = useState<{ project: Project; origin: HTMLElement } | null>(null);
+  const githubProfile = contact.socials.find((s) => s.id === 'github');
+  const mars = PLANETS.mars;
 
   return (
-    <section id="work" data-tint={SECTION_TINT} className="section-pad relative" aria-labelledby="work-title">
-      <div className="mx-auto max-w-[1440px]">
-        <div className="grid gap-8 md:grid-cols-12 md:items-end">
+    <section
+      id="work"
+      data-planet="mars"
+      data-tint={SECTION_TINT}
+      className="section-pad relative overflow-x-clip"
+      aria-labelledby="work-title"
+    >
+      {/* Half-hemisphere rotating Mars emerging from the right frontier */}
+      <HorizonPlanet planet="mars" variant="edge-half" edge="right" topClass="top-6 sm:top-10" parallax={26} />
+
+      <div className="relative z-10 mx-auto max-w-[1440px]">
+        <div className="max-w-3xl">
           <SectionHeading
-            eyebrow="Work"
-            index="04"
+            eyebrow={`${mars.name} · ${mars.au} · Work`}
+            index={mars.index}
             variant="grotesk"
-            className="md:col-span-8"
             title={
               <span id="work-title">
                 Selected <br />
@@ -71,15 +84,73 @@ export function Projects() {
               </span>
             }
           />
-          <p className="text-base leading-relaxed text-platinum-muted md:col-span-4" data-animate>
-            Startup work, independent automation builds, concepts in exploration, and live GPU experiments—each labelled plainly for what it is.
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-platinum-muted sm:text-lg" data-animate>
+            {mars.purpose} — startup products, independent automation builds, concepts in exploration, and live GPU work, each labelled plainly.
           </p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim" data-animate>
+            <span className="tabular-nums text-platinum-muted">{projects.length} Featured studies</span>
+            <span className="tabular-nums text-platinum-muted">{githubRepos.length} Public GitHub repos</span>
+            <span className="text-violet-200/85">Click any plate to inspect full scope</span>
+          </div>
         </div>
 
-        <div className="mt-14 grid gap-16 md:mt-20 md:grid-cols-12 md:gap-x-8 md:gap-y-20">
+        <div className="mt-12 grid gap-12 sm:mt-16 sm:gap-16 md:mt-20 md:grid-cols-12 md:gap-x-8 md:gap-y-20">
           {projects.map((p, i) => (
             <ProjectCard key={p.slug} project={p} slot={i} hidden={active?.project.slug === p.slug} onOpen={(origin) => setActive({ project: p, origin })} />
           ))}
+        </div>
+
+        {/* Verified GitHub Open Source Rail */}
+        <div className="mt-20 border-t border-white/[0.09] pt-12 sm:mt-24 sm:pt-14" data-animate>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow flex items-center gap-2.5 text-violet-200/90">
+                <GitBranch className="h-3.5 w-3.5" aria-hidden />
+                Open source on GitHub
+              </p>
+              <h3 className="mt-3 font-display text-[clamp(1.75rem,5.5vw,2.6rem)] leading-tight text-platinum">
+                Public repositories <em className="italic text-platinum-muted">&amp; code</em>
+              </h3>
+            </div>
+            {githubProfile && (
+              <a
+                href={githubProfile.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link-grow inline-flex min-h-[44px] items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum hover:text-white"
+              >
+                View all on GitHub ({githubProfile.handle})
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              </a>
+            )}
+          </div>
+
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            {githubRepos.map((repo, idx) => (
+              <a
+                key={repo.name}
+                href={repo.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col justify-between border border-white/[0.09] bg-obsidian-2/85 p-6 transition-colors duration-300 hover:border-violet-300/50 hover:bg-obsidian-2"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.2em]">
+                    <span className="tabular-nums text-platinum-dim">0{idx + 1} · {repo.language}</span>
+                    <ArrowUpRight className="h-4 w-4 text-platinum-muted transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-violet-300" aria-hidden />
+                  </div>
+                  <h4 className="mt-4 font-display text-2xl leading-snug text-platinum transition-colors group-hover:text-white">
+                    {repo.name}
+                  </h4>
+                  <p className="mt-3 text-sm leading-relaxed text-platinum-muted">{repo.summary}</p>
+                </div>
+
+                <p className="mt-6 border-t border-white/[0.07] pt-4 font-mono text-[10px] uppercase tracking-[0.18em] text-platinum-dim">
+                  {repo.tags.join('  ·  ')}
+                </p>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
       {active && <ProjectOverlay project={active.project} origin={active.origin} onClose={() => setActive(null)} />}

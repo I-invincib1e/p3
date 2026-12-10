@@ -147,9 +147,11 @@ function ProjectView({ slug }: { slug: string }) {
 
         {project.kind === 'live' && (
           <div className="mt-20" data-animate>
-            <MagneticButton onClick={() => goSection('laboratory')} className="bg-platinum px-6 py-4 text-sm font-medium text-obsidian hover:bg-white" cursor="Enter">
-              Step into the Laboratory <ArrowUpRight className="h-4 w-4" />
-            </MagneticButton>
+            <Link to="/lab" className="inline-block">
+              <MagneticButton className="bg-platinum px-6 py-4 text-sm font-medium text-obsidian hover:bg-white">
+                Step into the /lab Library <ArrowUpRight className="h-4 w-4" />
+              </MagneticButton>
+            </Link>
           </div>
         )}
 

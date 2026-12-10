@@ -21,14 +21,15 @@ export default {
           900: v('violet-900'),
         },
         iris: { cyan: v('iris-cyan'), rose: v('iris-rose'), gold: v('iris-gold') },
+        silver: { glow: v('silver-glow') },
         success: { 300: v('success-300'), 500: v('success-500') },
         warning: { 300: v('warning-300'), 500: v('warning-500') },
         error: { 300: v('error-300'), 500: v('error-500') },
         line: v('line'),
       },
       fontFamily: {
-        display: ['"Instrument Serif"', 'Georgia', 'serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['"Fraunces"', 'Georgia', 'serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       transitionTimingFunction: {

@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, Suspense, lazy, type ErrorInfo, type ReactNode } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { QualityProvider } from '@/lib/quality';
 import { BusProvider } from '@/lib/bus';
@@ -10,9 +10,12 @@ import { Cursor } from '@/components/layout/Cursor';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { SettingsDock } from '@/components/layout/SettingsDock';
+import { RouteLoader } from '@/components/ui/RouteLoader';
 import { HomePage } from '@/pages/HomePage';
-import { ProjectPage } from '@/pages/ProjectPage';
-import { NotFoundPage } from '@/pages/NotFoundPage';
+
+const LabPage = lazy(() => import('@/pages/LabPage').then((m) => ({ default: m.LabPage })));
+const ProjectPage = lazy(() => import('@/pages/ProjectPage').then((m) => ({ default: m.ProjectPage })));
+const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
@@ -67,11 +70,14 @@ export default function App() {
                   <div className="grain" aria-hidden />
                   <Cursor />
                   <Navbar />
-                  <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/projects/:slug" element={<ProjectPage />} />
-                    <Route path="*" element={<NotFoundPage />} />
-                  </Routes>
+                  <Suspense fallback={<RouteLoader label="Entering route" />}>
+                    <Routes>
+                      <Route path="/" element={<HomePage />} />
+                      <Route path="/lab" element={<LabPage />} />
+                      <Route path="/projects/:slug" element={<ProjectPage />} />
+                      <Route path="*" element={<NotFoundPage />} />
+                    </Routes>
+                  </Suspense>
                   <Footer />
                   <SettingsDock />
                 </TerminalProvider>

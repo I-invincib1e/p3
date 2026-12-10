@@ -31,7 +31,7 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
             role="radio"
             aria-checked={value === o.id}
             onClick={() => onChange(o.id)}
-            className={`press bg-obsidian-2 px-2 py-2.5 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors duration-200 ${
+            className={`press min-h-[44px] bg-obsidian-2 px-2 py-2.5 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors duration-200 ${
               value === o.id ? 'text-platinum' : 'text-platinum-dim hover:text-platinum-muted'
             }`}
           >
@@ -87,7 +87,7 @@ export function SettingsDock() {
         >
           <Segmented label="Graphics" value={mode} options={qualityModes} onChange={setMode} />
           <Segmented label="Motion" value={motion} options={motionModes} onChange={changeMotion} />
-          <div className="flex items-center justify-between">
+          <div className="flex min-h-[44px] items-center justify-between">
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-dim">Ambient sound</p>
             <button
               type="button"
@@ -97,12 +97,14 @@ export function SettingsDock() {
                 if (!sound.enabled) unlock('sound');
                 sound.toggle();
               }}
-              className="press relative h-5 w-9 border hairline bg-obsidian transition-colors"
+              className="press relative inline-flex h-11 w-11 items-center justify-end"
               aria-label="Ambient sound"
             >
-              <span
-                className={`absolute top-1/2 h-3 w-3 -translate-y-1/2 transition-[left,background-color] duration-300 ease-expo ${sound.enabled ? 'left-[calc(100%-0.9rem)] bg-platinum' : 'left-1 bg-platinum-dim'}`}
-              />
+              <span className="relative block h-5 w-9 border hairline bg-obsidian transition-colors">
+                <span
+                  className={`absolute top-1/2 h-3 w-3 -translate-y-1/2 transition-[left,background-color] duration-300 ease-expo ${sound.enabled ? 'left-[calc(100%-0.9rem)] bg-platinum' : 'left-1 bg-platinum-dim'}`}
+                />
+              </span>
             </button>
           </div>
         </div>
@@ -114,7 +116,7 @@ export function SettingsDock() {
         aria-expanded={open}
         aria-controls="settings-panel"
         aria-label="Display settings"
-        className="press group grid h-10 w-10 place-items-center text-platinum-dim transition-colors duration-300 hover:text-platinum"
+        className="press group grid h-11 w-11 place-items-center border border-white/[0.08] bg-obsidian/85 text-platinum-muted transition-colors duration-300 hover:border-white/25 hover:text-platinum"
       >
         <Settings2 className={`h-4 w-4 transition-transform duration-500 ease-expo ${open ? 'rotate-90 text-platinum' : 'group-hover:rotate-45'}`} aria-hidden />
       </button>

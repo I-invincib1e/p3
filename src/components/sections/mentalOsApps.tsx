@@ -53,7 +53,7 @@ export function IdentityModule() {
                   setSel(i);
                   setDenied(null);
                 }}
-                className={`flex w-full items-baseline justify-between gap-4 border-t border-white/[0.06] py-2.5 text-left transition-colors duration-300 ${
+                className={`flex min-h-[44px] w-full items-center justify-between gap-4 border-t border-white/[0.06] py-2.5 text-left transition-colors duration-300 ${
                   i === sel ? 'text-platinum' : 'text-platinum-muted hover:text-platinum'
                 }`}
               >
@@ -63,14 +63,18 @@ export function IdentityModule() {
                   </span>
                   {x.name}
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-platinum-dim">{x.type}</span>
+                <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.16em] text-platinum-dim">{x.type}</span>
               </button>
             </li>
           ))}
         </ul>
         <div key={t.name} className="boot-line mt-4 flex flex-wrap items-end justify-between gap-4 border-l border-violet-300/40 pl-4">
           <p className="max-w-sm text-sm leading-relaxed text-platinum-muted">{t.note}</p>
-          <button type="button" onClick={() => setDenied(t.name)} className="font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim transition-colors hover:text-error-300">
+          <button
+            type="button"
+            onClick={() => setDenied(t.name)}
+            className="inline-flex min-h-[44px] items-center font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim transition-colors hover:text-error-300"
+          >
             Unequip
           </button>
         </div>
@@ -92,7 +96,7 @@ export function InventoryModule() {
 
   return (
     <div className="grid gap-8 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
-      <div className="grid grid-cols-4 gap-2" role="listbox" aria-label="Inventory">
+      <div className="grid grid-cols-4 gap-2 sm:max-w-[300px]" role="listbox" aria-label="Inventory">
         {Array.from({ length: SLOTS }, (_, i) => {
           const it = interests[i];
           const Icon = it ? (itemIcons[it.name] ?? BookOpen) : Lock;
@@ -105,8 +109,8 @@ export function InventoryModule() {
               aria-selected={on}
               aria-label={it ? it.name : 'Empty slot'}
               onClick={() => setSel(i)}
-              className={`press relative flex h-16 w-16 items-center justify-center border transition-[border-color,background-color,box-shadow] duration-300 md:h-[72px] md:w-[72px] ${
-                on ? 'border-violet-300/60 bg-violet-400/10 shadow-[0_0_24px_rgb(155_123_255/0.2)]' : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'
+              className={`press relative flex aspect-square min-h-[56px] w-full items-center justify-center border transition-[border-color,background-color,box-shadow] duration-300 md:h-[72px] md:w-[72px] ${
+                on ? 'border-violet-300/60 bg-violet-400/10 shadow-[0_0_24px_rgb(185_157_255/0.2)]' : 'border-white/[0.08] bg-white/[0.02] hover:border-white/20'
               }`}
             >
               <Icon className={`h-5 w-5 ${it ? (on ? 'text-platinum' : 'text-platinum-muted') : 'text-platinum-dim/50'}`} strokeWidth={1.4} />
@@ -223,25 +227,25 @@ export function QuestModule() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <p className={label}>Quest log</p>
-        <button type="button" onClick={offer} className="link-grow font-mono text-[11px] uppercase tracking-[0.2em] text-violet-200">
+        <button type="button" onClick={offer} className="link-grow inline-flex min-h-[44px] items-center font-mono text-[11px] uppercase tracking-[0.2em] text-violet-200">
           {quests.length ? 'Another quest' : 'Request a quest'}
         </button>
       </div>
       <ul className="mt-4" aria-live="polite">
         {quests.length === 0 && <li className="border-t border-white/[0.06] py-6 font-display text-2xl italic text-platinum-dim">No quests yet. Curiosity idle, which is rare.</li>}
         {quests.map((q) => (
-          <li key={q.id} className="boot-line flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-white/[0.06] py-3.5">
+          <li key={q.id} className="boot-line flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-white/[0.06] py-3.5">
             <p className={`max-w-xl font-display text-xl leading-snug ${q.accepted ? 'text-platinum' : 'text-platinum-muted'}`}>{q.text}</p>
             {q.accepted ? (
               <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-success-300">Accepted · filed under someday</span>
             ) : (
-              <span className="flex gap-4 font-mono text-[10px] uppercase tracking-[0.18em]">
-                <button type="button" onClick={() => accept(q.id)} className="text-platinum transition-colors hover:text-violet-200">
+              <span className="flex gap-2 font-mono text-[10px] uppercase tracking-[0.18em]">
+                <button type="button" onClick={() => accept(q.id)} className="min-h-[44px] px-2 text-platinum transition-colors hover:text-violet-200">
                   Accept
                 </button>
-                <button type="button" onClick={() => decline(q.id)} className="text-platinum-dim transition-colors hover:text-platinum-muted">
+                <button type="button" onClick={() => decline(q.id)} className="min-h-[44px] px-2 text-platinum-dim transition-colors hover:text-platinum-muted">
                   Decline
                 </button>
               </span>

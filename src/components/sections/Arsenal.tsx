@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { arsenal, groupMeta, type ArsenalGroup } from '@/config/arsenal';
+import { PLANETS } from '@/gfx/planets/planetTextures';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { useBus } from '@/lib/bus';
+import { PlanetSphere } from '@/gfx/planets/PlanetSphere';
 import { useInView } from '@/lib/useInView';
 import { useReducedMotion } from '@/lib/motion';
 
@@ -9,6 +10,16 @@ const nodes = arsenal.filter((n) => !n.placeholder);
 const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
 const edges = nodes.flatMap((n) => n.links.filter((l) => byId[l]).map((l) => [n.id, l] as const));
 const groups = (Object.keys(groupMeta) as ArsenalGroup[]).filter((g) => nodes.some((n) => n.group === g));
+
+const backgroundStars = Array.from({ length: 46 }, (_, i) => {
+  const s1 = Math.sin(i * 12.9898) * 43758.5453;
+  const s2 = Math.sin(i * 78.233 + 1.4) * 24634.6345;
+  const x = (s1 - Math.floor(s1)) * 100;
+  const y = (s2 - Math.floor(s2)) * 100;
+  const r = 0.22 + ((i * 17) % 10) * 0.035;
+  const opacity = 0.14 + ((i * 13) % 7) * 0.05;
+  return { x, y, r, opacity };
+});
 
 function neighbours(id: string) {
   const s = new Set<string>([id]);
@@ -19,54 +30,115 @@ function neighbours(id: string) {
   return s;
 }
 
-function NeuralMap({
+function ConstellationMap({
   active,
   pinned,
+  filter,
   setHovered,
   togglePin,
   clearPin,
 }: {
   active: string | null;
   pinned: string | null;
+  filter: 'all' | ArsenalGroup;
   setHovered: (id: string | null) => void;
   togglePin: (id: string) => void;
   clearPin: () => void;
 }) {
-  const bus = useBus();
   const reducedMotion = useReducedMotion();
-  const [fieldRef, seen] = useInView<HTMLDivElement>({ threshold: 0.2, once: true });
-  const [visRef, inView] = useInView<HTMLDivElement>({ rootMargin: '100px' });
-  const layers = useRef<HTMLDivElement>(null);
+  const [fieldRef, seen] = useInView<HTMLDivElement>({ threshold: 0.18, once: true });
+  const [visRef, inView] = useInView<HTMLDivElement>({ rootMargin: '120px' });
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const pointerRef = useRef<{ x: number; y: number; inside: boolean }>({ x: 50, y: 50, inside: false });
+  const nodeRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const lineRefs = useRef<(SVGLineElement | null)[]>([]);
   const lit = useMemo(() => (active ? neighbours(active) : null), [active]);
 
   useEffect(() => {
-    if (!inView || reducedMotion) {
-      if (layers.current) layers.current.style.transform = '';
-      return;
-    }
+    if (!inView || reducedMotion) return;
     let raf = 0;
-    let x = 0;
-    let y = 0;
-    const tick = () => {
+    const state = nodes.map((n, i) => ({
+      id: n.id,
+      x: n.x,
+      y: n.y,
+      bx: n.x,
+      by: n.y,
+      phase: i * 1.13,
+      speed: 0.45 + (i % 4) * 0.14,
+      amp: 0.75 + (i % 3) * 0.35,
+    }));
+    const mapById = Object.fromEntries(state.map((s) => [s.id, s]));
+
+    const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      const tx = (bus.pointer.nx - 0.5) * -8;
-      const ty = (bus.pointer.ny - 0.5) * 8;
-      x += (tx - x) * 0.05;
-      y += (ty - y) * 0.05;
-      if (layers.current) layers.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+      const t = now * 0.001;
+      const ptr = pointerRef.current;
+
+      for (let i = 0; i < state.length; i++) {
+        const s = state[i];
+        let tx = s.bx + Math.cos(t * s.speed + s.phase) * s.amp;
+        let ty = s.by + Math.sin(t * s.speed * 0.85 + s.phase * 1.3) * s.amp;
+
+        if (ptr.inside) {
+          const dx = ptr.x - s.bx;
+          const dy = ptr.y - s.by;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 26 && dist > 0.1) {
+            const pull = (1 - dist / 26) * 2.6;
+            tx += (dx / dist) * pull;
+            ty += (dy / dist) * pull;
+          }
+        }
+
+        s.x += (tx - s.x) * 0.08;
+        s.y += (ty - s.y) * 0.08;
+
+        const btn = nodeRefs.current[s.id];
+        if (btn) {
+          btn.style.left = `${s.x.toFixed(2)}%`;
+          btn.style.top = `${s.y.toFixed(2)}%`;
+        }
+      }
+
+      for (let i = 0; i < edges.length; i++) {
+        const line = lineRefs.current[i];
+        if (!line) continue;
+        const [a, b] = edges[i];
+        const sa = mapById[a];
+        const sb = mapById[b];
+        if (!sa || !sb) continue;
+        line.setAttribute('x1', sa.x.toFixed(2));
+        line.setAttribute('y1', sa.y.toFixed(2));
+        line.setAttribute('x2', sb.x.toFixed(2));
+        line.setAttribute('y2', sb.y.toFixed(2));
+      }
     };
+
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [bus, inView, reducedMotion]);
+  }, [inView, reducedMotion]);
 
   return (
     <div
       ref={(el) => {
+        containerRef.current = el;
         (fieldRef as MutableRefObject<HTMLDivElement | null>).current = el;
         (visRef as MutableRefObject<HTMLDivElement | null>).current = el;
       }}
-      className="relative aspect-[16/10]"
-      onPointerLeave={() => setHovered(null)}
+      className="relative aspect-[16/10] overflow-hidden bg-obsidian"
+      onPointerMove={(e) => {
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        pointerRef.current = {
+          x: ((e.clientX - rect.left) / rect.width) * 100,
+          y: ((e.clientY - rect.top) / rect.height) * 100,
+          inside: true,
+        };
+      }}
+      onPointerLeave={() => {
+        pointerRef.current.inside = false;
+        setHovered(null);
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) clearPin();
       }}
@@ -74,112 +146,159 @@ function NeuralMap({
         if (e.key === 'Escape') clearPin();
       }}
     >
-      <div ref={layers} className="absolute inset-[4%]">
-        <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          {edges.map(([a, b], i) => {
-            const on = lit ? a === active || b === active : true;
+      {/* Jupiter sits literally at the gravitational core of the constellation, rotating slowly while holding domains in orbit */}
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-50" aria-hidden>
+        <PlanetSphere planet="jupiter" variant="gravity-core" edge="center" parallax={10} />
+      </div>
+
+      {/* Subtle radial contrast veil so node labels always stay razor-legible over Jupiter */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(45% 45% at 50% 50%, rgba(6, 6, 9, 0.25) 0%, rgba(6, 6, 9, 0.55) 68%, rgba(6, 6, 9, 0.82) 100%)',
+        }}
+        aria-hidden
+      />
+
+      <div className="relative z-10 h-full w-full p-[5%]">
+        <div className="relative h-full w-full">
+          <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            <ellipse cx="50" cy="50" rx="22" ry="26" stroke="rgb(240 236 230)" strokeOpacity="0.06" strokeWidth="0.45" vectorEffect="non-scaling-stroke" fill="none" />
+            <ellipse cx="50" cy="50" rx="40" ry="44" stroke="rgb(214 182 146)" strokeOpacity="0.08" strokeWidth="0.5" strokeDasharray="3 5" vectorEffect="non-scaling-stroke" fill="none" />
+
+            {backgroundStars.map((st, idx) => (
+              <circle key={idx} cx={st.x} cy={st.y} r={st.r} fill="rgb(240 236 230)" fillOpacity={st.opacity} />
+            ))}
+
+            {edges.map(([a, b], i) => {
+              const matchFilter = filter === 'all' || byId[a].group === filter || byId[b].group === filter;
+              const on = lit ? a === active || b === active : matchFilter;
+              return (
+                <line
+                  key={i}
+                  ref={(el) => {
+                    lineRefs.current[i] = el;
+                  }}
+                  x1={byId[a].x}
+                  y1={byId[a].y}
+                  x2={byId[b].x}
+                  y2={byId[b].y}
+                  pathLength={1}
+                  vectorEffect="non-scaling-stroke"
+                  stroke={lit && on ? 'rgb(185 157 255)' : 'rgb(240 236 230)'}
+                  strokeOpacity={lit ? (on ? 0.92 : 0.05) : on ? 0.24 : 0.04}
+                  strokeWidth={lit && on ? 1.4 : 0.9}
+                  strokeDasharray="1"
+                  strokeDashoffset={seen ? 0 : 1}
+                  style={{ transition: `stroke-dashoffset 1.6s cubic-bezier(0.16,1,0.3,1) ${i * 35}ms, stroke-opacity .4s, stroke .4s` }}
+                />
+              );
+            })}
+          </svg>
+
+          {nodes.map((n, i) => {
+            const matchFilter = filter === 'all' || n.group === filter;
+            const on = lit ? lit.has(n.id) : matchFilter;
+            const focus = active === n.id;
+            const isPinned = pinned === n.id;
+            const field = n.group === 'ai';
             return (
-              <line
-                key={i}
-                x1={byId[a].x}
-                y1={byId[a].y}
-                x2={byId[b].x}
-                y2={byId[b].y}
-                pathLength={1}
-                vectorEffect="non-scaling-stroke"
-                stroke={lit && on ? 'rgb(176 150 255)' : 'rgb(233 231 240)'}
-                strokeOpacity={lit ? (on ? 0.85 : 0.04) : 0.11}
-                strokeWidth={1}
-                strokeDasharray="1"
-                strokeDashoffset={seen ? 0 : 1}
-                style={{ transition: `stroke-dashoffset 1.6s cubic-bezier(0.16,1,0.3,1) ${i * 40}ms, stroke-opacity .45s, stroke .45s` }}
-              />
+              <button
+                key={n.id}
+                ref={(el) => {
+                  nodeRefs.current[n.id] = el;
+                }}
+                type="button"
+                className="group absolute -translate-x-1/2 -translate-y-1/2 p-3"
+                style={{
+                  left: `${n.x}%`,
+                  top: `${n.y}%`,
+                  opacity: seen ? (on ? 1 : 0.16) : 0,
+                  transition: `opacity .5s cubic-bezier(0.16,1,0.3,1) ${seen && !lit ? i * 45 : 0}ms`,
+                }}
+                onPointerEnter={() => setHovered(n.id)}
+                onFocus={() => setHovered(n.id)}
+                onBlur={() => setHovered(null)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  togglePin(n.id);
+                }}
+                aria-pressed={isPinned}
+                aria-label={`${n.label}. ${n.note}`}
+              >
+                <span className="relative flex flex-col items-center gap-2">
+                  <span className="relative flex items-center justify-center">
+                    {focus && (
+                      <span
+                        className="pointer-events-none absolute h-6 w-6 rounded-full border border-violet-300/55"
+                        aria-hidden
+                      />
+                    )}
+                    <span
+                      className={`block rounded-full transition-[transform,background-color,box-shadow] duration-500 ease-spring ${
+                        focus ? 'scale-150 bg-violet-300' : 'bg-platinum group-hover:scale-125'
+                      }`}
+                      style={{
+                        width: field ? 8 : 5,
+                        height: field ? 8 : 5,
+                        boxShadow: focus ? '0 0 22px rgb(185 157 255 / 0.95)' : '0 0 8px rgb(240 236 230 / 0.45)',
+                      }}
+                    />
+                  </span>
+                  <span
+                    className={`whitespace-nowrap px-1.5 py-0.5 transition-colors duration-300 ${focus ? 'bg-obsidian/80 text-platinum' : 'bg-obsidian/55 text-platinum-muted'} ${
+                      field ? 'font-display text-lg italic' : 'font-mono text-[10px] uppercase tracking-[0.16em]'
+                    }`}
+                  >
+                    {n.label}
+                  </span>
+                </span>
+              </button>
             );
           })}
-        </svg>
-        {nodes.map((n, i) => {
-          const on = !lit || lit.has(n.id);
-          const focus = active === n.id;
-          const isPinned = pinned === n.id;
-          const field = n.group === 'ai';
-          return (
-            <button
-              key={n.id}
-              type="button"
-              className="group absolute -translate-x-1/2 -translate-y-1/2 p-3"
-              style={{
-                left: `${n.x}%`,
-                top: `${n.y}%`,
-                opacity: seen ? (on ? 1 : 0.18) : 0,
-                transition: `opacity .5s cubic-bezier(0.16,1,0.3,1) ${seen && !lit ? i * 45 : 0}ms`,
-              }}
-              onPointerEnter={() => setHovered(n.id)}
-              onFocus={() => setHovered(n.id)}
-              onBlur={() => setHovered(null)}
-              onClick={(e) => {
-                e.stopPropagation();
-                togglePin(n.id);
-              }}
-              aria-pressed={isPinned}
-              aria-label={`${n.label}. ${n.note}`}
-            >
-              <span className="flex flex-col items-center gap-2">
-                <span
-                  className={`block rounded-full transition-[transform,background-color,box-shadow] duration-500 ease-spring ${
-                    focus ? 'scale-150 bg-violet-300' : 'bg-platinum group-hover:scale-125'
-                  }`}
-                  style={{
-                    width: field ? 7 : 5,
-                    height: field ? 7 : 5,
-                    boxShadow: focus ? '0 0 24px rgb(176 150 255 / 0.9)' : 'none',
-                  }}
-                />
-                <span
-                  className={`whitespace-nowrap transition-colors duration-300 ${focus ? 'text-platinum' : 'text-platinum-muted'} ${
-                    field ? 'font-display text-lg italic' : 'font-mono text-[10px] uppercase tracking-[0.16em]'
-                  }`}
-                >
-                  {n.label}
-                </span>
-              </span>
-            </button>
-          );
-        })}
+        </div>
       </div>
+
+      <p className="pointer-events-none absolute bottom-3.5 left-5 z-10 font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-dim">
+        05 · Jupiter · 5.20 AU · Gravitational Core
+      </p>
     </div>
   );
 }
 
-function GroupedList() {
-  const [open, setOpen] = useState<string | null>(null);
+function GroupedList({ filter }: { filter: 'all' | ArsenalGroup }) {
+  const [open, setOpen] = useState<string | null>(nodes[0]?.id ?? null);
+  const visibleGroups = filter === 'all' ? groups : groups.filter((g) => g === filter);
+
   return (
-    <div className="space-y-12">
-      {groups.map((g) => (
-        <div key={g}>
-          <p className="eyebrow mb-4">{groupMeta[g].label}</p>
-          <ul>
+    <div className="divide-y divide-white/[0.08]">
+      {visibleGroups.map((g) => (
+        <div key={g} className="p-5 sm:p-7">
+          <p className="eyebrow mb-3 text-violet-200/85">{groupMeta[g].label}</p>
+          <ul className="divide-y divide-white/[0.07]">
             {nodes
               .filter((n) => n.group === g)
               .map((n) => {
                 const links = [...neighbours(n.id)].filter((id) => id !== n.id);
                 const expanded = open === n.id;
                 return (
-                  <li key={n.id} className="border-b border-white/[0.06]">
+                  <li key={n.id}>
                     <button
                       type="button"
                       aria-expanded={expanded}
                       onClick={() => setOpen(expanded ? null : n.id)}
-                      className="flex w-full items-baseline justify-between gap-4 py-4 text-left"
+                      className="flex min-h-[54px] w-full items-baseline justify-between gap-4 py-4 text-left"
                     >
-                      <span className="font-display text-2xl text-platinum">{n.label}</span>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim">{expanded ? 'Close' : 'Open'}</span>
+                      <span className="font-display text-2xl leading-snug text-platinum">{n.label}</span>
+                      <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim">{expanded ? 'Close' : 'Open'}</span>
                     </button>
                     {expanded && (
                       <div className="boot-line pb-5">
                         <p className="text-sm leading-relaxed text-platinum-muted">{n.note}</p>
                         {links.length > 0 && (
                           <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-violet-200">
-                            Connects to {links.map((id) => byId[id].label).join(', ')}
+                            Connects to {links.map((id) => byId[id].label).join(' · ')}
                           </p>
                         )}
                       </div>
@@ -196,94 +315,140 @@ function GroupedList() {
 
 export function Arsenal() {
   const [hovered, setHovered] = useState<string | null>(null);
-  const [pinned, setPinned] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(nodes[0]?.id ?? null);
+  const [filter, setFilter] = useState<'all' | ArsenalGroup>('all');
   const [view, setView] = useState<'map' | 'list'>('map');
   const active = hovered ?? pinned;
   const node = active ? byId[active] : null;
   const lit = active ? [...neighbours(active)].filter((id) => id !== active) : [];
+  const jupiter = PLANETS.jupiter;
 
   const togglePin = (id: string) => setPinned((cur) => (cur === id ? null : id));
 
   return (
-    <section id="arsenal" data-tint="0.5" className="section-pad relative" aria-labelledby="arsenal-title">
-      <div className="mx-auto max-w-[1440px]">
-        <div className="grid gap-8 md:grid-cols-12 md:items-end">
+    <section id="arsenal" data-planet="jupiter" data-tint="0.5" className="section-pad relative overflow-x-clip" aria-labelledby="arsenal-title">
+      <div className="relative z-10 mx-auto max-w-[1440px]">
+        <div className="grid gap-6 sm:gap-8 md:grid-cols-12 md:items-end">
           <SectionHeading
-            eyebrow="Technical areas"
-            index="05"
-            variant="grotesk"
-            className="md:col-span-8"
+            eyebrow={`${jupiter.name} · ${jupiter.au} · Technical areas`}
+            index={jupiter.index}
+            className="md:col-span-7"
             title={
               <span id="arsenal-title">
-                Areas of <span className="text-outline">exploration</span>
+                Areas of <em className="italic text-platinum-muted">exploration</em>
               </span>
             }
           />
-          <div className="md:col-span-4" data-animate>
-            <p className="text-base leading-relaxed text-platinum-muted">
-              Areas of hands-on experience and ongoing curiosity—not claims of mastery. Point or click any node to trace how they connect.
-            </p>
+          <p className="text-base leading-relaxed text-platinum-muted md:col-span-5" data-animate>
+            {jupiter.purpose}. Move across Jupiter&apos;s orbital field to pull nearby stars or pin any domain to trace how it connects.
+          </p>
+        </div>
+
+        {/* Mobile centerpiece for Jupiter above the accordion list */}
+        <div className="mt-8 flex flex-col items-center md:hidden" data-animate>
+          <PlanetSphere planet="jupiter" variant="anchor" edge="center" parallax={10} />
+          <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-muted">
+            <span style={{ color: jupiter.accent }}>{jupiter.index}</span> · {jupiter.name} · {jupiter.au}
+          </p>
+        </div>
+
+        <div className="mt-8 border border-white/[0.09] bg-obsidian-2/85 sm:mt-12" data-animate>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3 sm:px-6">
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto" role="tablist" aria-label="Filter technical clusters">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filter === 'all'}
+                onClick={() => setFilter('all')}
+                className={`press min-h-[44px] shrink-0 border px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors ${
+                  filter === 'all' ? 'border-violet-300/60 bg-white/[0.06] text-platinum' : 'border-white/[0.1] text-platinum-muted hover:text-platinum'
+                }`}
+              >
+                All ({nodes.length})
+              </button>
+              {groups.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === g}
+                  onClick={() => setFilter(g)}
+                  className={`press min-h-[44px] shrink-0 border px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors ${
+                    filter === g ? 'border-violet-300/60 bg-white/[0.06] text-platinum' : 'border-white/[0.1] text-platinum-muted hover:text-platinum'
+                  }`}
+                >
+                  {groupMeta[g].label}
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
               onClick={() => setView(view === 'map' ? 'list' : 'map')}
-              className="link-grow mt-4 hidden font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-dim transition-colors hover:text-platinum md:inline-block"
+              className="link-grow hidden min-h-[44px] items-center px-2 font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-muted transition-colors hover:text-platinum md:inline-flex"
             >
-              {view === 'map' ? 'Show as a list' : 'Show as a map'}
+              {view === 'map' ? 'Switch to list view' : 'Switch to constellation'}
             </button>
           </div>
-        </div>
 
-        <div className="mt-16 md:hidden">
-          <GroupedList />
-        </div>
+          <div className="md:hidden">
+            <GroupedList filter={filter} />
+          </div>
 
-        <div className="mt-20 hidden md:block">
-          {view === 'list' ? (
-            <div className="max-w-3xl">
-              <GroupedList />
-            </div>
-          ) : (
-            <div className="grid grid-cols-12 gap-8">
-              <div className="col-span-9">
-                <NeuralMap
-                  active={active}
-                  pinned={pinned}
-                  setHovered={setHovered}
-                  togglePin={togglePin}
-                  clearPin={() => setPinned(null)}
-                />
-              </div>
-              <aside className="col-span-3 self-center" aria-live="polite">
-                {node ? (
-                  <div key={node.id} className="boot-line">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="eyebrow">{groupMeta[node.group].label}</p>
-                      {pinned === node.id && (
-                        <button
-                          type="button"
-                          onClick={() => setPinned(null)}
-                          className="font-mono text-[10px] uppercase tracking-[0.18em] text-platinum-dim transition-colors hover:text-platinum"
-                        >
-                          Unpin
-                        </button>
+          <div className="hidden md:block">
+            {view === 'list' ? (
+              <GroupedList filter={filter} />
+            ) : (
+              <div className="grid grid-cols-12">
+                <div className="col-span-8 lg:col-span-9">
+                  <ConstellationMap
+                    active={active}
+                    pinned={pinned}
+                    filter={filter}
+                    setHovered={setHovered}
+                    togglePin={togglePin}
+                    clearPin={() => setPinned(null)}
+                  />
+                </div>
+                <aside className="col-span-4 flex flex-col justify-between border-l border-white/[0.08] bg-obsidian-2 p-6 lg:col-span-3 lg:p-8" aria-live="polite">
+                  {node ? (
+                    <div key={node.id} className="boot-line">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="eyebrow text-violet-200/85">{groupMeta[node.group].label}</p>
+                        {pinned === node.id && (
+                          <button
+                            type="button"
+                            onClick={() => setPinned(null)}
+                            className="font-mono text-[10px] uppercase tracking-[0.18em] text-platinum-dim transition-colors hover:text-platinum"
+                          >
+                            Unpin
+                          </button>
+                        )}
+                      </div>
+                      <h3 className="mt-4 font-display text-3xl leading-tight text-platinum">{node.label}</h3>
+                      <p className="mt-4 text-sm leading-relaxed text-platinum-muted">{node.note}</p>
+                      {lit.length > 0 && (
+                        <div className="mt-6 border-t border-white/[0.08] pt-4">
+                          <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-platinum-dim">Connected domains</p>
+                          <p className="mt-2 font-mono text-[10px] uppercase leading-loose tracking-[0.16em] text-violet-200">
+                            {lit.map((id) => byId[id].label).join('  ·  ')}
+                          </p>
+                        </div>
                       )}
                     </div>
-                    <h3 className="mt-3 font-display text-3xl leading-tight text-platinum">{node.label}</h3>
-                    <p className="mt-4 text-sm leading-relaxed text-platinum-muted">{node.note}</p>
-                    {lit.length > 0 && (
-                      <p className="mt-6 font-mono text-[10px] uppercase leading-loose tracking-[0.18em] text-violet-200">
-                        {lit.map((id) => byId[id].label).join('  /  ')}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="font-display text-xl italic leading-snug text-platinum-dim">
-                    Larger points mark AI and automation interests. Smaller ones are the backend systems, platforms, and habits built around them.
+                  ) : (
+                    <p className="font-display text-xl italic leading-snug text-platinum-dim">
+                      Larger stars mark AI and automation orbits. Smaller stars are the backend systems, storefronts, and fundamentals orbiting Jupiter.
+                    </p>
+                  )}
+
+                  <p className="mt-8 font-mono text-[9px] uppercase tracking-[0.2em] text-platinum-dim">
+                    Hover to pull · Click to pin
                   </p>
-                )}
-              </aside>
-            </div>
-          )}
+                </aside>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </section>

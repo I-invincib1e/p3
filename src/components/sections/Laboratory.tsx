@@ -8,7 +8,8 @@ import { useInView } from '@/lib/useInView';
 import { useBus } from '@/lib/bus';
 import { useAchievements } from '@/lib/achievements';
 
-const quiet = 'press flex items-center gap-2 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-platinum-muted transition-colors hover:text-platinum disabled:opacity-40';
+const quiet =
+  'press inline-flex min-h-[44px] items-center gap-2 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-platinum-muted transition-colors hover:text-platinum disabled:opacity-40';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 type Phase = 'idle' | 'leaving' | 'entering';
@@ -184,7 +185,7 @@ export function Laboratory() {
           role="tablist"
           aria-label="Experiments"
           onKeyDown={onTabKey}
-          className="no-scrollbar -mx-5 mt-12 flex gap-6 overflow-x-auto border-b border-white/10 px-5 md:mx-0 md:mt-14 md:grid md:grid-cols-6 md:gap-4 md:px-0"
+          className="no-scrollbar -mx-5 mt-10 flex gap-5 overflow-x-auto border-b border-white/10 px-5 sm:mt-12 md:mx-0 md:mt-14 md:grid md:grid-cols-6 md:gap-4 md:px-0"
           data-animate
         >
           {experiments.map((x, i) => {
@@ -200,7 +201,7 @@ export function Laboratory() {
                 aria-controls="lab-stage"
                 tabIndex={on ? 0 : -1}
                 onClick={() => select(i)}
-                className={`group relative shrink-0 pb-4 text-left transition-colors duration-300 ${on ? 'text-platinum' : 'text-platinum-dim hover:text-platinum-muted'}`}
+                className={`group relative min-h-[52px] shrink-0 pb-3.5 pt-1 text-left transition-colors duration-300 ${on ? 'text-platinum' : 'text-platinum-dim hover:text-platinum-muted'}`}
               >
                 <span className="block font-mono text-[10px] tracking-[0.18em] tabular-nums">{pad(i + 1)}</span>
                 <span className="mt-1 block whitespace-nowrap text-sm font-medium md:whitespace-normal">{x.name}</span>
@@ -219,7 +220,7 @@ export function Laboratory() {
             id="lab-stage"
             role="tabpanel"
             aria-labelledby={`lab-tab-${exp.id}`}
-            className={`relative aspect-[4/5] ${exp.id === 'life' || exp.id === 'geometry' ? 'touch-none' : 'touch-pan-y'} select-none overflow-hidden bg-obsidian sm:aspect-[16/10] lg:aspect-[21/10]`}
+            className={`editorial-plate aspect-[4/5] ${exp.id === 'life' || exp.id === 'geometry' ? 'touch-none' : 'touch-pan-y'} select-none bg-obsidian sm:aspect-[16/10] lg:aspect-[21/10]`}
             style={{ background: exp.fallback }}
             onPointerEnter={(e) => {
               pointer.current.inside = true;
@@ -289,7 +290,7 @@ export function Laboratory() {
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex">
+            <div className="flex flex-wrap items-center">
               <button type="button" onClick={() => togglePanel('controls')} aria-expanded={panel === 'controls'} aria-controls="lab-controls" className={quiet}>
                 Controls <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ease-spring ${panel === 'controls' ? 'rotate-180' : ''}`} />
               </button>
@@ -297,7 +298,7 @@ export function Laboratory() {
                 How it works <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ease-spring ${panel === 'how' ? 'rotate-180' : ''}`} />
               </button>
             </div>
-            <div className="flex flex-wrap items-center">
+            <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto">
               <button type="button" onClick={capture} disabled={status !== 'ready'} className={quiet}>
                 {captured ? <Check className="h-3.5 w-3.5 text-success-300" /> : <Camera className="h-3.5 w-3.5" />}
                 {captured ? 'Saved' : 'Capture'}
@@ -310,7 +311,7 @@ export function Laboratory() {
                   type="button"
                   onClick={toggleUniverse}
                   aria-pressed={applied}
-                  className={`press ml-2 flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors duration-300 ${
+                  className={`press mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium transition-colors duration-300 sm:ml-2 sm:mt-0 sm:w-auto ${
                     applied ? 'border border-violet-300/50 text-violet-100 hover:bg-violet-500/10' : 'bg-platinum text-obsidian hover:bg-white'
                   }`}
                 >

@@ -25,23 +25,53 @@ export function useInView<T extends Element>(options: { rootMargin?: string; thr
 
 export function useRevealOnScroll(deps: unknown[] = []) {
   useEffect(() => {
-    const els = document.querySelectorAll('[data-animate]:not(.in-view)');
-    if (isMotionReduced()) {
-      els.forEach((el) => el.classList.add('in-view'));
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            e.target.classList.add('in-view');
-            io.unobserve(e.target);
-          }
-        }),
-      { threshold: 0.02, rootMargin: '0px 0px -32px 0px' },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const reduced = isMotionReduced();
+    const observed = new WeakSet<Element>();
+
+    const io = reduced
+      ? null
+      : new IntersectionObserver(
+          (entries) =>
+            entries.forEach((e) => {
+              if (e.isIntersecting) {
+                e.target.classList.add('in-view');
+                io?.unobserve(e.target);
+              }
+            }),
+          { threshold: 0.02, rootMargin: '0px 0px -32px 0px' },
+        );
+
+    const register = (root: ParentNode = document) => {
+      const els = root.querySelectorAll('[data-animate]:not(.in-view)');
+      els.forEach((el) => {
+        if (reduced) {
+          el.classList.add('in-view');
+          return;
+        }
+        if (!observed.has(el)) {
+          observed.add(el);
+          io?.observe(el);
+        }
+      });
+    };
+
+    register(document);
+
+    // Ensure elements inside lazy-loaded below-fold sections animate cleanly on mount
+    const mo = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.addedNodes.length > 0) {
+          register(document);
+          break;
+        }
+      }
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      io?.disconnect();
+      mo.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
