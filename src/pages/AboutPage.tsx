@@ -6,14 +6,13 @@ import { person } from '@/config/site';
 export function AboutPage() {
   return (
     <SubpageShell
+      route="/about"
       title={`About & Experience — ${person.name}`}
       description="Biography, BAMU MCA credentials, engineering principles, and career timeline."
-      index="03"
-      label="About & Experience · Mercury & Earth"
+      desktopBreadcrumbLabel="About & Experience · Mercury & Earth"
       defaultTint={0.14}
       nextRoute={{
         to: '/work',
-        eyebrow: 'Next chapter · Mars & Jupiter',
         label: 'Work & Technical Stack',
       }}
     >

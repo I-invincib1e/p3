@@ -142,12 +142,19 @@ export const githubRepos: GitHubRepo[] = [
   },
 ];
 
+// TODO: Replace these placeholder contact constants with your real email and social profiles.
+export const TODO_CONTACT_EMAIL = 'rushikesh.pawar.todo@example.com';
+export const TODO_LINKEDIN_HANDLE = 'in/rushikesh-pawar-todo';
+export const TODO_LINKEDIN_URL = 'https://www.linkedin.com/in/rushikesh-pawar-todo';
+export const TODO_X_HANDLE = '@invi_todo';
+export const TODO_X_URL = 'https://x.com/invi_todo';
+
 export const contact = {
-  email: '[your.email@example.com]',
+  email: TODO_CONTACT_EMAIL,
   socials: [
     { id: 'github', label: 'GitHub', handle: '@I-invincib1e', url: 'https://github.com/I-invincib1e' },
-    { id: 'linkedin', label: 'LinkedIn', handle: '[in/your-profile]', url: '[https://www.linkedin.com/in/your-profile]' },
-    { id: 'x', label: 'X / Twitter', handle: '[@your-handle]', url: '[https://x.com/your-handle]' },
+    { id: 'linkedin', label: 'LinkedIn', handle: TODO_LINKEDIN_HANDLE, url: TODO_LINKEDIN_URL },
+    { id: 'x', label: 'X / Twitter', handle: TODO_X_HANDLE, url: TODO_X_URL },
   ],
 };
 
@@ -158,6 +165,7 @@ export type SiteRouteItem = {
   shortLabel: string;
   index: string;
   planet: 'sun' | 'mars' | 'mercury' | 'uranus' | 'jupiter' | 'saturn' | 'neptune';
+  planetName: string;
   planetLabel: string;
   summary: string;
   desktopNote?: string;
@@ -171,6 +179,7 @@ export const siteRoutes: SiteRouteItem[] = [
     shortLabel: 'Home',
     index: '01',
     planet: 'sun',
+    planetName: 'Sol',
     planetLabel: 'Sol · 0.00 AU',
     summary: 'Focused overview, flagship projects, and quick signal.',
   },
@@ -181,6 +190,7 @@ export const siteRoutes: SiteRouteItem[] = [
     shortLabel: 'Work',
     index: '02',
     planet: 'mars',
+    planetName: 'Mars',
     planetLabel: 'Mars · 1.52 AU',
     summary: 'Complete case studies, open-source GitHub repos, and interactive skill constellation.',
   },
@@ -191,6 +201,7 @@ export const siteRoutes: SiteRouteItem[] = [
     shortLabel: 'About',
     index: '03',
     planet: 'mercury',
+    planetName: 'Mercury',
     planetLabel: 'Mercury · 0.39 AU',
     summary: 'Biography, BAMU MCA credentials, engineering principles, and career timeline.',
   },
@@ -201,6 +212,7 @@ export const siteRoutes: SiteRouteItem[] = [
     shortLabel: 'Workflows',
     index: '04',
     planet: 'uranus',
+    planetName: 'Uranus',
     planetLabel: 'Uranus · 19.2 AU',
     summary: 'Interactive voice & automation pipeline simulator paired with the live Liquid Matter shader.',
   },
@@ -211,6 +223,7 @@ export const siteRoutes: SiteRouteItem[] = [
     shortLabel: 'Helios',
     index: '05',
     planet: 'jupiter',
+    planetName: 'Jupiter',
     planetLabel: 'Jupiter · 5.20 AU',
     summary: 'Tokens, color ratios, Fraunces + Jakarta typography, motion curves, and primitives behind this portfolio.',
   },
@@ -221,8 +234,9 @@ export const siteRoutes: SiteRouteItem[] = [
     shortLabel: 'Lab',
     index: '06',
     planet: 'saturn',
+    planetName: 'Saturn',
     planetLabel: 'Saturn · 9.58 AU',
-    summary: '49 interactive React, Tailwind, WebGL, and 3D Solar System components with copyable TSX.',
+    summary: '62 interactive React, Tailwind, WebGL Hero backdrop, and Solar System components with copyable TSX.',
     desktopNote: 'Desktop landscape studio',
   },
   {
@@ -232,10 +246,15 @@ export const siteRoutes: SiteRouteItem[] = [
     shortLabel: 'Contact',
     index: '07',
     planet: 'neptune',
+    planetName: 'Neptune',
     planetLabel: 'Neptune · 30.1 AU',
     summary: 'Open roles, freelance project brief composer, direct channels, and off-duty curiosities.',
   },
 ];
+
+export function getSiteRoute(route: string): SiteRouteItem {
+  return siteRoutes.find((r) => r.route === route || r.id === route) ?? siteRoutes[0];
+}
 
 export const navLinks = [
   { id: 'about', label: 'About', index: '03', planet: 'Mercury', topBar: true, route: '/about' },

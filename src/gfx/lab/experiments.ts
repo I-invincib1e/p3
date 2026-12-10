@@ -1,10 +1,9 @@
-import { lazy } from 'react';
+import { lazyDefault } from '@/lib/lazy';
 import type { Experiment } from '@/gfx/lab/types';
-import { EventHorizon, InfiniteRecursion, LiquidMatter } from '@/gfx/lab/shaderExperiments';
+import { EventHorizon, LiquidMatter } from '@/gfx/lab/shaderExperiments';
 import { ParticleUniverse } from '@/gfx/lab/ParticleUniverse';
-import { ArtificialLife } from '@/gfx/lab/ArtificialLife';
 
-const GeometryEngine = lazy(() => import('@/gfx/lab/GeometryEngine'));
+const GeometryEngine = lazyDefault(() => import('@/gfx/lab/GeometryEngine'));
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const deg = (v: number) => `${Math.round(v * 360)}°`;
@@ -78,51 +77,6 @@ export const experiments: Experiment[] = [
       { key: 'hue', label: 'Colour shift', value: 0.6, min: 0, max: 1, step: 0.005, fmt: deg },
     ],
     Component: ParticleUniverse,
-  },
-  {
-    id: 'life',
-    name: 'Artificial Life',
-    tagline: 'Two chemicals, one rule, endless patterns.',
-    kind: 'simulation',
-    hint: 'Draw to seed life. It takes it from there.',
-    cursor: 'Seed',
-    how: [
-      'This is the Gray-Scott model: two imaginary chemicals spread across a grid. One feeds the other, and the other slowly decays. Each cell only looks at its eight neighbours.',
-      'Nothing here is drawn. The spots, stripes, mazes and dividing cells all emerge from the same two numbers, the feed and kill rates. Each species below is just a different pair.',
-    ],
-    honesty: 'A real reaction-diffusion simulation, computed cell by cell in your browser.',
-    fallback: 'radial-gradient(circle at 30% 40%, rgb(127 231 255 / 0.3) 0 6%, transparent 7%), radial-gradient(circle at 60% 60%, rgb(176 150 255 / 0.3) 0 8%, transparent 9%), rgb(13 13 18)',
-    params: [
-      { key: 'species', label: 'Species', value: 0, options: ['Mitosis', 'Coral', 'Labyrinth', 'Worms', 'Bubbles'] },
-      { key: 'speed', label: 'Growth speed', value: 8, min: 1, max: 20, step: 1, fmt: (v) => `${v} steps` },
-      { key: 'brush', label: 'Brush size', value: 0.5, min: 0.1, max: 1, step: 0.01, fmt: pct },
-      { key: 'hue', label: 'Colour shift', value: 0.5, min: 0, max: 1, step: 0.005, fmt: deg },
-      { key: 'erase', label: 'Erase instead of seed', value: 0, toggle: true },
-    ],
-    Component: ArtificialLife,
-  },
-  {
-    id: 'recursion',
-    name: 'Infinite Recursion',
-    tagline: 'One equation. No bottom.',
-    kind: 'math',
-    hint: 'Click to choose where to dive.',
-    cursor: 'Dive',
-    how: [
-      'Each pixel is a number. The shader squares it, adds the original, and repeats, hundreds of times. Some numbers stay small forever (the dark shape), others escape to infinity.',
-      'Colour shows how quickly a point escaped. Zoom in and the edge never smooths out; it keeps producing new detail. Julia mode keeps the added number fixed instead, giving a different fractal for every cursor position.',
-    ],
-    honesty: 'Exact mathematics, until your GPU runs out of decimal places around 4000× zoom.',
-    fallback: 'radial-gradient(40% 40% at 55% 50%, rgb(7 7 10) 50%, rgb(176 150 255 / 0.5) 58%, rgb(127 231 255 / 0.2) 70%, rgb(13 13 18) 90%)',
-    params: [
-      { key: 'dive', label: 'Automatic dive', value: 1, toggle: true },
-      { key: 'depth', label: 'Depth', value: 0.25, min: 0, max: 1, step: 0.001, fmt: (v) => `${Math.round(Math.pow(4000, v))}×` },
-      { key: 'iter', label: 'Iterations', value: 160, min: 32, max: 500, step: 1, fmt: (v) => String(v) },
-      { key: 'cycle', label: 'Colour bands', value: 1, min: 0.2, max: 3, step: 0.01, fmt: x },
-      { key: 'hue', label: 'Palette', value: 0.6, min: 0, max: 1, step: 0.005, fmt: deg },
-      { key: 'julia', label: 'Julia mode', value: 0, toggle: true },
-    ],
-    Component: InfiniteRecursion,
   },
   {
     id: 'geometry',

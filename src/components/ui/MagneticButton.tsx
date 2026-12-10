@@ -1,8 +1,10 @@
 import { useRef, type ReactNode, type PointerEvent, type MouseEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useBus } from '@/lib/bus';
 
 type Props = {
   children: ReactNode;
+  to?: string;
   href?: string;
   onClick?: (e: MouseEvent<HTMLElement>) => void;
   type?: 'button' | 'submit' | 'reset';
@@ -13,7 +15,7 @@ type Props = {
   cursor?: string;
 };
 
-export function MagneticButton({ children, href, onClick, type = 'button', className = '', strength = 0.35, external, ariaLabel, cursor }: Props) {
+export function MagneticButton({ children, to, href, onClick, type = 'button', className = '', strength = 0.35, external, ariaLabel, cursor }: Props) {
   const ref = useRef<HTMLElement | null>(null);
   const inner = useRef<HTMLSpanElement>(null);
   const bus = useBus();
@@ -45,6 +47,23 @@ export function MagneticButton({ children, href, onClick, type = 'button', class
       {children}
     </span>
   );
+
+  if (to) {
+    return (
+      <Link
+        ref={(n) => (ref.current = n)}
+        to={to}
+        onClick={onClick}
+        className={cls}
+        onPointerMove={move}
+        onPointerLeave={leave}
+        aria-label={ariaLabel}
+        data-cursor={cursor}
+      >
+        {content}
+      </Link>
+    );
+  }
 
   if (href) {
     return (

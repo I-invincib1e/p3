@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Cpu, Play, RotateCcw, Terminal as TerminalIcon } from 'lucide-react';
-import { PLANETS } from '@/gfx/planets/planetTextures';
+import { ArrowRight, Check, Cpu, Play, RotateCcw, Terminal as TerminalIcon } from 'lucide-react';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
 import { useGoSection } from '@/lib/navigation';
@@ -222,6 +222,7 @@ export function WorkflowPlayground() {
   const [completedCount, setCompletedCount] = useState(0);
   const [activeRunStep, setActiveRunStep] = useState<number | null>(null);
   const timersRef = useRef<number[]>([]);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const goSection = useGoSection();
 
   const bp = blueprints[bpIdx];
@@ -242,6 +243,7 @@ export function WorkflowPlayground() {
     setRunning(false);
     setCompletedCount(0);
     setActiveRunStep(null);
+    tabRefs.current[idx]?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
   };
 
   const runSimulation = () => {
@@ -282,68 +284,82 @@ export function WorkflowPlayground() {
     setSelectedStep(0);
   };
 
-  const uranus = PLANETS.uranus;
-
   return (
     <section
       id="workflows"
       data-planet="uranus"
       data-tint="0.6"
       data-calm="0.4"
-      className="section-pad relative overflow-x-clip"
+      className="relative overflow-x-clip px-5 pb-14 pt-6 sm:px-7 sm:py-20 md:px-10 md:py-28"
       aria-labelledby="workflows-title"
     >
       {/* Half-hemisphere rotating Uranus emerging from the left edge */}
-      <HorizonPlanet planet="uranus" variant="edge-half" edge="left" topClass="top-4 sm:top-6" opacityClass="opacity-35 sm:opacity-65 lg:opacity-90" parallax={22} />
+      <HorizonPlanet planet="uranus" variant="edge-half" edge="left" topClass="top-4 sm:top-6" opacityClass="opacity-30 sm:opacity-65 lg:opacity-90" parallax={22} />
 
       <div className="relative z-10 mx-auto max-w-[1440px]">
         <div className="max-w-4xl md:pl-[130px] lg:pl-[205px]">
           <SectionHeading
-            eyebrow={`${uranus.name} · ${uranus.au} · AI & Automation`}
-            index={uranus.index}
+            as="h1"
+            eyebrowNode={<ChapterEyebrow route="/workflows" planetOnly suffix="AI & Automation" />}
             title={
               <span id="workflows-title">
                 Workflow <em className="italic text-platinum-muted">playground</em>
               </span>
             }
           />
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-platinum-muted" data-animate>
+          <p className="mt-2.5 line-clamp-2 max-w-xl text-sm leading-relaxed text-platinum-muted sm:mt-4 sm:line-clamp-none sm:text-base" data-animate>
             Three production automation architectures—simulate a run and inspect each payload.
           </p>
-          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim" data-animate>
-            <span className="tabular-nums text-platinum-muted">03 Blueprints</span>
-            <span className="tabular-nums text-platinum-muted">&lt;750ms pipelines</span>
-          </div>
         </div>
 
-        <div className="mt-12 border border-white/[0.09] bg-obsidian-2/90 sm:mt-16 lg:mt-20" data-animate>
-          {/* Blueprint selector & Run controls */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] px-4 py-3.5 sm:px-6">
-            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto" role="tablist" aria-label="Automation blueprints">
-              {blueprints.map((item, idx) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={bpIdx === idx}
-                  onClick={() => switchBlueprint(idx)}
-                  className={`press min-h-[44px] shrink-0 border px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors ${
-                    bpIdx === idx
-                      ? 'border-violet-300/60 bg-white/[0.06] text-platinum'
-                      : 'border-white/[0.1] text-platinum-muted hover:border-white/25 hover:text-platinum'
-                  }`}
+        <div className="mt-5 border border-white/[0.09] bg-obsidian-2/90 sm:mt-14 lg:mt-16" data-animate>
+          {/* Blueprint selector, merged metadata, & Run controls */}
+          <div className="flex flex-col gap-3 border-b border-white/[0.08] py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-3.5">
+            <div className="flex flex-col gap-2 sm:flex-1 sm:min-w-0">
+              <div className="flex items-center justify-between gap-3 px-4 font-mono text-[9.5px] uppercase tracking-[0.2em] text-platinum-dim sm:px-0">
+                <span className="tabular-nums text-platinum-muted">03 Blueprints</span>
+                <span className="tabular-nums text-platinum-muted">&lt;750ms pipelines</span>
+              </div>
+
+              <div className="relative">
+                <div
+                  className="no-scrollbar flex snap-x snap-mandatory items-center gap-2 overflow-x-auto px-4 pr-10 scroll-px-4 sm:px-0 sm:pr-0 sm:scroll-px-0"
+                  role="tablist"
+                  aria-label="Automation blueprints"
                 >
-                  0{idx + 1} · {item.label}
-                </button>
-              ))}
+                  {blueprints.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      ref={(el) => {
+                        tabRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      role="tab"
+                      aria-selected={bpIdx === idx}
+                      onClick={() => switchBlueprint(idx)}
+                      className={`press min-h-[40px] shrink-0 snap-start whitespace-nowrap border px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors sm:min-h-[44px] sm:px-4 sm:tracking-[0.18em] ${
+                        bpIdx === idx
+                          ? 'border-violet-300/60 bg-white/[0.06] text-platinum'
+                          : 'border-white/[0.1] text-platinum-muted hover:border-white/25 hover:text-platinum'
+                      }`}
+                    >
+                      0{idx + 1} · {item.label}
+                    </button>
+                  ))}
+                </div>
+                <div
+                  className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#060609] to-transparent sm:hidden"
+                  aria-hidden
+                />
+              </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 px-4 sm:shrink-0 sm:px-0">
               <button
                 type="button"
                 onClick={runSimulation}
                 disabled={running}
-                className="press inline-flex min-h-[44px] items-center gap-2 bg-platinum px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-obsidian transition-colors hover:bg-white disabled:opacity-60"
+                className="press inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-platinum px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-obsidian transition-colors hover:bg-white disabled:opacity-60 sm:w-auto"
               >
                 <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
                 {running ? 'Running pipeline…' : completedCount === bp.steps.length ? 'Replay simulation' : 'Run simulation'}
@@ -352,7 +368,7 @@ export function WorkflowPlayground() {
                 <button
                   type="button"
                   onClick={resetSimulation}
-                  className="press inline-flex min-h-[44px] items-center gap-1.5 border border-white/[0.12] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-platinum-muted hover:border-white/30 hover:text-platinum"
+                  className="press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 border border-white/[0.12] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-platinum-muted hover:border-white/30 hover:text-platinum"
                   aria-label="Reset workflow simulation"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
@@ -362,13 +378,18 @@ export function WorkflowPlayground() {
           </div>
 
           {/* Blueprint context banner */}
-          <div className="grid gap-4 border-b border-white/[0.07] bg-white/[0.015] px-5 py-5 sm:px-7 md:grid-cols-12 md:items-center">
+          <div className="grid gap-3 border-b border-white/[0.07] bg-white/[0.015] px-4 py-3.5 sm:gap-4 sm:px-7 sm:py-5 md:grid-cols-12 md:items-center">
             <div className="md:col-span-8">
-              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-violet-200/90">{bp.domain}</p>
-              <h3 className="mt-1.5 font-display text-2xl leading-snug text-platinum sm:text-3xl">{bp.headline}</h3>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-platinum-muted">{bp.impact}</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-violet-200/90">{bp.domain}</p>
+                <span className="font-mono text-[10px] tabular-nums text-platinum-muted md:hidden">~{totalLatency} ms</span>
+              </div>
+              <h3 className="mt-1 font-display text-xl leading-snug text-platinum sm:mt-1.5 sm:text-3xl">{bp.headline}</h3>
+              <p className="mt-1.5 line-clamp-2 max-w-2xl text-xs leading-relaxed text-platinum-muted sm:mt-2 sm:line-clamp-none sm:text-sm">
+                {bp.impact}
+              </p>
             </div>
-            <div className="flex flex-wrap items-center gap-6 md:col-span-4 md:justify-end">
+            <div className="hidden flex-wrap items-center gap-6 md:col-span-4 md:flex md:justify-end">
               <div>
                 <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-platinum-dim">Pipeline latency</p>
                 <p className="mt-1 font-mono text-lg tabular-nums text-platinum">~{totalLatency} ms</p>
@@ -383,7 +404,7 @@ export function WorkflowPlayground() {
           </div>
 
           {/* 4-stage interactive pipeline */}
-          <div className="grid gap-4 p-5 sm:p-7 md:grid-cols-4">
+          <div className="grid gap-3 p-4 sm:gap-4 sm:p-7 md:grid-cols-4">
             {bp.steps.map((step, idx) => {
               const isSelected = selectedStep === idx;
               const isRunning = activeRunStep === idx;
@@ -464,7 +485,7 @@ export function WorkflowPlayground() {
                   className="link-grow inline-flex min-h-[44px] items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum hover:text-white"
                 >
                   Need a workflow like this?
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </div>
             </div>

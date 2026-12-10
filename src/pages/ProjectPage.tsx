@@ -123,19 +123,19 @@ function ProjectView({ slug }: { slug: string }) {
                           onClick={() => goSection(l.url.slice(2))}
                           className="group flex w-full items-center justify-between border-b border-white/10 pb-3 text-left text-sm text-platinum hover:text-white"
                         >
-                          {l.label} <ArrowUpRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" />
+                          {l.label} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
                         </button>
                       </li>
                     ) : l.url.startsWith('/') ? (
                       <li key={l.label}>
                         <Link to={l.url} className="group flex items-center justify-between border-b border-white/10 pb-3 text-sm text-platinum hover:text-white">
-                          {l.label} <ArrowUpRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" />
+                          {l.label} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
                         </Link>
                       </li>
                     ) : (
                       <li key={l.label}>
                         <a href={l.url} target="_blank" rel="noopener noreferrer" className="group flex items-center justify-between border-b border-white/10 pb-3 text-sm text-platinum hover:text-white">
-                          {l.label} <ArrowUpRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" />
+                          {l.label} <ArrowUpRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" aria-hidden />
                         </a>
                       </li>
                     ),
@@ -148,11 +148,9 @@ function ProjectView({ slug }: { slug: string }) {
 
         {project.kind === 'live' && (
           <div className="mt-20" data-animate>
-            <Link to="/lab" className="inline-block">
-              <MagneticButton className="bg-platinum px-6 py-4 text-sm font-medium text-obsidian hover:bg-white">
-                Step into the /lab Library <ArrowUpRight className="h-4 w-4" />
-              </MagneticButton>
-            </Link>
+            <MagneticButton to="/lab" className="bg-platinum px-6 py-4 text-sm font-medium text-obsidian hover:bg-white">
+              Step into the /lab Library <ArrowRight className="h-4 w-4" aria-hidden />
+            </MagneticButton>
           </div>
         )}
 
@@ -168,9 +166,9 @@ function ProjectView({ slug }: { slug: string }) {
               data-cursor={dir}
             >
               <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum-muted">
-                {idx === 0 && <Icon className="h-3.5 w-3.5" />}
-                {dir} experiment
-                {idx === 1 && <Icon className="h-3.5 w-3.5" />}
+                {idx === 0 && <Icon className="h-3.5 w-3.5" aria-hidden />}
+                {dir} · {kindLabels[p.kind].label}
+                {idx === 1 && <Icon className="h-3.5 w-3.5" aria-hidden />}
               </span>
               <span className="font-display text-4xl text-platinum-muted transition-colors duration-500 group-hover:text-platinum md:text-6xl md:px-8">
                 {p.name}

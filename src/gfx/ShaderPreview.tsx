@@ -97,11 +97,11 @@ function PreviewCanvas({ mode, image, alt, visible, intensity }: { mode: number;
 }
 
 export function ShaderPreview({ mode, image, alt, className = '', intensity = 1 }: Props) {
-  const [nearRef, near] = useInView<HTMLDivElement>({ rootMargin: '300px' });
-  const [visRef, visible] = useInView<HTMLDivElement>({ threshold: 0.15 });
+  const [nearRef, near] = useInView<HTMLDivElement>({ rootMargin: '550px 0px', threshold: 0 });
+  const [visRef, visible] = useInView<HTMLDivElement>({ rootMargin: '300px 0px', threshold: 0 });
   return (
     <div ref={nearRef} className={`relative overflow-hidden bg-obsidian-2 ${className}`} aria-hidden={!alt}>
-      <div ref={visRef} className="absolute inset-0" style={{ background: fallbackTint[mode], opacity: 0.35 }} />
+      <div ref={visRef} className="absolute inset-0" style={{ background: fallbackTint[mode] }} />
       {near && <PreviewCanvas mode={mode} image={image} alt={alt} visible={visible} intensity={intensity} />}
     </div>
   );

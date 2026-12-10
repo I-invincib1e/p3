@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 import { ArrowUpRight, GitBranch } from 'lucide-react';
 import { projects, type Project } from '@/config/projects';
 import { contact, githubRepos } from '@/config/site';
-import { PLANETS } from '@/gfx/planets/planetTextures';
 import { ShaderPreview } from '@/gfx/ShaderPreview';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { KindBadge } from '@/components/ui/KindBadge';
 import { ProjectMotif } from '@/components/ui/ProjectMotif';
@@ -58,7 +58,6 @@ function ProjectCard({ project, slot, hidden, onOpen }: { project: Project; slot
 export function Projects() {
   const [active, setActive] = useState<{ project: Project; origin: HTMLElement } | null>(null);
   const githubProfile = contact.socials.find((s) => s.id === 'github');
-  const mars = PLANETS.mars;
 
   return (
     <section
@@ -74,8 +73,8 @@ export function Projects() {
       <div className="relative z-10 mx-auto max-w-[1440px]">
         <div className="max-w-3xl md:pr-32 lg:pr-48">
           <SectionHeading
-            eyebrow={`${mars.name} · ${mars.au} · Work`}
-            index={mars.index}
+            as="h1"
+            eyebrowNode={<ChapterEyebrow route="/work" suffix="Work" />}
             variant="grotesk"
             title={
               <span id="work-title">

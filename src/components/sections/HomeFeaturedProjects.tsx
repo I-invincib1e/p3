@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { projects, type Project } from '@/config/projects';
 import { githubRepos } from '@/config/site';
-import { PLANETS } from '@/gfx/planets/planetTextures';
 import { ShaderPreview } from '@/gfx/ShaderPreview';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { KindBadge } from '@/components/ui/KindBadge';
 import { ProjectMotif } from '@/components/ui/ProjectMotif';
 import { ProjectOverlay } from '@/components/ui/ProjectOverlay';
@@ -73,7 +73,6 @@ function FeaturedCard({
 
 export function HomeFeaturedProjects() {
   const [active, setActive] = useState<{ project: Project; origin: HTMLElement } | null>(null);
-  const mars = PLANETS.mars;
 
   return (
     <section
@@ -85,14 +84,11 @@ export function HomeFeaturedProjects() {
     >
       <HorizonPlanet planet="mars" variant="edge-half" edge="right" topClass="top-4 sm:top-6" opacityClass="opacity-40 sm:opacity-65 lg:opacity-90" parallax={22} />
 
-      <div className="relative z-10 mx-auto max-w-[1440px]">
+      <div className="relative z-10 mx-auto max-w-[1440px] 2xl:pr-28">
         <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/[0.08] pb-6 md:pr-[140px] lg:pr-[205px]">
           <div>
-            <p className="eyebrow flex items-center gap-2.5 text-platinum-muted">
-              <span className="tabular-nums" style={{ color: mars.accent }}>
-                03
-              </span>
-              <span>· {mars.name} · Selected Work</span>
+            <p className="eyebrow">
+              <ChapterEyebrow route="/work" suffix="Selected Work" />
             </p>
             <h2
               id="featured-work-title"
@@ -107,11 +103,11 @@ export function HomeFeaturedProjects() {
             className="press inline-flex min-h-[44px] items-center gap-2 border border-white/[0.14] bg-obsidian-2/85 px-5 py-2.5 font-mono text-[10.5px] uppercase tracking-[0.2em] text-platinum transition-colors hover:border-violet-300/60 hover:text-white"
           >
             All {projects.length} builds, {githubRepos.length} repos &amp; stack
-            <ArrowUpRight className="h-3.5 w-3.5 text-violet-300" aria-hidden />
+            <ArrowRight className="h-3.5 w-3.5 text-violet-300" aria-hidden />
           </Link>
         </div>
 
-        <div className="mt-10 grid gap-10 md:grid-cols-12 md:gap-8">
+        <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-12 md:gap-8">
           {FEATURED.map((project, idx) => (
             <FeaturedCard
               key={project.slug}

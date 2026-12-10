@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Terminal as TerminalIcon } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Terminal as TerminalIcon } from 'lucide-react';
 import { contact, person, siteRoutes, type SiteRouteItem } from '@/config/site';
 import { PLANETS } from '@/gfx/planets/planetTextures';
 import { PlanetSphere } from '@/gfx/planets/PlanetSphere';
+import { SettingsControls } from '@/components/layout/SettingsDock';
 import { useTerminal } from '@/components/ui/Terminal';
 import { isReal } from '@/components/ui/Txt';
 
@@ -65,10 +66,10 @@ export function Navbar() {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-500 ease-expo ${
+        className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-300 ease-expo ${
           scrolled || menuOpen || pathname === '/lab'
-            ? 'border-b hairline bg-obsidian/92 backdrop-blur-md'
-            : 'border-b border-transparent'
+            ? 'border-b hairline bg-[#060609]'
+            : 'border-b border-transparent bg-[#060609]/80'
         }`}
       >
         <nav
@@ -98,7 +99,7 @@ export function Navbar() {
             onClick={() => setMenuOpen((o) => !o)}
             aria-expanded={menuOpen}
             aria-controls="site-navigation-drawer"
-            className="group inline-flex min-h-[44px] shrink-0 items-center gap-3 whitespace-nowrap border border-white/[0.12] bg-obsidian-2/70 px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.22em] text-platinum transition-colors duration-300 hover:border-violet-300/60 hover:text-white"
+            className="group inline-flex min-h-[44px] shrink-0 items-center gap-3 whitespace-nowrap border border-white/[0.14] bg-obsidian-2 px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.22em] text-platinum transition-colors duration-300 hover:border-violet-300/60 hover:text-white"
           >
             <span>{menuOpen ? 'Close' : 'Menu'}</span>
             <span className="relative flex h-3 w-4 flex-col justify-between" aria-hidden>
@@ -124,15 +125,15 @@ export function Navbar() {
         aria-modal="true"
         aria-label="Site navigation"
         aria-hidden={!menuOpen}
-        className={`fixed inset-0 z-40 flex flex-col bg-obsidian/98 pt-14 backdrop-blur-xl transition-[transform,opacity] duration-500 ease-expo md:pt-16 ${
-          menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-4 opacity-0'
+        className={`fixed inset-0 z-40 flex h-[100dvh] flex-col bg-[#060609] pt-14 transition-[transform,opacity] duration-300 ease-expo md:pt-16 ${
+          menuOpen ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-3 opacity-0'
         }`}
       >
-        <div className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col justify-between overflow-y-auto px-5 py-8 sm:px-7 md:px-10 md:py-10">
-          <div className="grid flex-1 gap-10 lg:grid-cols-12 lg:items-center">
+        <div className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col justify-between overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 sm:px-7 md:px-10 md:pt-6">
+          <div className="grid flex-1 gap-8 lg:grid-cols-12 lg:items-center">
             {/* Left Column: Editorial Numbered Route List */}
             <div className="lg:col-span-7">
-              <p className="mb-4 font-mono text-[10px] uppercase tracking-[0.24em] text-platinum-dim">
+              <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.24em] text-platinum-dim">
                 Navigation · {String(siteRoutes.length).padStart(2, '0')} Chapters
               </p>
               <ul className="border-t border-white/[0.08]">
@@ -147,8 +148,8 @@ export function Navbar() {
                         onFocus={() => setPreviewRoute(item)}
                         onClick={() => handleNavigate(item.route)}
                         aria-current={isCurrent ? 'page' : undefined}
-                        style={{ transitionDelay: menuOpen ? `${i * 35}ms` : '0ms' }}
-                        className={`group flex w-full items-baseline justify-between gap-4 py-4 text-left transition-all duration-300 sm:py-5 ${
+                        style={{ transitionDelay: menuOpen ? `${i * 25}ms` : '0ms' }}
+                        className={`group flex w-full items-baseline justify-between gap-4 py-3 text-left transition-all duration-300 lg:py-3.5 ${
                           isCurrent
                             ? 'text-violet-200'
                             : isHovered
@@ -160,16 +161,16 @@ export function Navbar() {
                           <span className="font-mono text-xs tabular-nums tracking-[0.2em] text-platinum-dim">
                             {item.index}
                           </span>
-                          <span className="font-display text-[clamp(1.85rem,4.6vw,3.35rem)] leading-[1.06] tracking-[-0.02em] transition-transform duration-300 ease-expo group-hover:translate-x-2">
+                          <span className="font-display text-[clamp(1.6rem,3.6vw,2.75rem)] leading-[1.04] tracking-[-0.02em] transition-transform duration-300 ease-expo group-hover:translate-x-2">
                             {item.label}
                           </span>
                         </span>
 
                         <span className="flex shrink-0 items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim">
                           <span className="hidden sm:inline">{item.planetLabel}</span>
-                          <ArrowUpRight
+                          <ArrowRight
                             className={`h-4 w-4 transition-transform duration-300 ${
-                              isHovered ? 'translate-x-0.5 -translate-y-0.5 text-violet-300' : 'text-platinum-dim'
+                              isHovered ? 'translate-x-1 text-violet-300' : 'text-platinum-dim'
                             }`}
                             aria-hidden
                           />
@@ -181,57 +182,64 @@ export function Navbar() {
               </ul>
             </div>
 
-            {/* Right Column (Desktop): Signature Planet Live Preview Panel */}
-            <aside
-              aria-label="Route preview"
-              className="hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between lg:border lg:border-white/[0.09] lg:bg-obsidian-2/65 lg:p-8"
-            >
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-4 font-mono text-[10px] uppercase tracking-[0.22em]">
-                <span className="tabular-nums text-violet-200">
-                  {previewRoute.index} · {previewRoute.shortLabel}
-                </span>
-                <span style={{ color: previewPlanet.accent }}>{previewRoute.planetLabel}</span>
-              </div>
-
-              <div className="relative my-8 flex items-center justify-center py-4">
-                <div
-                  className="pointer-events-none absolute h-52 w-52 rounded-full blur-3xl transition-colors duration-500"
-                  style={{ background: `${previewPlanet.accent}22` }}
-                  aria-hidden
-                />
-                <PlanetSphere
-                  key={previewRoute.planet}
-                  planet={previewRoute.planet}
-                  variant="compact"
-                  showMeta={false}
-                  className="relative z-10"
-                />
-              </div>
-
-              <div className="border-t border-white/[0.08] pt-5">
-                <p className="font-display text-2xl text-platinum">{previewRoute.label}</p>
-                <p className="mt-2 text-sm leading-relaxed text-platinum-muted">{previewRoute.summary}</p>
-                <div className="mt-5 flex items-center justify-between gap-4">
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate(previewRoute.route)}
-                    className="press inline-flex h-10 items-center gap-2 bg-platinum px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-obsidian transition-colors hover:bg-white"
-                  >
-                    Open {previewRoute.shortLabel}
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                  </button>
-                  {previewRoute.desktopNote && (
-                    <span className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-platinum-dim">
-                      {previewRoute.desktopNote}
-                    </span>
-                  )}
+            {/* Right Column: Live Planet Preview (Desktop) + Embedded Settings Section */}
+            <aside aria-label="Route preview and settings" className="flex flex-col gap-5 lg:col-span-5">
+              <div className="hidden border border-white/[0.09] bg-obsidian-2 p-6 lg:flex lg:flex-col lg:justify-between">
+                <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 font-mono text-[10px] uppercase tracking-[0.22em]">
+                  <span className="tabular-nums text-violet-200">
+                    {previewRoute.index} · {previewRoute.shortLabel}
+                  </span>
+                  <span style={{ color: previewPlanet.accent }}>{previewRoute.planetLabel}</span>
                 </div>
+
+                <div className="relative my-4 flex items-center justify-center py-2">
+                  <div
+                    className="pointer-events-none absolute h-40 w-40 rounded-full blur-3xl transition-colors duration-500"
+                    style={{ background: `${previewPlanet.accent}22` }}
+                    aria-hidden
+                  />
+                  <PlanetSphere
+                    key={previewRoute.planet}
+                    planet={previewRoute.planet}
+                    variant="compact"
+                    showMeta={false}
+                    className="relative z-10 scale-90"
+                  />
+                </div>
+
+                <div className="border-t border-white/[0.08] pt-4">
+                  <p className="font-display text-xl text-platinum">{previewRoute.label}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-platinum-muted">{previewRoute.summary}</p>
+                  <div className="mt-4 flex items-center justify-between gap-4">
+                    <button
+                      type="button"
+                      onClick={() => handleNavigate(previewRoute.route)}
+                      className="press inline-flex h-9 items-center gap-2 bg-platinum px-4 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-obsidian transition-colors hover:bg-white"
+                    >
+                      Open {previewRoute.shortLabel}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                    </button>
+                    {previewRoute.desktopNote && (
+                      <span className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-platinum-dim">
+                        {previewRoute.desktopNote}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Embedded Display Settings Section (replaces floating SettingsDock gear) */}
+              <div className="border border-white/[0.09] bg-obsidian-2 p-5">
+                <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.24em] text-violet-200/90">
+                  Settings
+                </p>
+                <SettingsControls />
               </div>
             </aside>
           </div>
 
           {/* Drawer Bottom Utility Rail */}
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-5">
+          <div className="mt-5 flex shrink-0 flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-4">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-muted">
               {person.availability} · {person.location}
             </p>

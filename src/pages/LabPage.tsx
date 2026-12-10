@@ -48,6 +48,10 @@ import { useQuality } from '@/lib/quality';
 import { useReducedMotion } from '@/lib/motion';
 import { copyText } from '@/lib/clipboard';
 import { person } from '@/config/site';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
+import { PlanetSphere } from '@/gfx/planets/PlanetSphere';
+import { ShaderPreview } from '@/gfx/ShaderPreview';
+import { SpaceGeometryPlate } from '@/components/ui/SpaceGeometryPlate';
 
 type FilterMode = 'all' | 'favorites' | LabCategory;
 
@@ -141,12 +145,14 @@ export function LabPage() {
   const pointerRef = useRef<LabPointer>({ x: 0.5, y: 0.5, inside: false, down: false });
   const captureRef = useRef<(() => string | null) | null>(null);
 
+  const [shaderHeroOverlay, setShaderHeroOverlay] = useState(true);
+
   const { caps } = useQuality();
   const reducedMotion = useReducedMotion();
 
   useDocumentMeta(
-    `Lab — 49-Component Studio · ${person.name}`,
-    'Desktop landscape workbench featuring 49 interactive React, Tailwind, WebGL, and 3D Solar System components with live controls and single-file TSX code.',
+    `Lab — ${labLibrary.length}-Component Studio · ${person.name}`,
+    `Desktop landscape workbench featuring ${labLibrary.length} interactive React, Tailwind, WebGL, portfolio backdrop, and Solar System components with live controls and single-file TSX code.`,
   );
 
   useEffect(() => {
@@ -316,27 +322,104 @@ export function LabPage() {
 
   const stageBg = backdropStyle(backdrop);
 
-  // Desktop-only landscape gate
+  // Mobile / narrow-screen showcase: helpful "Best on desktop" notice + curated previews instead of a hard gate
   if (!isDesktopLandscape) {
     return (
       <main
         id="main"
-        className="page-enter relative z-10 flex min-h-[100svh] flex-col items-center justify-center bg-obsidian px-6 py-24 text-center"
+        className="page-enter relative z-10 min-h-[100svh] bg-obsidian px-5 pb-20 pt-20 sm:px-7"
       >
-        <div className="mx-auto max-w-md border border-white/[0.1] bg-obsidian-2/85 p-8 sm:p-10">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center border border-white/[0.12] bg-obsidian text-violet-300">
-            <Monitor className="h-5 w-5" aria-hidden />
+        <div className="mx-auto max-w-2xl space-y-6">
+          <div className="flex items-center justify-between gap-4 border-b border-white/[0.08] pb-3.5 font-mono text-[10px] uppercase tracking-[0.22em]">
+            <Link
+              to="/"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-2 whitespace-nowrap text-platinum-muted transition-colors hover:text-platinum"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              Home
+            </Link>
+            <ChapterEyebrow route="/lab" variant="breadcrumb" />
           </div>
-          <p className="eyebrow mt-6 text-violet-200/90">Desktop Landscape Studio</p>
-          <h1 className="mt-3 font-display text-3xl leading-tight text-platinum">
-            Open the Lab on a <em className="italic text-platinum-muted">desktop screen</em>
-          </h1>
-          <p className="mt-4 text-sm leading-relaxed text-platinum-muted">
-            All 49 interactive components, 3D Solar System worlds, live sliders, and single-file TSX code run side by side in desktop landscape view.
-          </p>
+
+          <section className="border border-white/[0.1] bg-obsidian-2/90 p-6 sm:p-8" aria-labelledby="lab-mobile-title">
+            <div className="flex items-center gap-3 text-violet-300">
+              <Monitor className="h-4 w-4 shrink-0" aria-hidden />
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-violet-200/90">
+                Best on desktop landscape
+              </p>
+            </div>
+            <h1 id="lab-mobile-title" className="mt-3 font-display text-3xl leading-tight text-platinum sm:text-4xl">
+              {labLibrary.length}-Component <em className="italic text-platinum-muted">Interactive Lab</em>
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-platinum-muted">
+              The full 3-pane workbench with live parameter sliders, presets, and single-file TSX export is designed for
+              desktop landscape screens. Preview a curated sample of modules below.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-platinum-muted">
+              {LAB_CATEGORY_ORDER.map((cat) => (
+                <span key={cat} className="border border-white/[0.09] bg-obsidian/70 px-2.5 py-1">
+                  {labCategoryMeta[cat].short} · {labLibrary.filter((i) => i.category === cat).length}
+                </span>
+              ))}
+            </div>
+          </section>
+
+          <section aria-label="Curated Lab previews" className="grid gap-5 sm:grid-cols-2">
+            <article className="border border-white/[0.09] bg-obsidian-2/85">
+              <div className="flex h-48 items-center justify-center overflow-hidden bg-obsidian p-4">
+                <PlanetSphere planet="saturn" variant="compact" showMeta={false} />
+              </div>
+              <div className="border-t border-white/[0.08] p-4">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-violet-200">Solar System · 17 Modules</p>
+                <h2 className="mt-1 font-display text-xl text-platinum">Observatory Saturn</h2>
+                <p className="mt-1 text-xs leading-relaxed text-platinum-muted">
+                  Procedural ringed world shared across the portfolio horizon and Solar System lab.
+                </p>
+              </div>
+            </article>
+
+            <article className="border border-white/[0.09] bg-obsidian-2/85">
+              <ShaderPreview mode={0} className="h-48 w-full" />
+              <div className="border-t border-white/[0.08] p-4">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-violet-200">Backgrounds · 11 Modules</p>
+                <h2 className="mt-1 font-display text-xl text-platinum">Acoustic Horizon Field</h2>
+                <p className="mt-1 text-xs leading-relaxed text-platinum-muted">
+                  Full-bleed WebGL abstract backdrop used on flagship project cards and Hero stages.
+                </p>
+              </div>
+            </article>
+
+            <article className="border border-white/[0.09] bg-obsidian-2/85">
+              <SpaceGeometryPlate
+                variant="astrolabe"
+                label="Helios · Astrolabe"
+                caption="Vector geometry"
+                aspectClass="h-48 w-full"
+              />
+              <div className="border-t border-white/[0.08] p-4">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-violet-200">Data &amp; Plates</p>
+                <h2 className="mt-1 font-display text-xl text-platinum">Space Geometry Plate</h2>
+                <p className="mt-1 text-xs leading-relaxed text-platinum-muted">
+                  Mathematical vector orbital dial for dark editorial frames.
+                </p>
+              </div>
+            </article>
+
+            <article className="border border-white/[0.09] bg-obsidian-2/85">
+              <ShaderPreview mode={4} className="h-48 w-full" />
+              <div className="border-t border-white/[0.08] p-4">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-violet-200">Shaders · GPU</p>
+                <h2 className="mt-1 font-display text-xl text-platinum">Iridescent Wavefront</h2>
+                <p className="mt-1 text-xs leading-relaxed text-platinum-muted">
+                  Reactive WebGL2 prism study with live uniform sliders on desktop.
+                </p>
+              </div>
+            </article>
+          </section>
+
           <Link
             to="/"
-            className="press mt-7 inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-platinum px-5 py-3 text-sm font-semibold text-obsidian transition-colors hover:bg-white"
+            className="press inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-platinum px-5 py-3 text-sm font-semibold text-obsidian transition-colors hover:bg-white"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Back to portfolio
@@ -350,7 +433,7 @@ export function LabPage() {
     <main
       id="main"
       className="fixed inset-x-0 bottom-0 top-16 z-20 flex flex-col overflow-hidden bg-obsidian/95 backdrop-blur-md"
-      aria-label="Interactive 49-Component Lab Studio"
+      aria-label={`Interactive ${labLibrary.length}-Component Lab Studio`}
     >
       {/* Top Studio Bar */}
       <div className="flex h-[52px] shrink-0 items-center justify-between gap-4 border-y border-white/[0.09] bg-obsidian-2/90 px-4">
@@ -462,6 +545,7 @@ export function LabPage() {
             onClick={() => setInspectorOpen((o) => !o)}
             aria-expanded={inspectorOpen}
             aria-controls="lab-inspector"
+            aria-label={inspectorOpen ? 'Hide inspector panel' : 'Show inspector panel'}
             className={`inline-flex h-8 items-center gap-1.5 border px-2.5 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors ${
               inspectorOpen
                 ? 'border-violet-300/60 bg-violet-400/15 text-platinum'
@@ -499,7 +583,7 @@ export function LabPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search 49 modules..."
+                placeholder={`Search ${labLibrary.length} modules...`}
                 aria-label="Search Lab modules"
                 className="w-full bg-transparent text-xs text-platinum outline-none placeholder:text-platinum-dim"
               />
@@ -518,15 +602,15 @@ export function LabPage() {
             </div>
           </div>
 
-          {/* Compact Category Filter Matrix (All, Favorites, + 9 Categories) */}
+          {/* Compact Category Filter Matrix (All, Favorites, + 9 Categories — flex-wrap so no label truncates) */}
           <div className="shrink-0 border-b border-white/[0.07] bg-obsidian/35 p-2.5">
-            <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="Filter by category">
+            <div className="flex flex-wrap gap-1" role="tablist" aria-label="Filter by category">
               <button
                 type="button"
                 role="tab"
                 aria-selected={filterMode === 'all'}
                 onClick={() => setFilterMode('all')}
-                className={`flex h-7 items-center justify-between border px-2 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors ${
+                className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap border px-2 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors ${
                   filterMode === 'all'
                     ? 'border-violet-300/60 bg-violet-400/15 text-platinum'
                     : 'border-white/[0.07] text-platinum-muted hover:border-white/[0.16] hover:text-platinum'
@@ -541,7 +625,7 @@ export function LabPage() {
                 role="tab"
                 aria-selected={filterMode === 'favorites'}
                 onClick={() => setFilterMode('favorites')}
-                className={`flex h-7 items-center justify-between border px-2 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors ${
+                className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap border px-2 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors ${
                   filterMode === 'favorites'
                     ? 'border-amber-300/60 bg-amber-300/15 text-platinum'
                     : 'border-white/[0.07] text-platinum-muted hover:border-white/[0.16] hover:text-platinum'
@@ -564,14 +648,14 @@ export function LabPage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setFilterMode(cat)}
-                    className={`flex h-7 items-center justify-between border px-2 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors ${
+                    className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap border px-2 font-mono text-[9px] uppercase tracking-[0.1em] transition-colors ${
                       active
                         ? 'border-violet-300/60 bg-violet-400/15 text-platinum'
                         : 'border-white/[0.07] text-platinum-muted hover:border-white/[0.16] hover:text-platinum'
                     }`}
                   >
-                    <span className="truncate">{labCategoryMeta[cat].short}</span>
-                    <span className="ml-1 tabular-nums opacity-65">{count}</span>
+                    <span>{labCategoryMeta[cat].short}</span>
+                    <span className="tabular-nums opacity-65">{count}</span>
                   </button>
                 );
               })}
@@ -733,13 +817,52 @@ export function LabPage() {
                     id={activeItem.id}
                     params={currentParams}
                     solarBody={activeItem.solarBody}
+                    portfolioPlanet={activeItem.portfolioPlanet}
+                    abstractMode={activeItem.abstractMode}
                   />
                 )}
 
+                {shaderExp && activeItem.category === 'backgrounds' && shaderHeroOverlay && (
+                  <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between bg-gradient-to-b from-obsidian/55 via-obsidian/20 to-obsidian/75 p-8 sm:p-10">
+                    <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-dim">
+                      <span className="text-platinum">Invi · Helios</span>
+                      <span>Full-Viewport GPU Backdrop</span>
+                    </div>
+                    <div className="my-auto max-w-lg">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-violet-200/90">
+                        Hero / Site Canvas · {shaderExp.name}
+                      </p>
+                      <h2 className="mt-3 font-display text-4xl leading-[0.98] text-platinum sm:text-5xl">
+                        {shaderExp.name} <em className="italic text-platinum-muted">Stage</em>
+                      </h2>
+                      <p className="mt-4 max-w-md text-xs leading-relaxed text-platinum-muted sm:text-sm">
+                        {shaderExp.tagline} Mount fixed behind a portfolio layout or Hero section with a calibrated obsidian scrim.
+                      </p>
+                    </div>
+                    <div className="h-6" aria-hidden />
+                  </div>
+                )}
+
                 {shaderExp && (
-                  <div className="pointer-events-none absolute bottom-3.5 left-5 right-5 flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-muted/85">
-                    <span>{shaderExp.hint}</span>
-                    <span className="text-platinum-dim">{shaderExp.honesty}</span>
+                  <div className="absolute bottom-3.5 left-5 right-5 z-20 flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-muted/85">
+                    <span className="pointer-events-none">{shaderExp.hint}</span>
+                    <div className="flex items-center gap-3">
+                      {activeItem.category === 'backgrounds' && (
+                        <button
+                          type="button"
+                          onClick={() => setShaderHeroOverlay((v) => !v)}
+                          aria-pressed={shaderHeroOverlay}
+                          className={`border px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.18em] transition-colors ${
+                            shaderHeroOverlay
+                              ? 'border-violet-300/60 bg-obsidian/85 text-platinum'
+                              : 'border-white/[0.14] bg-obsidian/70 text-platinum-muted hover:text-platinum'
+                          }`}
+                        >
+                          {shaderHeroOverlay ? 'Hide Hero Overlay' : 'Preview Hero Overlay'}
+                        </button>
+                      )}
+                      <span className="pointer-events-none hidden text-platinum-dim xl:inline">{shaderExp.honesty}</span>
+                    </div>
                   </div>
                 )}
               </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { arsenal, groupMeta, type ArsenalGroup } from '@/config/arsenal';
 import { PLANETS } from '@/gfx/planets/planetTextures';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { PlanetSphere } from '@/gfx/planets/PlanetSphere';
 import { useInView } from '@/lib/useInView';
@@ -197,7 +198,7 @@ function ConstellationMap({
             })}
           </svg>
 
-          {nodes.map((n, i) => {
+          {nodes.map((n) => {
             const matchFilter = filter === 'all' || n.group === filter;
             const on = lit ? lit.has(n.id) : matchFilter;
             const focus = active === n.id;
@@ -214,8 +215,8 @@ function ConstellationMap({
                 style={{
                   left: `${n.x}%`,
                   top: `${n.y}%`,
-                  opacity: seen ? (on ? 1 : 0.16) : 0,
-                  transition: `opacity .5s cubic-bezier(0.16,1,0.3,1) ${seen && !lit ? i * 45 : 0}ms`,
+                  opacity: on ? 1 : 0.82,
+                  transition: `opacity .4s cubic-bezier(0.16,1,0.3,1)`,
                 }}
                 onPointerEnter={() => setHovered(n.id)}
                 onFocus={() => setHovered(n.id)}
@@ -247,7 +248,13 @@ function ConstellationMap({
                     />
                   </span>
                   <span
-                    className={`whitespace-nowrap px-1.5 py-0.5 transition-colors duration-300 ${focus ? 'bg-obsidian/80 text-platinum' : 'bg-obsidian/55 text-platinum-muted'} ${
+                    className={`whitespace-nowrap px-2 py-0.5 transition-colors duration-300 ${
+                      focus
+                        ? 'bg-obsidian/95 text-platinum'
+                        : on
+                          ? 'bg-obsidian/85 text-platinum/95'
+                          : 'bg-obsidian/90 text-[#cec8dc]'
+                    } ${
                       field ? 'font-display text-lg italic' : 'font-mono text-[10px] uppercase tracking-[0.16em]'
                     }`}
                   >
@@ -260,8 +267,8 @@ function ConstellationMap({
         </div>
       </div>
 
-      <p className="pointer-events-none absolute bottom-3.5 left-5 z-10 font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-dim">
-        05 · Jupiter · 5.20 AU · Gravitational Core
+      <p className="pointer-events-none absolute bottom-3.5 left-5 z-10 font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-muted">
+        Jupiter · 5.20 AU · Gravitational Core
       </p>
     </div>
   );
@@ -330,8 +337,7 @@ export function Arsenal() {
       <div className="relative z-10 mx-auto max-w-[1440px]">
         <div className="grid gap-6 sm:gap-8 md:grid-cols-12 md:items-end">
           <SectionHeading
-            eyebrow={`${jupiter.name} · ${jupiter.au} · Technical areas`}
-            index={jupiter.index}
+            eyebrowNode={<ChapterEyebrow route="/work" planetOverride="jupiter" planetOnly suffix="Technical areas" />}
             className="md:col-span-7"
             title={
               <span id="arsenal-title">
@@ -348,7 +354,7 @@ export function Arsenal() {
         <div className="mt-8 flex flex-col items-center md:hidden" data-animate>
           <PlanetSphere planet="jupiter" variant="anchor" edge="center" parallax={10} />
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-muted">
-            <span style={{ color: jupiter.accent }}>{jupiter.index}</span> · {jupiter.name} · {jupiter.au}
+            <span style={{ color: jupiter.accent }}>{jupiter.name}</span> · {jupiter.au}
           </p>
         </div>
 

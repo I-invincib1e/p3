@@ -1,9 +1,10 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Layers, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, Layers, RotateCcw, Sparkles } from 'lucide-react';
 import { experiments } from '@/gfx/lab/experiments';
+import { labLibrary } from '@/config/labLibrary';
 import { defaultsOf, type LabPointer, type Params } from '@/gfx/lab/types';
-import { PLANETS } from '@/gfx/planets/planetTextures';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
@@ -36,7 +37,6 @@ export function LiquidGateway() {
   const [stageRef, inView] = useInView<HTMLDivElement>({ rootMargin: '180px' });
   const { caps } = useQuality();
   const reducedMotion = useReducedMotion();
-  const saturn = PLANETS.saturn;
 
   const canRun = caps.webgl && !reducedMotion && !failed;
 
@@ -68,8 +68,7 @@ export function LiquidGateway() {
       <div className="relative z-10 mx-auto max-w-[1440px]">
         <div className="max-w-3xl md:pr-44 lg:pr-[285px]">
           <SectionHeading
-            eyebrow={`${saturn.name} · ${saturn.au} · Interactive Lab`}
-            index={saturn.index}
+            eyebrowNode={<ChapterEyebrow route="/workflows" planetOverride="saturn" planetOnly suffix="Interactive Lab" />}
             title={
               <span id="lab-gateway-title">
                 Liquid Matter <br className="hidden sm:block" />
@@ -78,11 +77,11 @@ export function LiquidGateway() {
             }
           />
           <p className="mt-4 max-w-xl text-base leading-relaxed text-platinum-muted" data-animate>
-            One live GPU shader here. All 49 interactive components and 3D Solar System worlds live in the desktop Lab workbench.
+            One live GPU shader here. All {labLibrary.length} interactive components, full-bleed Hero backdrops, and Solar System worlds live in the desktop Lab workbench.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.08] pt-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim" data-animate>
-            <span className="tabular-nums text-platinum-muted">49 Live Modules</span>
-            <span className="tabular-nums text-platinum-muted">09 Solar System 3D</span>
+            <span className="tabular-nums text-platinum-muted">{labLibrary.length} Live Modules</span>
+            <span className="tabular-nums text-platinum-muted">17 Celestial Modules</span>
             <span className="text-violet-200/85">9 categories · Desktop studio</span>
           </div>
         </div>
@@ -91,7 +90,7 @@ export function LiquidGateway() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3.5 sm:px-6">
             <div className="flex flex-wrap items-center gap-2">
               <span className="mr-2 font-mono text-[10px] uppercase tracking-[0.22em] text-violet-200">
-                01 / 06 · {liquid.name}
+                01 / {String(experiments.length).padStart(2, '0')} · {liquid.name}
               </span>
               {presets.map((p, idx) => (
                 <button
@@ -127,7 +126,7 @@ export function LiquidGateway() {
                 className="press hidden min-h-[40px] items-center gap-1.5 bg-platinum px-4 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-obsidian transition-colors hover:bg-white lg:inline-flex"
               >
                 Full /lab
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
           </div>
@@ -162,7 +161,9 @@ export function LiquidGateway() {
 
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 bg-gradient-to-t from-obsidian/90 via-obsidian/45 to-transparent p-5 sm:p-7">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-violet-200/90">{liquid.hint}</p>
+                {canRun && (
+                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-violet-200/90">{liquid.hint}</p>
+                )}
                 <p className="mt-1 font-display text-2xl italic text-platinum sm:text-3xl">{liquid.tagline}</p>
               </div>
               <p className="hidden max-w-xs text-right font-mono text-[10px] uppercase tracking-[0.16em] text-platinum-dim md:block">
@@ -178,19 +179,20 @@ export function LiquidGateway() {
                 Full /lab workbench
               </p>
               <p className="mt-2 text-sm leading-relaxed text-platinum-muted sm:text-base">
-                49 components across 9 categories — WebGL shaders, 3D drag-to-orbit planets, cards, buttons, and copyable single-file TSX.
+                {labLibrary.length} components across 9 categories — Hero &amp; portfolio backdrops, abstract art shaders, observatory &amp; 3D planets, cards, buttons, and copyable single-file TSX.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4 md:col-span-5 md:justify-end">
-              <Link to="/lab" className="hidden lg:inline-block">
-                <MagneticButton className="min-h-[48px] justify-center bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian hover:bg-white">
-                  <span className="inline-flex items-center gap-2">
-                    <Sparkles className="h-4 w-4" aria-hidden />
-                    Open Lab studio
-                  </span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden />
-                </MagneticButton>
-              </Link>
+              <MagneticButton
+                to="/lab"
+                className="hidden min-h-[48px] justify-center bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian hover:bg-white lg:inline-flex"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Sparkles className="h-4 w-4" aria-hidden />
+                  Open Lab studio
+                </span>
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </MagneticButton>
               <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-dim lg:hidden">
                 Available on desktop landscape
               </p>

@@ -1,14 +1,12 @@
-import { Link } from 'react-router-dom';
-import { ArrowUpRight, Terminal as TerminalIcon } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Terminal as TerminalIcon } from 'lucide-react';
 import { contact, person } from '@/config/site';
-import { PLANETS } from '@/gfx/planets/planetTextures';
 import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { useTerminal } from '@/components/ui/Terminal';
 import { isReal } from '@/components/ui/Txt';
 
 export function HomeCompactContact() {
-  const neptune = PLANETS.neptune;
   const { setOpen: openTerminal } = useTerminal();
   const github = contact.socials.find((s) => s.id === 'github' && isReal(s.url));
 
@@ -23,15 +21,12 @@ export function HomeCompactContact() {
     >
       <HorizonPlanet planet="neptune" variant="edge-half" edge="right" topClass="top-6 sm:top-1/2 sm:-translate-y-1/2" opacityClass="opacity-35 sm:opacity-65 lg:opacity-90" parallax={18} />
 
-      <div className="relative z-10 mx-auto max-w-[1440px]">
+      <div className="relative z-10 mx-auto max-w-[1440px] 2xl:pr-28">
         <div className="border border-white/[0.1] bg-obsidian-2/85 p-7 sm:p-10 md:mr-[135px] md:p-12 lg:mr-[195px] lg:p-14" data-animate>
           <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
-              <p className="eyebrow flex items-center gap-2.5 text-platinum-muted">
-                <span className="tabular-nums" style={{ color: neptune.accent }}>
-                  04
-                </span>
-                <span>· {neptune.name} · Open Signal</span>
+              <p className="eyebrow">
+                <ChapterEyebrow route="/contact" suffix="Open Signal" />
               </p>
               <h2
                 id="compact-contact-title"
@@ -45,12 +40,13 @@ export function HomeCompactContact() {
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:col-span-5 lg:justify-end">
-              <Link to="/contact" className="inline-block">
-                <MagneticButton className="min-h-[48px] w-full justify-center bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian hover:bg-white sm:w-auto">
-                  Open Contact Page
-                  <ArrowUpRight className="h-4 w-4" aria-hidden />
-                </MagneticButton>
-              </Link>
+              <MagneticButton
+                to="/contact"
+                className="min-h-[48px] w-full justify-center bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian hover:bg-white sm:w-auto"
+              >
+                Open Contact Page
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </MagneticButton>
 
               {github && (
                 <a

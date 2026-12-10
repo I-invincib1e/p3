@@ -5,15 +5,15 @@ import { person } from '@/config/site';
 export function ContactPage() {
   return (
     <SubpageShell
+      route="/contact"
       title={`Contact & Off-Duty — ${person.name}`}
       description="Direct channels, quick project brief composer, availability, and off-duty curiosities."
-      index="06"
-      label="Contact · Neptune"
+      desktopBreadcrumbLabel="Contact · Neptune"
       defaultTint={0.05}
       defaultCalm={1}
       nextRoute={{
         to: '/',
-        eyebrow: 'Return to origin · Sol',
+        prefix: 'Return to origin',
         label: 'Back to Home Overview',
       }}
     >

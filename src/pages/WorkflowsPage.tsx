@@ -6,15 +6,14 @@ import { person } from '@/config/site';
 export function WorkflowsPage() {
   return (
     <SubpageShell
+      route="/workflows"
       title={`AI Workflows & Live Shader — ${person.name}`}
       description="Interactive AI voice and automation pipeline simulator paired with the live Liquid Matter GPU shader."
-      index="04"
-      label="AI Workflows & Lab Gateway · Uranus & Saturn"
+      desktopBreadcrumbLabel="AI Workflows & Lab Gateway · Uranus & Saturn"
       defaultTint={0.6}
       defaultCalm={0.25}
       nextRoute={{
         to: '/design-system',
-        eyebrow: 'Next chapter · Jupiter',
         label: 'Helios Design System',
       }}
     >

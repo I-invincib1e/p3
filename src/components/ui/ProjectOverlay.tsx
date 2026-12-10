@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
-import { ArrowUpRight, X } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 import type { Project } from '@/config/projects';
 import { ShaderPreview } from '@/gfx/ShaderPreview';
 import { KindBadge } from '@/components/ui/KindBadge';
@@ -145,7 +145,7 @@ export function ProjectOverlay({ project, origin, onClose }: Props) {
               className="min-h-[48px] w-full justify-center bg-platinum px-6 py-3.5 text-sm font-medium text-obsidian hover:bg-white md:w-auto"
               cursor="Open"
             >
-              Read the full story <ArrowUpRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" />
+              Read the full story <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
             </MagneticButton>
           </div>
         </div>

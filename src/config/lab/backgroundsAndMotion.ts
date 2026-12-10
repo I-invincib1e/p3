@@ -1,22 +1,28 @@
 import { experiments } from '@/gfx/lab/experiments';
+import { PLANET_ORDER, PLANETS } from '@/gfx/planets/planetTextures';
 import type { Params } from '@/gfx/lab/types';
 import type { LabItem } from '@/config/lab/types';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+const xFmt = (v: number) => `${v.toFixed(2)}×`;
 
-function webglShaderSnippet(id: string, name: string, values: Params) {
+function webglHeroBackdropSnippet(id: string, name: string, values: Params) {
   const componentName = name.replace(/[^a-zA-Z0-9]/g, '');
   const configLines = Object.entries(values)
     .map(([k, v]) => `  ${k}: ${Number.isInteger(v) ? v : Number(v.toFixed(3))},`)
     .join('\n');
 
-  return `import { useEffect, useRef } from 'react';
+  return `import { useEffect, useRef, type ReactNode } from 'react';
 
 const CONFIG = {
 ${configLines}
 };
 
-export function ${componentName}Backdrop() {
+/**
+ * Full-viewport Hero or whole-portfolio WebGL backdrop.
+ * Mount once at layout root with \`fixed inset-0 -z-10\` or wrap a \`min-h-[100svh]\` Hero section.
+ */
+export function ${componentName}HeroBackdrop({ children }: { children?: ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -34,12 +40,12 @@ export function ${componentName}Backdrop() {
       void main() {
         vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
         float d = length(uv - (u_mouse - 0.5));
-        float wave = sin(uv.x * 5.0 + u_time * 0.8) * cos(uv.y * 5.0 - u_time * 0.6);
-        vec3 base = vec3(0.03, 0.03, 0.05);
-        vec3 violet = vec3(0.62, 0.50, 0.96);
+        float wave = sin(uv.x * 4.2 + u_time * 0.45) * cos(uv.y * 4.2 - u_time * 0.35);
+        vec3 base = vec3(0.024, 0.024, 0.036);
+        vec3 violet = vec3(0.58, 0.48, 0.92);
         vec3 platinum = vec3(0.94, 0.92, 0.89);
-        float glow = exp(-d * 3.2) * 0.65 + (wave * 0.5 + 0.5) * 0.25;
-        vec3 col = mix(base, mix(violet, platinum, smoothstep(0.2, 0.9, glow)), glow);
+        float glow = exp(-d * 2.8) * 0.48 + (wave * 0.5 + 0.5) * 0.18;
+        vec3 col = mix(base, mix(violet, platinum, smoothstep(0.25, 0.95, glow)), glow);
         gl_FragColor = vec4(col, 1.0);
       }
     \`;
@@ -66,16 +72,15 @@ export function ${componentName}Backdrop() {
 
     const pointer = { x: 0.5, y: 0.5 };
     const onMove = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect();
-      pointer.x = (e.clientX - r.left) / r.width;
-      pointer.y = 1 - (e.clientY - r.top) / r.height;
+      pointer.x = e.clientX / Math.max(window.innerWidth, 1);
+      pointer.y = 1 - e.clientY / Math.max(window.innerHeight, 1);
     };
-    canvas.addEventListener('pointermove', onMove);
+    window.addEventListener('pointermove', onMove, { passive: true });
 
     let raf = 0;
     const t0 = performance.now();
     const render = (now: number) => {
-      const dpr = Math.min(window.devicePixelRatio, 2);
+      const dpr = Math.min(window.devicePixelRatio, 1.75);
       const w = Math.floor(canvas.clientWidth * dpr);
       const h = Math.floor(canvas.clientHeight * dpr);
       if (canvas.width !== w || canvas.height !== h) {
@@ -93,48 +98,369 @@ export function ${componentName}Backdrop() {
 
     return () => {
       cancelAnimationFrame(raf);
-      canvas.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointermove', onMove);
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
     };
   }, []);
 
   return (
-    <div data-shader="${id}" className="relative aspect-[16/9] w-full overflow-hidden border border-white/10 bg-[#060609]">
-      <canvas ref={canvasRef} className="h-full w-full block" />
-      <span className="pointer-events-none absolute bottom-3 left-4 font-mono text-[10px] uppercase tracking-[0.2em] text-white/55">
-        ${name} · {Object.keys(CONFIG).length} tuned uniforms
-      </span>
-    </div>
+    <section data-backdrop="${id}" data-uniforms={Object.keys(CONFIG).length} className="relative min-h-[100svh] w-full overflow-hidden bg-[#060609]">
+      <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 -z-10 h-full w-full" aria-hidden />
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b from-[#060609]/45 via-transparent to-[#060609]/85" aria-hidden />
+      <div className="relative z-10">{children}</div>
+    </section>
   );
 }`;
 }
 
+function abstractArtBackdropSnippet(mode: number, name: string, accentA: string, accentB: string, v: Params) {
+  const componentName = name.replace(/[^a-zA-Z0-9]/g, '');
+  const scrim = (v.scrim ?? 0.42).toFixed(2);
+  const speed = (v.speed ?? 1).toFixed(2);
+  const hasGrain = (v.grain ?? 1) > 0.5;
+
+  return `import type { ReactNode } from 'react';
+import { ShaderPreview } from '@/gfx/ShaderPreview';
+
+/**
+ * Full-bleed Hero / Portfolio section backdrop powered by Helios abstract art shader mode ${mode}.
+ * Layer behind any Hero headline or full-page shell with an AA-safe obsidian reading scrim.
+ */
+export function ${componentName}Backdrop({ children }: { children?: ReactNode }) {
+  return (
+    <section className="relative min-h-[100svh] w-full overflow-hidden bg-[#060609]">
+      {/* Live procedural WebGL abstract art canvas (palette: ${accentA} / ${accentB}) */}
+      <div className="pointer-events-none fixed inset-0 -z-10">
+        <ShaderPreview mode={${mode}} intensity={${speed}} className="h-full w-full" />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(6,6,9,${(Number(scrim) * 0.85).toFixed(2)}) 0%, rgba(6,6,9,${(Number(scrim) * 0.55).toFixed(2)}) 45%, rgba(6,6,9,${Math.min(0.92, Number(scrim) * 1.15).toFixed(2)}) 100%)',
+          }}
+        />${
+          hasGrain
+            ? `
+        <div
+          className="absolute inset-0 opacity-[0.06]"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.9) 0.5px, transparent 0.5px)',
+            backgroundSize: '4px 4px',
+          }}
+        />`
+            : ''
+        }
+      </div>
+
+      {/* Foreground Hero or Portfolio pages */}
+      <div className="relative z-10 mx-auto max-w-[1440px] px-6 py-24 sm:px-10">
+        {children}
+      </div>
+    </section>
+  );
+}`;
+}
+
+const portfolioRootBackdrops: LabItem[] = [
+  {
+    id: 'obsidian-nebula-hero',
+    name: 'Obsidian Nebula (Site Root)',
+    category: 'backgrounds',
+    tagline: 'The exact fixed WebGL2 fluid nebula canvas running beneath this entire portfolio.',
+    description:
+      'Runs the portfolio root `backgroundFrag` domain-warped fluid field with 8-point pointer wake trails, scroll tint modulation, and ultra-low luminance calibrated specifically for crisp platinum typography.',
+    useCases: [
+      'Fixed full-portfolio root canvas (`fixed inset-0 -z-10`) spanning every route seamlessly',
+      'Low-luminance Hero backdrop that responds subtly to cursor gravity without distracting from copy',
+      'Dark-mode creative developer or AI studio landing page atmosphere',
+    ],
+    tech: ['WebGL2', 'Portfolio Root', 'Pointer Wake'],
+    keywords: ['portfolio', 'root', 'hero', 'nebula', 'obsidian', 'fluid', 'site', 'full-page'],
+    params: [
+      { key: 'tint', label: 'Nebula tint', value: 0.48, min: 0, max: 1, step: 0.02, fmt: pct },
+      { key: 'distortion', label: 'Fluid fold', value: 1.0, min: 0.3, max: 2.0, step: 0.05, fmt: xFmt },
+      { key: 'speed', label: 'Drift speed', value: 0.85, min: 0.15, max: 2.0, step: 0.05, fmt: xFmt },
+      { key: 'glow', label: 'Atmospheric glow', value: 0.28, min: 0, max: 0.85, step: 0.05, fmt: pct },
+      { key: 'hue', label: 'Hue shift', value: 0.0, min: 0, max: 1, step: 0.01, fmt: (v) => `${Math.round(v * 360)}°` },
+      { key: 'vignette', label: 'Edge vignette', value: 0.45, min: 0, max: 0.85, step: 0.05, fmt: pct },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+    ],
+    code: (v) => `import { useEffect, useRef, type ReactNode } from 'react';
+import { createWebGLBackground, BG_FLOATS } from '@/gfx/backgroundRenderers';
+
+/**
+ * Full-portfolio Obsidian Nebula root canvas.
+ * Mount once behind your router/layout for continuous fluid atmosphere across all sections.
+ */
+export function PortfolioObsidianBackdrop({ children }: { children?: ReactNode }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const renderer = createWebGLBackground(canvas);
+    if (!renderer) return;
+
+    const data = new Float32Array(BG_FLOATS);
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      renderer.resize(Math.floor(window.innerWidth * dpr), Math.floor(window.innerHeight * dpr));
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    let raf = 0;
+    let time = 12;
+    let prev = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - prev) * 0.001);
+      prev = now;
+      time += dt * ${v.speed.toFixed(2)};
+      const W = window.innerWidth;
+      const H = Math.max(window.innerHeight, 1);
+      data.set([W, H, time, 5], 0);
+      data.set([0.5 * (W / H), 0.5, 0.1, W / H], 4);
+      data.set([${v.tint.toFixed(2)}, ${v.glow.toFixed(2)}, 0.25, 0], 12);
+      data.set([${v.distortion.toFixed(2)}, ${v.hue.toFixed(2)}, 0, 0], 16);
+      renderer.render(data);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      renderer.dispose();
+    };
+  }, []);
+
+  return (
+    <div className="relative min-h-[100svh] bg-[#060609]">
+      <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 -z-10 h-full w-full" aria-hidden />
+      <div
+        className="pointer-events-none fixed inset-0 -z-10"
+        style={{ background: 'radial-gradient(circle at 50% 50%, transparent 32%, rgba(6,6,9,${v.vignette.toFixed(2)}) 100%)' }}
+        aria-hidden
+      />
+      <div className="relative z-10">{children}</div>
+    </div>
+  );
+}`,
+  },
+  {
+    id: 'solar-horizon-backdrop',
+    name: 'Planetary Horizon Hero',
+    category: 'backgrounds',
+    tagline: 'Full-bleed obsidian cosmos framed by an edge-cropped portfolio observatory planet.',
+    description:
+      'Pairs the exact `HorizonPlanet` component used on this portfolio with opposite-side Hero alignment and matched atmospheric corona glow—built to anchor full-viewport Hero sections or signature route openings.',
+    useCases: [
+      'Signature full-viewport Hero backdrop with left-cropped Sun and right-aligned display headline',
+      'Multi-page portfolio route headers where each page adopts its own horizon planet',
+      'Section chapter transitions with zero layout collision or horizontal overflow',
+    ],
+    tech: ['HorizonPlanet', 'Helios Layout', 'Tailwind CSS'],
+    keywords: ['hero', 'horizon', 'planet', 'sun', 'saturn', 'portfolio', 'backdrop', 'edge'],
+    params: [
+      {
+        key: 'planet',
+        label: 'Observatory planet',
+        value: 0,
+        options: PLANET_ORDER.map((id) => PLANETS[id].name),
+      },
+      { key: 'edge', label: 'Horizon edge', value: 0, options: ['Left Horizon', 'Right Horizon'] },
+      { key: 'opacity', label: 'Planet opacity', value: 0.92, min: 0.35, max: 1, step: 0.05, fmt: pct },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+    ],
+    code: (v) => {
+      const pid = PLANET_ORDER[Math.max(0, Math.min(PLANET_ORDER.length - 1, Math.round(v.planet ?? 0)))];
+      const spec = PLANETS[pid];
+      const edge = Math.round(v.edge ?? 0) === 1 ? 'right' : 'left';
+      const alignClass = edge === 'left' ? 'ml-auto text-right' : 'mr-auto text-left';
+      return `import type { ReactNode } from 'react';
+import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
+
+/**
+ * Full-bleed Hero section pairing the portfolio's exact ${spec.name} horizon planet
+ * on the ${edge} edge with opposite-side typography clearance.
+ */
+export function ${spec.name}HorizonHero({ children }: { children?: ReactNode }) {
+  return (
+    <section className="relative flex min-h-[100svh] w-full items-center overflow-x-clip bg-[#060609] px-6 py-24 sm:px-12">
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(58% 68% at ${edge === 'left' ? '12%' : '88%'} 50%, ${spec.accent}24, transparent 70%)',
+        }}
+        aria-hidden
+      />
+
+      <div style={{ opacity: ${(v.opacity ?? 0.92).toFixed(2)} }} className="pointer-events-none absolute inset-0">
+        <HorizonPlanet
+          planet="${pid}"
+          variant="${spec.wide ? 'edge-rings' : 'hero-half'}"
+          edge="${edge}"
+          topClass="top-1/2 -translate-y-1/2"
+          opacityClass="opacity-100"
+        />
+      </div>
+
+      <div className="relative z-10 mx-auto w-full max-w-[1440px]">
+        <div className="${alignClass} max-w-2xl">
+          {children ?? (
+            <>
+              <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-violet-200">
+                ${spec.index} · ${spec.name} · ${spec.au}
+              </p>
+              <h1 className="mt-4 font-serif text-5xl leading-[0.96] text-[#f0ece6] sm:text-7xl">
+                Built for <em className="italic text-[#b7b2ac]">deep craft</em>
+              </h1>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}`;
+    },
+  },
+];
+
+const abstractArtBackdrops: LabItem[] = [
+  {
+    id: 'abstract-acoustic-ribbons',
+    name: 'Acoustic Ribbons Backdrop',
+    category: 'backgrounds',
+    tagline: 'Project-card WebGL abstract art (Weeber) scaled into a full-viewport Hero backdrop.',
+    description:
+      'Uses the exact live `ShaderPreview` mode 0 acoustic harmonic ribbons in warm solar-amber and violet-silver over obsidian, layered beneath an AA-safe reading scrim for Hero and whole-portfolio use.',
+    useCases: [
+      'Voice AI, audio engineering, or music-tech full-viewport Hero backdrop',
+      'Full-portfolio ambient surface with warm solar-violet contrast',
+      'Interactive section header replacing heavy MP4 background loops',
+    ],
+    tech: ['ShaderPreview', 'WebGL2', 'Hero Backdrop'],
+    keywords: ['abstract', 'art', 'project', 'weeber', 'ribbons', 'acoustic', 'hero', 'portfolio'],
+    abstractMode: 0,
+    params: [
+      { key: 'speed', label: 'Motion speed', value: 1.0, min: 0.2, max: 2.2, step: 0.1, fmt: xFmt },
+      { key: 'scrim', label: 'Reading scrim', value: 0.42, min: 0, max: 0.85, step: 0.05, fmt: pct },
+      { key: 'grain', label: 'Film grain', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+    ],
+    code: (v) => abstractArtBackdropSnippet(0, 'AcousticRibbons', '#e8b36d', '#b99dff', v),
+  },
+  {
+    id: 'abstract-signal-interference',
+    name: 'Signal Interference Backdrop',
+    category: 'backgrounds',
+    tagline: 'Project-card WebGL abstract art (Nox) scaled into a full-bleed Hero & site canvas.',
+    description:
+      'Mounts the exact live `ShaderPreview` mode 1 concentric standing-wave interference field in glacial cyan and slate indigo, ready to sit behind an entire developer portfolio or API platform Hero.',
+    useCases: [
+      'Real-time relay, telemetry, or developer infrastructure full-bleed Hero backdrop',
+      'Continuous dark-mode portfolio background with calm cyan harmonic ripples',
+      'Technical documentation or changelog landing header canvas',
+    ],
+    tech: ['ShaderPreview', 'WebGL2', 'Hero Backdrop'],
+    keywords: ['abstract', 'art', 'project', 'nox', 'signal', 'interference', 'cyan', 'hero', 'portfolio'],
+    abstractMode: 1,
+    params: [
+      { key: 'speed', label: 'Motion speed', value: 1.0, min: 0.2, max: 2.2, step: 0.1, fmt: xFmt },
+      { key: 'scrim', label: 'Reading scrim', value: 0.44, min: 0, max: 0.85, step: 0.05, fmt: pct },
+      { key: 'grain', label: 'Film grain', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+    ],
+    code: (v) => abstractArtBackdropSnippet(1, 'SignalInterference', '#9bd5de', '#8d9bf0', v),
+  },
+  {
+    id: 'abstract-monolith-strata',
+    name: 'Monolith Strata Backdrop',
+    category: 'backgrounds',
+    tagline: 'Project-card WebGL abstract art (CodeSaathi) tailored as an editorial Hero field.',
+    description:
+      'Renders the exact `ShaderPreview` mode 2 architectural obsidian strata with diagonal warm-platinum and violet light seams, giving full-viewport Heroes quiet geometric depth.',
+    useCases: [
+      'Editorial developer portfolio backdrop behind long-form writing and case studies',
+      'Education, SaaS, or enterprise engineering Hero canvas',
+      'Subtle dark-mode full-page texture with minimal visual noise',
+    ],
+    tech: ['ShaderPreview', 'WebGL2', 'Hero Backdrop'],
+    keywords: ['abstract', 'art', 'project', 'codesaathi', 'monolith', 'strata', 'hero', 'portfolio'],
+    abstractMode: 2,
+    params: [
+      { key: 'speed', label: 'Motion speed', value: 0.9, min: 0.2, max: 2.2, step: 0.1, fmt: xFmt },
+      { key: 'scrim', label: 'Reading scrim', value: 0.4, min: 0, max: 0.85, step: 0.05, fmt: pct },
+      { key: 'grain', label: 'Film grain', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+    ],
+    code: (v) => abstractArtBackdropSnippet(2, 'MonolithStrata', '#f0ece6', '#b99dff', v),
+  },
+  {
+    id: 'abstract-orbital-prism',
+    name: 'Orbital Prism Caustics',
+    category: 'backgrounds',
+    tagline: 'Project-card WebGL abstract art (CORTANA) expanded into a luminous Hero backdrop.',
+    description:
+      'Runs the exact `ShaderPreview` mode 3 refractive orbital lensing and rose-violet prism caustics full-bleed across the viewport, balanced by an obsidian reading scrim for Hero headlines.',
+    useCases: [
+      'AI assistant, creative studio, or flagship product launch Hero stage',
+      'Full-bleed dark portfolio landing section with optical prism energy',
+      'Interactive showcase backdrop reacting to subtle pointer movement',
+    ],
+    tech: ['ShaderPreview', 'WebGL2', 'Hero Backdrop'],
+    keywords: ['abstract', 'art', 'project', 'cortana', 'prism', 'caustics', 'orbital', 'hero', 'portfolio'],
+    abstractMode: 3,
+    params: [
+      { key: 'speed', label: 'Motion speed', value: 1.0, min: 0.2, max: 2.2, step: 0.1, fmt: xFmt },
+      { key: 'scrim', label: 'Reading scrim', value: 0.46, min: 0, max: 0.85, step: 0.05, fmt: pct },
+      { key: 'grain', label: 'Film grain', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+    ],
+    code: (v) => abstractArtBackdropSnippet(3, 'OrbitalPrismCaustics', '#f2acd4', '#9d7aff', v),
+  },
+  {
+    id: 'abstract-liquid-chrome',
+    name: 'Liquid Chrome Silk',
+    category: 'backgrounds',
+    tagline: 'Project-card WebGL abstract art (Shader Lab) built for full-page obsidian silk heroes.',
+    description:
+      'Mounts the exact `ShaderPreview` mode 4 domain-warped chrome silk currents full-bleed—providing dramatic iridescent sheen under a calibrated scrim for Hero and whole-site backgrounds.',
+    useCases: [
+      'Design systems, shader lab, or flagship creative portfolio Hero backdrop',
+      'Full-page luxury dark background with pointer-tilted chrome reflections',
+      'High-impact announcement section without external video bandwidth',
+    ],
+    tech: ['ShaderPreview', 'WebGL2', 'Hero Backdrop'],
+    keywords: ['abstract', 'art', 'project', 'chrome', 'silk', 'liquid', 'iridescent', 'hero', 'portfolio'],
+    abstractMode: 4,
+    params: [
+      { key: 'speed', label: 'Motion speed', value: 0.9, min: 0.2, max: 2.2, step: 0.1, fmt: xFmt },
+      { key: 'scrim', label: 'Reading scrim', value: 0.45, min: 0, max: 0.85, step: 0.05, fmt: pct },
+      { key: 'grain', label: 'Film grain', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+    ],
+    code: (v) => abstractArtBackdropSnippet(4, 'LiquidChromeSilk', '#8cbef2', '#b99dff', v),
+  },
+];
+
 const bgUseCases: Record<string, string[]> = {
   liquid: [
-    'Hero ambient backdrops for creative developer or AI product launches',
-    'Interactive pointer-responsive media headers replacing heavy video loops',
-    'High-contrast obsidian section dividers with subtle metallic iridescence',
+    'Full-viewport Hero backdrop for creative developer or AI product launches',
+    'Whole-portfolio fixed fluid layer replacing heavy background video loops',
+    'High-contrast obsidian landing canvas with subtle cursor-driven iridescence',
   ],
   horizon: [
-    'Space, science, or deep-tech landing pages with pointer-driven focal gravity',
-    'Dark-mode splash canvases with relativistic visual metaphors',
-    'Product storytelling transitions representing convergence or data gravity',
+    'Space, science, or deep-tech full-viewport Hero with pointer-driven focal gravity',
+    'Dark-mode portfolio splash canvas with relativistic visual atmosphere',
+    'Full-bleed storytelling background behind minimal editorial typography',
   ],
   particles: [
-    'Generative hero canvases responding to hover attraction and click bursts',
-    'AI agent network visualizations and real-time event stream backdrops',
-    'Interactive idle states for developer tools and creative sandboxes',
-  ],
-  life: [
-    'Biotech, generative design, or research laboratory hero explorations',
-    'Interactive drawing widgets where visitors seed organic growth patterns',
-    'Procedural texture generators for obsidian and metallic UI surfaces',
-  ],
-  recursion: [
-    'Mathematical showcases, developer easter eggs, and WebGL benchmarks',
-    'Infinite zoom storytelling transitions with custom color palettes',
-    'Interactive shader playgrounds teaching complex-plane iteration',
+    'Generative full-site hero canvas responding to cursor attraction and click bursts',
+    'AI agent network visualizations and real-time event stream Hero backdrops',
+    'Interactive dark portfolio ambient backdrop with smooth orbital trails',
   ],
 };
 
@@ -146,66 +472,77 @@ const bgShaders: LabItem[] = experiments
     category: 'backgrounds' as const,
     tagline: exp.tagline,
     description: exp.how.join(' '),
-    useCases: bgUseCases[exp.id] ?? ['Interactive WebGL canvas for high-craft dark interfaces'],
-    tech: ['WebGL', 'GLSL', 'React'],
-    keywords: ['shader', 'webgl', 'glsl', 'canvas', 'fluid', 'backdrop', exp.kind],
+    useCases: bgUseCases[exp.id] ?? ['Full-bleed WebGL Hero and portfolio backdrop'],
+    tech: ['WebGL', 'GLSL', 'Hero Backdrop'],
+    keywords: ['shader', 'webgl', 'glsl', 'canvas', 'fluid', 'backdrop', 'hero', 'portfolio', exp.kind],
     params: exp.params,
     shaderId: exp.id,
-    code: (values) => webglShaderSnippet(exp.id, exp.name, values),
+    code: (values) => webglHeroBackdropSnippet(exp.id, exp.name, values),
   }));
 
 const auroraBackground: LabItem = {
   id: 'aurora-mesh',
   name: 'Aurora Mesh Field',
   category: 'backgrounds',
-  tagline: 'Multi-stop obsidian, violet, and platinum atmospheric ribbons with film grain.',
+  tagline: 'Zero-WebGL full-portfolio obsidian, violet, and platinum atmospheric backdrop.',
   description:
-    'Composes drifting GPU-accelerated CSS radial gradients layered beneath calibrated monochrome grain—delivering atmospheric depth at near-zero CPU cost without requiring a WebGL context.',
+    'Composes drifting GPU-accelerated CSS radial gradients layered beneath calibrated monochrome grain—engineered as a `fixed inset-0 -z-10` whole-portfolio or Hero backdrop at near-zero CPU cost.',
   useCases: [
-    'Lightweight hero backdrops for SaaS marketing pages and documentation portals',
-    'Zero-WebGL fallback surfaces when battery saver or software rendering is active',
-    'Ambient dark-mode section framing behind editorial display typography',
+    'Fixed whole-portfolio background when zero WebGL overhead is desired',
+    'Lightweight full-viewport Hero backdrop for SaaS marketing and docs sites',
+    'Battery-safe atmospheric fallback behind editorial display typography',
   ],
-  tech: ['CSS Gradients', 'Compositor GPU', 'Tailwind CSS'],
-  keywords: ['aurora', 'mesh', 'gradient', 'ambient', 'glow', 'grain'],
+  tech: ['CSS Gradients', 'Compositor GPU', 'Full-Site Backdrop'],
+  keywords: ['aurora', 'mesh', 'gradient', 'ambient', 'glow', 'grain', 'hero', 'portfolio'],
   params: [
     { key: 'speed', label: 'Drift speed', value: 14, min: 6, max: 30, step: 2, fmt: (v) => `${v}s` },
     { key: 'spread', label: 'Ribbon spread', value: 0.65, min: 0.3, max: 1, step: 0.05, fmt: pct },
     { key: 'luminance', label: 'Luminance', value: 0.42, min: 0.15, max: 0.75, step: 0.05, fmt: pct },
     { key: 'grain', label: 'Film grain', value: 1, toggle: true },
+    { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
   ],
-  code: (v) => `export function AuroraMeshField() {
+  code: (v) => `import type { ReactNode } from 'react';
+
+/**
+ * Zero-WebGL full-portfolio / Hero atmospheric backdrop.
+ * Uses \`fixed inset-0 -z-10\` so every route and Hero section glides over the same obsidian field.
+ */
+export function AuroraMeshSiteBackdrop({ children }: { children?: ReactNode }) {
   return (
-    <div className="relative h-[420px] w-full overflow-hidden border border-white/10 bg-[#060609]">
-      <div
-        className="pointer-events-none absolute -inset-[25%] blur-[72px] will-change-transform"
-        style={{
-          opacity: ${v.luminance.toFixed(2)},
-          animation: 'pulse ${v.speed}s ease-in-out infinite alternate',
-          backgroundImage: [
-            'radial-gradient(${Math.round(v.spread * 65)}% ${Math.round(v.spread * 55)}% at 22% 30%, rgba(168, 139, 250, 0.65), transparent 72%)',
-            'radial-gradient(${Math.round(v.spread * 58)}% ${Math.round(v.spread * 52)}% at 78% 28%, rgba(240, 236, 230, 0.38), transparent 70%)',
-            'radial-gradient(${Math.round(v.spread * 60)}% ${Math.round(v.spread * 50)}% at 52% 82%, rgba(125, 211, 252, 0.35), transparent 72%)',
-          ].join(', '),
-        }}
-      />
-      ${v.grain > 0.5 ? `<div
-        className="pointer-events-none absolute inset-0 opacity-[0.06]"
-        style={{
-          backgroundImage: 'radial-gradient(rgba(255,255,255,0.9) 0.5px, transparent 0.5px)',
-          backgroundSize: '4px 4px',
-        }}
-      />` : ''}
-      <div className="relative z-10 flex h-full flex-col items-center justify-center p-8 text-center">
-        <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-violet-200/80">Atmospheric Surface</p>
-        <h3 className="mt-3 font-serif text-4xl text-[#f0ece6]">Aurora Mesh Field</h3>
+    <div className="relative min-h-[100svh] w-full bg-[#060609]">
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#050508]" aria-hidden>
+        <div
+          className="absolute -inset-[25%] blur-[72px] will-change-transform"
+          style={{
+            opacity: ${v.luminance.toFixed(2)},
+            animation: 'pulse ${v.speed}s ease-in-out infinite alternate',
+            backgroundImage: [
+              'radial-gradient(${Math.round(v.spread * 65)}% ${Math.round(v.spread * 55)}% at 22% 30%, rgba(168, 139, 250, 0.65), transparent 72%)',
+              'radial-gradient(${Math.round(v.spread * 58)}% ${Math.round(v.spread * 52)}% at 78% 28%, rgba(240, 236, 230, 0.38), transparent 70%)',
+              'radial-gradient(${Math.round(v.spread * 60)}% ${Math.round(v.spread * 50)}% at 52% 82%, rgba(125, 211, 252, 0.35), transparent 72%)',
+            ].join(', '),
+          }}
+        />
+        ${v.grain > 0.5 ? `<div
+          className="absolute inset-0 opacity-[0.06]"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.9) 0.5px, transparent 0.5px)',
+            backgroundSize: '4px 4px',
+          }}
+        />` : ''}
       </div>
+      <div className="relative z-10">{children}</div>
     </div>
   );
 }`,
 };
 
-export const backgroundItems: LabItem[] = [...bgShaders, auroraBackground];
+export const backgroundItems: LabItem[] = [
+  ...portfolioRootBackdrops,
+  ...abstractArtBackdrops,
+  ...bgShaders,
+  auroraBackground,
+];
 
 const geometryExp = experiments.find((e) => e.id === 'geometry')!;
 

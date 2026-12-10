@@ -290,9 +290,9 @@ export function SpaceGeometryPlate({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/80 via-transparent to-obsidian/15" aria-hidden />
 
       {(label || caption) && (
-        <figcaption className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-muted">
-          <span>{label}</span>
-          {caption && <span className="text-right text-platinum/85">{caption}</span>}
+        <figcaption className="absolute bottom-3.5 left-4 right-4 flex flex-col gap-0.5 font-mono text-[10px] uppercase leading-snug tracking-[0.2em] text-platinum-muted">
+          {label && <span>{label}</span>}
+          {caption && <span className="text-platinum/90">{caption}</span>}
         </figcaption>
       )}
     </figure>

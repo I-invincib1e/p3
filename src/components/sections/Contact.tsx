@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowUpRight, Check, Copy, Terminal as TerminalIcon } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, Mail, Terminal as TerminalIcon } from 'lucide-react';
 import { contact, interests, person } from '@/config/site';
-import { PLANETS } from '@/gfx/planets/planetTextures';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { InterestGlyph } from '@/components/ui/InterestGlyph';
@@ -26,7 +26,11 @@ export function Contact() {
   const { setOpen: openTerminal } = useTerminal();
   const hasEmail = isReal(contact.email);
   const socials = contact.socials.filter((s) => isReal(s.url) && isReal(s.handle));
-  const neptune = PLANETS.neptune;
+  const mailtoSubject = `[${topic}] Note for ${person.name}`;
+  const mailtoBody = [sender.trim() ? `From: ${sender.trim()}` : '', note.trim()].filter(Boolean).join('\n\n');
+  const mailtoHref = `mailto:${contact.email}?subject=${encodeURIComponent(mailtoSubject)}${
+    mailtoBody ? `&body=${encodeURIComponent(mailtoBody)}` : ''
+  }`;
 
   useEffect(
     () => () => {
@@ -84,8 +88,8 @@ export function Contact() {
       <div className="relative z-10 mx-auto max-w-[1440px]">
         <div className="max-w-3xl md:pr-32 lg:pr-48">
           <SectionHeading
-            eyebrow={`${neptune.name} · ${neptune.au} · Off-Duty & Contact`}
-            index={neptune.index}
+            as="h1"
+            eyebrowNode={<ChapterEyebrow route="/contact" suffix="Off-Duty & Contact" />}
             title={
               <span id="contact-title">
                 Beyond code &amp; <br className="hidden sm:block" />
@@ -198,37 +202,29 @@ export function Contact() {
           </div>
 
           <div className="border border-white/[0.09] bg-obsidian-2/45 p-6 sm:p-8 lg:col-span-7 lg:p-10" data-animate>
-            {hasEmail ? (
-              <div className="flex h-full flex-col justify-between gap-8">
-                <div>
-                  <p className="eyebrow">Direct email</p>
-                  <a
-                    href={`mailto:${contact.email}`}
-                    className="link-grow mt-4 inline-block break-all font-display text-3xl italic leading-tight text-platinum transition-colors duration-500 hover:text-white sm:text-5xl"
-                  >
-                    {contact.email}
-                  </a>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-4">
-                  <MagneticButton
-                    href={`mailto:${contact.email}`}
-                    className="min-h-[48px] bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian hover:bg-white"
-                  >
-                    Write to me
-                    <ArrowUpRight className="h-4 w-4" />
-                  </MagneticButton>
+            <div className="flex h-full flex-col justify-between gap-8">
+              {hasEmail && (
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
+                  <div className="min-w-0">
+                    <p className="eyebrow">Direct email</p>
+                    <a
+                      href={`mailto:${contact.email}`}
+                      className="link-grow mt-2 inline-block break-all font-display text-2xl italic leading-tight text-platinum transition-colors duration-300 hover:text-white sm:text-3xl"
+                    >
+                      {contact.email}
+                    </a>
+                  </div>
                   <button
                     type="button"
                     onClick={copy}
-                    className="press min-h-[48px] border border-white/15 px-5 py-3 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum-muted transition-colors hover:border-white/35 hover:text-platinum"
+                    className="press min-h-[44px] shrink-0 border border-white/15 px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-platinum-muted transition-colors hover:border-white/35 hover:text-platinum"
                   >
                     {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy blocked' : 'Copy address'}
                   </button>
                 </div>
-              </div>
-            ) : (
-              <form onSubmit={handleDraft} className="flex h-full flex-col justify-between">
+              )}
+
+              <form onSubmit={handleDraft} className="flex flex-1 flex-col justify-between">
                 <div>
                   <p className="eyebrow mb-4">Quick note composer</p>
                   <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Inquiry topic">
@@ -277,21 +273,33 @@ export function Contact() {
                   </div>
                 </div>
 
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
                   <MagneticButton
                     type="submit"
                     className="min-h-[48px] w-full justify-center bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian hover:bg-white sm:w-auto"
                   >
                     {draftState === 'copied' ? (
                       <>
-                        Draft copied <Check className="h-4 w-4" />
+                        Draft copied <Check className="h-4 w-4" aria-hidden />
                       </>
                     ) : (
                       <>
-                        Copy formatted note <Copy className="h-4 w-4" />
+                        Copy formatted note <Copy className="h-4 w-4" aria-hidden />
                       </>
                     )}
                   </MagneticButton>
+
+                  {hasEmail && (
+                    <a
+                      href={mailtoHref}
+                      className="press inline-flex min-h-[48px] w-full items-center justify-center gap-2 border border-white/15 bg-obsidian/70 px-5 py-3 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum transition-colors hover:border-violet-300/60 hover:text-white sm:w-auto"
+                    >
+                      <Mail className="h-4 w-4 text-violet-300" aria-hidden />
+                      Send via email
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                    </a>
+                  )}
+
                   <span className="font-mono text-[11px] text-warning-300" role="status" aria-live="polite">
                     {draftState === 'empty'
                       ? 'Write a short note first.'
@@ -301,7 +309,7 @@ export function Contact() {
                   </span>
                 </div>
               </form>
-            )}
+            </div>
           </div>
         </div>
       </div>

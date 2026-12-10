@@ -18,29 +18,33 @@ export function Cursor() {
     root.classList.add('has-custom-cursor');
     let scale = 1;
     let targetScale = 1;
+    let isHover = false;
     let hidden = true;
     let raf = 0;
 
     const onOver = (e: PointerEvent) => {
       const el = (e.target as Element | null)?.closest?.(INTERACTIVE);
-      targetScale = el ? 1.8 : 1;
+      isHover = Boolean(el);
+      targetScale = el ? 1.25 : 1;
     };
     const onLeave = () => (hidden = true);
     const onEnter = () => (hidden = false);
-    const onDown = () => (targetScale = 0.72);
+    const onDown = () => (targetScale = 0.78);
     const onUp = (e: PointerEvent) => {
       const el = (e.target as Element | null)?.closest?.(INTERACTIVE);
-      targetScale = el ? 1.8 : 1;
+      isHover = Boolean(el);
+      targetScale = el ? 1.25 : 1;
     };
 
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const { x, y, active } = bus.pointer;
       if (!active) return;
-      scale += (targetScale - scale) * 0.2;
+      scale += (targetScale - scale) * 0.22;
       if (dot.current) {
         dot.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
-        dot.current.style.opacity = hidden ? '0' : '1';
+        dot.current.style.opacity = hidden ? '0' : isHover ? '0.65' : '0.9';
+        dot.current.style.backgroundColor = isHover ? 'transparent' : 'rgb(240 236 230)';
       }
     };
 
@@ -68,7 +72,7 @@ export function Cursor() {
   return (
     <div
       ref={dot}
-      className="pointer-events-none fixed left-0 top-0 z-[100] h-2 w-2 rounded-full bg-platinum opacity-0 mix-blend-difference will-change-transform"
+      className="pointer-events-none fixed left-0 top-0 z-[100] h-2.5 w-2.5 rounded-full border border-violet-300/85 bg-platinum opacity-0 transition-[background-color] duration-150 will-change-transform"
       aria-hidden
     />
   );

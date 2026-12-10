@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Check, Copy, Play, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Copy, Play, Sparkles } from 'lucide-react';
 import { SubpageShell } from '@/components/layout/SubpageShell';
 import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
-import { PLANETS } from '@/gfx/planets/planetTextures';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import {
   Eyebrow,
   MetricLedger,
@@ -20,6 +20,7 @@ import {
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { copyText } from '@/lib/clipboard';
 import { person } from '@/config/site';
+import { labLibrary } from '@/config/labLibrary';
 
 type SwatchFilter = 'all' | SwatchSpec['group'];
 type SpecimenMode = 'editorial' | 'systems' | 'numeric';
@@ -43,7 +44,7 @@ const specimenCopy: Record<
   systems: {
     display: 'One portable token core',
     italic: 'for every interface.',
-    sans: 'Every surface elevation, 9% hairline divider, and 44px touch target shares a single source of truth across pages, workflows, and the 49-component lab.',
+    sans: `Every surface elevation, 9% hairline divider, and 44px touch target shares a single source of truth across pages, workflows, and the ${labLibrary.length}-component lab.`,
     mono: 'MAX-WIDTH 1440PX · TOUCH >= 44PX · EASE-EXPO 0.16, 1, 0.3, 1',
   },
   numeric: {
@@ -105,12 +106,11 @@ const tsTokenSnippet = `export const helios = {
 const systemMetrics = [
   { label: 'Color Budget', value: '60 / 30 / 10', note: 'Obsidian · Surfaces · Violet' },
   { label: 'Typography', value: '2 + 1 Faces', note: 'Fraunces · Jakarta · Mono' },
-  { label: 'Component Library', value: '49 Modules', note: 'Live & editable in /lab' },
+  { label: 'Component Library', value: `${labLibrary.length} Modules`, note: 'Live & editable in /lab' },
   { label: 'Accessibility', value: '16.9:1 / 44px', note: 'WCAG AA contrast & targets' },
 ];
 
 export function DesignSystemPage() {
-  const jupiter = PLANETS.jupiter;
   const [swatchFilter, setSwatchFilter] = useState<SwatchFilter>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [specimen, setSpecimen] = useState<SpecimenMode>('editorial');
@@ -118,6 +118,16 @@ export function DesignSystemPage() {
   const [motionActive, setMotionActive] = useState(false);
   const [demoClicks, setDemoClicks] = useState(0);
   const [geometryVariant, setGeometryVariant] = useState<SpaceGeometryVariant>('astrolabe');
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1440,
+  );
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    onResize();
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const visibleSwatches =
     swatchFilter === 'all' ? heliosSwatches : heliosSwatches.filter((s) => s.group === swatchFilter);
@@ -142,15 +152,14 @@ export function DesignSystemPage() {
 
   return (
     <SubpageShell
+      route="/design-system"
       title={`${designSystemMeta.fullName} — ${person.name}`}
       description={designSystemMeta.tagline}
-      index="05"
-      label={designSystemMeta.fullName}
+      desktopBreadcrumbLabel={`${designSystemMeta.fullName} · Jupiter`}
       defaultTint={0.56}
       nextRoute={{
         to: '/lab',
-        eyebrow: 'Next chapter · 06',
-        label: '49-Component Interactive Lab',
+        label: `${labLibrary.length}-Component Interactive Lab`,
       }}
     >
       {/* Hero Introduction anchored by Jupiter on the right horizon */}
@@ -172,9 +181,9 @@ export function DesignSystemPage() {
 
         <div className="relative z-10 mx-auto max-w-[1440px]">
           <div className="max-w-3xl md:pr-32 lg:pr-48">
-            <Eyebrow index="05" meta={`${jupiter.name} · ${jupiter.au}`}>
-              {designSystemMeta.fullName}
-            </Eyebrow>
+            <p className="eyebrow">
+              <ChapterEyebrow route="/design-system" suffix={designSystemMeta.fullName} />
+            </p>
 
             <h1
               id="helios-title"
@@ -189,13 +198,14 @@ export function DesignSystemPage() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Link to="/lab">
-                <MagneticButton className="min-h-[48px] bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian transition-colors duration-300 hover:bg-white">
-                  <Sparkles className="h-4 w-4" aria-hidden />
-                  Explore 49 components in /lab
-                  <ArrowUpRight className="h-4 w-4" aria-hidden />
-                </MagneticButton>
-              </Link>
+              <MagneticButton
+                to="/lab"
+                className="min-h-[48px] bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian transition-colors duration-300 hover:bg-white"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden />
+                Explore {labLibrary.length} components in /lab
+                <ArrowRight className="h-4 w-4" aria-hidden />
+              </MagneticButton>
               <button
                 type="button"
                 onClick={() => handleCopy('hero-css', cssTokenSnippet)}
@@ -491,8 +501,8 @@ export function DesignSystemPage() {
               to="/lab"
               className="inline-flex min-h-[44px] items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-violet-200 transition-colors hover:text-white"
             >
-              Open full 49-component Lab
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              Open full {labLibrary.length}-component Lab
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </div>
 
@@ -526,7 +536,7 @@ export function DesignSystemPage() {
                     className="link-grow inline-flex min-h-[44px] items-center gap-1.5 px-2 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum-muted hover:text-platinum"
                   >
                     Editorial Text Link
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                   </button>
                 </div>
 
@@ -631,7 +641,7 @@ export function DesignSystemPage() {
                 <SpaceGeometryPlate
                   variant={geometryVariant}
                   label={`Helios · ${geometryVariant}`}
-                  caption="Hairline 9% · 1440px"
+                  caption={`Hairline 9% · ${viewportWidth}px`}
                   aspectClass="aspect-[4/3]"
                   className="border border-white/[0.08]"
                 />

@@ -6,7 +6,7 @@ import { useInView } from '@/lib/useInView';
 export type PlanetVariant = 'hero-half' | 'edge-half' | 'edge-rings' | 'gravity-core' | 'anchor' | 'wide' | 'compact';
 
 const variantBox: Record<PlanetVariant, string> = {
-  'hero-half': 'h-[260px] w-[260px] sm:h-[360px] sm:w-[360px] md:h-[440px] md:w-[440px] lg:h-[580px] lg:w-[580px] xl:h-[680px] xl:w-[680px]',
+  'hero-half': 'h-[210px] w-[210px] sm:h-[300px] sm:w-[300px] md:h-[380px] md:w-[380px] lg:h-[480px] lg:w-[480px] xl:h-[540px] xl:w-[540px]',
   'edge-half': 'h-[210px] w-[210px] sm:h-[290px] sm:w-[290px] lg:h-[390px] lg:w-[390px]',
   'edge-rings': 'aspect-[16/9] w-[300px] sm:w-[420px] lg:w-[540px]',
   'gravity-core': 'h-[260px] w-[260px] sm:h-[340px] sm:w-[340px] lg:h-[410px] lg:w-[410px]',
@@ -209,7 +209,7 @@ export function HorizonPlanet({
   const edgePosition =
     resolvedEdge === 'left'
       ? variant === 'hero-half'
-        ? 'left-0 -translate-x-[72%] sm:-translate-x-[66%] md:-translate-x-[58%] lg:-translate-x-[48%] xl:-translate-x-[46%]'
+        ? 'left-0 -translate-x-[58%] sm:-translate-x-[52%] md:-translate-x-[50%] lg:-translate-x-[48%] xl:-translate-x-[46%]'
         : 'left-0 -translate-x-[64%] sm:-translate-x-[60%] lg:-translate-x-[56%]'
       : variant === 'edge-rings'
         ? 'right-0 translate-x-[48%] sm:translate-x-[45%] lg:translate-x-[42%]'

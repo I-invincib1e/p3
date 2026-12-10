@@ -9,7 +9,7 @@ export function MetricLedgerPreview({ params }: { params: Params }) {
     { label: 'Voice Turn Latency', value: '665 ms', delta: '-38% p95' },
     { label: 'Storefront Sync', value: '99.94%', delta: '+0.4% SLA' },
     { label: 'CET Percentile', value: '93 %ile', delta: 'BAMU MCA' },
-    { label: 'Lab Modules', value: '49 Live', delta: '9 categories' },
+    { label: 'Lab Modules', value: '62 Live', delta: '9 categories' },
   ].slice(0, cols);
 
   const gridMap: Record<number, string> = {

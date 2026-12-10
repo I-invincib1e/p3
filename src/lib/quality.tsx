@@ -120,6 +120,6 @@ export function useQualityStore() {
 
 export function useQuality() {
   const store = useQualityStore();
-  const snap = useSyncExternalStore(store.subscribe, store.get);
+  const snap = useSyncExternalStore(store.subscribe, store.get, store.get);
   return { ...snap, settings: store.settings(), setMode: store.setMode };
 }

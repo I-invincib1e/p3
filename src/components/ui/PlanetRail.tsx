@@ -56,7 +56,7 @@ export function PlanetRail() {
   return (
     <nav
       aria-label="Home sections"
-      className="fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 xl:flex"
+      className="fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 2xl:flex"
     >
       {HOME_STOPS.map(({ planet, sectionId, label }) => {
         const spec = PLANETS[planet];

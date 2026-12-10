@@ -1,6 +1,14 @@
-import { Suspense, lazy } from 'react';
+import { Suspense } from 'react';
+import { lazyDefault } from '@/lib/lazy';
 import type { Params } from '@/gfx/lab/types';
 import type { SolarBodyId } from '@/config/lab/types';
+import type { PlanetId } from '@/gfx/planets/planetTextures';
+import {
+  HorizonBackdropPreview,
+  ObsidianNebulaHeroPreview,
+  PortfolioPlanetPreview,
+  ProjectAbstractBgPreview,
+} from '@/components/lab/previews/PortfolioBackdropsPreviews';
 import {
   BentoDossierPreview,
   BorderBeamCardPreview,
@@ -46,17 +54,29 @@ import {
   SparklineTelemetryPreview,
 } from '@/components/lab/previews/DataGeometryPreviews';
 
-const SolarPlanet3D = lazy(() => import('@/components/lab/SolarPlanet3D'));
+const SolarPlanet3D = lazyDefault(() => import('@/components/lab/SolarPlanet3D'));
 
 export function LabComponentPreview({
   id,
   params,
   solarBody,
+  portfolioPlanet,
+  abstractMode,
 }: {
   id: string;
   params: Params;
   solarBody?: SolarBodyId;
+  portfolioPlanet?: PlanetId;
+  abstractMode?: number;
 }) {
+  if (portfolioPlanet) {
+    return <PortfolioPlanetPreview key={portfolioPlanet} planet={portfolioPlanet} params={params} />;
+  }
+
+  if (typeof abstractMode === 'number') {
+    return <ProjectAbstractBgPreview key={id} mode={abstractMode} params={params} />;
+  }
+
   if (solarBody) {
     return (
       <Suspense
@@ -75,7 +95,11 @@ export function LabComponentPreview({
   }
 
   switch (id) {
-    // Backgrounds (non-shader)
+    // Backgrounds (full-viewport Hero & portfolio backdrops)
+    case 'obsidian-nebula-hero':
+      return <ObsidianNebulaHeroPreview params={params} />;
+    case 'solar-horizon-backdrop':
+      return <HorizonBackdropPreview params={params} />;
     case 'aurora-mesh':
       return <AuroraMeshPreview params={params} />;
 

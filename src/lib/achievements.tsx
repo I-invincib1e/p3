@@ -97,9 +97,15 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
   return (
     <AchievementsContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-6 left-5 z-[80] max-w-[70vw] md:left-10" aria-live="polite">
+      <div
+        className="pointer-events-none fixed bottom-5 right-5 z-[80] max-w-[min(22rem,calc(100vw-2.5rem))]"
+        aria-live="polite"
+      >
         {whisper && (
-          <p key={whisper.key} className="whisper font-mono text-[10px] lowercase tracking-[0.18em] text-platinum-dim">
+          <p
+            key={whisper.key}
+            className="whisper border border-white/15 bg-obsidian-2/95 px-3.5 py-2 font-mono text-[11px] lowercase tracking-[0.14em] text-platinum shadow-xl"
+          >
             {whisper.text}
           </p>
         )}

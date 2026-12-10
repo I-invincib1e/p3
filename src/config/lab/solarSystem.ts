@@ -1,5 +1,6 @@
 import type { Params } from '@/gfx/lab/types';
 import type { LabItem, SolarBodyId } from '@/config/lab/types';
+import { PLANET_ORDER, PLANETS, type PlanetId } from '@/gfx/planets/planetTextures';
 
 export type SolarBodySpec = {
   id: SolarBodyId;
@@ -384,11 +385,107 @@ export function ${compName}3D() {
 }`;
 }
 
-export const solarItems: LabItem[] = SOLAR_ORDER.map((bodyId) => {
+function portfolioPlanetSnippet(planetId: PlanetId, v: Params): string {
+  const spec = PLANETS[planetId];
+  const isHorizon = Math.round(v.framing ?? 0) === 0;
+  const edge = Math.round(v.edge ?? (spec.edge === 'right' ? 1 : 0)) === 1 ? 'right' : 'left';
+  const opacity = (v.opacity ?? 0.95).toFixed(2);
+  const showMeta = (v.showMeta ?? 1) > 0.5;
+  const compName = `${spec.name.replace(/[^a-zA-Z0-9]/g, '')}Observatory`;
+
+  if (isHorizon) {
+    return `import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
+
+/**
+ * Portfolio observatory ${spec.name} (${spec.au} · ${spec.chapter})
+ * Exact HorizonPlanet primitive used across the Helios portfolio routes.
+ */
+export function ${compName}Section() {
+  return (
+    <section className="relative flex min-h-[75svh] w-full items-center overflow-x-clip bg-[#060609] px-6 py-20 sm:px-12">
+      <div style={{ opacity: ${opacity} }} className="pointer-events-none absolute inset-0">
+        <HorizonPlanet
+          planet="${planetId}"
+          variant="${spec.wide ? 'edge-rings' : 'hero-half'}"
+          edge="${edge}"
+          topClass="top-1/2 -translate-y-1/2"
+          opacityClass="opacity-100"
+        />
+      </div>
+      <div className="relative z-10 mx-auto w-full max-w-[1440px]">
+        <div className="${edge === 'left' ? 'ml-auto text-right' : 'mr-auto text-left'} max-w-xl">
+          <p className="font-mono text-[10px] uppercase tracking-[0.24em]" style={{ color: '${spec.accent}' }}>
+            ${spec.index} · ${spec.name} · ${spec.au}
+          </p>
+          <h2 className="mt-3 font-serif text-4xl text-[#f0ece6] sm:text-5xl">${spec.chapter}</h2>
+          <p className="mt-3 text-sm leading-relaxed text-[#b7b2ac]">${spec.purpose}</p>
+        </div>
+      </div>
+    </section>
+  );
+}`;
+  }
+
+  return `import { PlanetSphere } from '@/gfx/planets/PlanetSphere';
+
+/**
+ * Centered portfolio observatory ${spec.name} (${spec.au}) with continuous axial rotation
+ * and stationary directional sunlight terminator.
+ */
+export function ${compName}Sphere() {
+  return (
+    <div className="relative flex min-h-[460px] w-full items-center justify-center overflow-hidden bg-[#060609] p-8">
+      <div style={{ opacity: ${opacity} }}>
+        <PlanetSphere
+          planet="${planetId}"
+          variant="${spec.wide ? 'wide' : 'gravity-core'}"
+          edge="center"
+          showMeta={${showMeta}}
+          parallax={0}
+        />
+      </div>
+    </div>
+  );
+}`;
+}
+
+const portfolioObservatoryItems: LabItem[] = PLANET_ORDER.map((planetId) => {
+  const spec = PLANETS[planetId];
+  return {
+    id: `portfolio-${planetId}`,
+    name: `${spec.name} (Portfolio Horizon)`,
+    category: 'solar',
+    tagline: `${spec.chapter} · ${spec.au} — exact observatory planet used in this portfolio.`,
+    description: `${spec.purpose}. Built directly on the shared \`HorizonPlanet\` and \`PlanetSphere\` primitives with slow GPU-composited axial spin, radial obsidian feathering, and a stationary directional sunlight terminator.`,
+    useCases: [
+      `Direct reuse of the portfolio's ${spec.name} horizon artwork on Hero or chapter sections`,
+      'Edge-cropped left/right planetary framing with guaranteed opposite-side headline clearance',
+      'Zero-WebGL observatory sphere alternative with smooth CSS compositor rotation',
+    ],
+    tech: ['HorizonPlanet', 'PlanetSphere', 'Portfolio Asset'],
+    keywords: ['portfolio', 'horizon', 'observatory', 'planet', 'solar', planetId, spec.name.toLowerCase()],
+    portfolioPlanet: planetId,
+    params: [
+      { key: 'framing', label: 'Framing mode', value: 0, options: ['Horizon Crop', 'Full Sphere'] },
+      {
+        key: 'edge',
+        label: 'Horizon edge',
+        value: spec.edge === 'right' ? 1 : 0,
+        options: ['Left Edge', 'Right Edge'],
+      },
+      { key: 'opacity', label: 'Planet opacity', value: 0.95, min: 0.35, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+      { key: 'showMeta', label: 'Show coordinates', value: 1, toggle: true },
+      { key: 'sectionOverlay', label: 'Preview section layout', value: 0, toggle: true },
+    ],
+    code: (values) => portfolioPlanetSnippet(planetId, values),
+  };
+});
+
+const threeSolarItems: LabItem[] = SOLAR_ORDER.map((bodyId) => {
   const spec = SOLAR_BODIES[bodyId];
   return {
     id: spec.itemId,
-    name: spec.name,
+    name: `${spec.name} (3D Orbit)`,
     category: 'solar',
     tagline: spec.tagline,
     description: spec.description,
@@ -443,3 +540,5 @@ export const solarItems: LabItem[] = SOLAR_ORDER.map((bodyId) => {
     code: (values) => solarCodeSnippet(spec, values),
   };
 });
+
+export const solarItems: LabItem[] = [...portfolioObservatoryItems, ...threeSolarItems];

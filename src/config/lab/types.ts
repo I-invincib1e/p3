@@ -1,4 +1,5 @@
 import type { ParamDef, Params } from '@/gfx/lab/types';
+import type { PlanetId } from '@/gfx/planets/planetTextures';
 
 export type LabCategory =
   | 'backgrounds'
@@ -40,7 +41,7 @@ export const labCategoryMeta: Record<LabCategory, { label: string; short: string
   backgrounds: {
     label: 'Backgrounds',
     short: 'Backgrounds',
-    description: 'Full-bleed WebGL shaders, fluid fields, and generative atmospheric backdrops.',
+    description: 'Full-viewport Hero and whole-portfolio WebGL backdrops, project abstract art shaders, and planetary horizon stages.',
   },
   cards: {
     label: 'Cards',
@@ -60,7 +61,7 @@ export const labCategoryMeta: Record<LabCategory, { label: string; short: string
   solar: {
     label: 'Solar System',
     short: 'Solar',
-    description: 'Interactive 3D drag-to-orbit celestial bodies with Fresnel atmospheres and live spin controls.',
+    description: 'Portfolio observatory horizon planets and interactive 3D drag-to-orbit celestial worlds.',
   },
   typography: {
     label: 'Typography',
@@ -96,5 +97,7 @@ export type LabItem = {
   params: ParamDef[];
   shaderId?: string;
   solarBody?: SolarBodyId;
+  portfolioPlanet?: PlanetId;
+  abstractMode?: number;
   code: (values: Params) => string;
 };

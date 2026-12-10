@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Params } from '@/gfx/lab/types';
 
 export function AuroraMeshPreview({ params }: { params: Params }) {
+  const showOverlay = (params.heroOverlay ?? 1) > 0.5;
   return (
     <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#050508]">
       <style>{`
@@ -31,14 +32,29 @@ export function AuroraMeshPreview({ params }: { params: Params }) {
           }}
         />
       )}
-      <div className="relative z-10 px-6 text-center">
-        <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-violet-200/85">
-          06 · Zero-WebGL Atmospheric Backdrop
-        </p>
-        <h3 className="mt-3 font-display text-4xl text-platinum sm:text-5xl">
-          Aurora <em className="italic text-platinum-muted">Mesh Field</em>
-        </h3>
-      </div>
+      {showOverlay && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-6 sm:p-10">
+          <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-dim">
+            <span className="text-platinum">Invi · Helios</span>
+            <span>Zero-WebGL Site Backdrop</span>
+          </div>
+          <div className="my-auto max-w-xl">
+            <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-violet-200/85">
+              Full-Viewport Atmospheric Field
+            </p>
+            <h3 className="mt-3 font-display text-4xl leading-[0.98] text-platinum sm:text-5xl">
+              Aurora <em className="italic text-platinum-muted">Mesh Field</em>
+            </h3>
+            <p className="mt-4 max-w-md text-xs leading-relaxed text-platinum-muted sm:text-sm">
+              Compositor-only fixed site backdrop designed to sit behind an entire portfolio or Hero section with near-zero GPU overhead.
+            </p>
+          </div>
+          <div className="flex items-center justify-between border-t border-white/[0.08] pt-3 font-mono text-[9.5px] uppercase tracking-[0.2em] text-platinum-dim">
+            <span>fixed inset-0 -z-10</span>
+            <span>CPU-safe fallback layer</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

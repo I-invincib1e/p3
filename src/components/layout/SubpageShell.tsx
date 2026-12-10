@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { useDocumentMeta } from '@/lib/meta';
 import { useRevealOnScroll } from '@/lib/useInView';
 import { useParallax } from '@/lib/useParallax';
@@ -8,30 +9,30 @@ import { useBus } from '@/lib/bus';
 import { scrollToSection } from '@/lib/scroll';
 
 export function SubpageShell({
+  route,
   title,
   description,
-  index,
-  label,
+  desktopBreadcrumbLabel,
   defaultTint,
   defaultCalm = 0,
   nextRoute,
   children,
 }: {
+  route: string;
   title: string;
   description: string;
-  index: string;
-  label: string;
+  desktopBreadcrumbLabel?: string;
   defaultTint: number;
   defaultCalm?: number;
-  nextRoute?: { to: string; label: string; eyebrow: string };
+  nextRoute?: { to: string; label: string; prefix?: string };
   children: ReactNode;
 }) {
   const bus = useBus();
   const { hash } = useLocation();
 
   useDocumentMeta(title, description);
-  useRevealOnScroll([label]);
-  useParallax([label]);
+  useRevealOnScroll([route]);
+  useParallax([route]);
 
   useEffect(() => {
     bus.tint.target = defaultTint;
@@ -77,20 +78,19 @@ export function SubpageShell({
   }, [bus, defaultTint, defaultCalm, hash]);
 
   return (
-    <main id="main" className="page-enter relative z-10 pt-20 md:pt-24">
+    <main id="main" className="page-enter relative z-10 pt-16 sm:pt-20 md:pt-24">
       {/* Compact Breadcrumb Rail */}
       <div className="mx-auto max-w-[1440px] px-5 sm:px-7 md:px-10">
-        <div className="flex items-center justify-between gap-4 border-b border-white/[0.08] pb-4 font-mono text-[10px] uppercase tracking-[0.22em]">
+        <div className="flex items-center justify-between gap-4 border-b border-white/[0.08] pb-3.5 font-mono text-[10px] uppercase tracking-[0.22em] sm:pb-4">
           <Link
             to="/"
-            className="inline-flex min-h-[36px] items-center gap-2 text-platinum-muted transition-colors hover:text-platinum"
+            className="inline-flex min-h-[36px] shrink-0 items-center gap-2 whitespace-nowrap text-platinum-muted transition-colors hover:text-platinum"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-            Back to Home
+            <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            <span className="sm:hidden">Home</span>
+            <span className="hidden sm:inline">Back to Home</span>
           </Link>
-          <span className="tabular-nums text-platinum-dim">
-            <span className="text-violet-200">{index}</span> · {label}
-          </span>
+          <ChapterEyebrow route={route} variant="breadcrumb" desktopLabel={desktopBreadcrumbLabel} />
         </div>
       </div>
 
@@ -103,9 +103,7 @@ export function SubpageShell({
             className="group flex flex-col justify-between gap-4 border-t border-white/[0.1] pt-10 transition-colors sm:flex-row sm:items-end"
           >
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-violet-200/85">
-                {nextRoute.eyebrow}
-              </p>
+              <ChapterEyebrow route={nextRoute.to} variant="next" nextPrefix={nextRoute.prefix} />
               <p className="mt-2 font-display text-3xl text-platinum-muted transition-colors duration-300 group-hover:text-platinum sm:text-5xl">
                 {nextRoute.label}
               </p>

@@ -1,23 +1,10 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { ArrowUpRight, Check, ChevronDown, Copy, Sparkles } from 'lucide-react';
+import { MagneticButton } from '@/components/ui/MagneticButton';
 import type { Params } from '@/gfx/lab/types';
 
 export function MagneticButtonPreview({ params }: { params: Params }) {
-  const btnRef = useRef<HTMLButtonElement>(null);
   const [clicks, setClicks] = useState(0);
-
-  const onMove = (e: MouseEvent<HTMLButtonElement>) => {
-    const el = btnRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const dx = (e.clientX - (r.left + r.width / 2)) * params.strength;
-    const dy = (e.clientY - (r.top + r.height / 2)) * params.strength;
-    el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-  };
-
-  const onLeave = () => {
-    if (btnRef.current) btnRef.current.style.transform = 'translate3d(0, 0, 0)';
-  };
 
   const variants = [
     'bg-platinum text-obsidian hover:bg-white',
@@ -25,25 +12,21 @@ export function MagneticButtonPreview({ params }: { params: Params }) {
     'border border-violet-300/60 bg-violet-400/20 text-platinum hover:bg-violet-400/30',
   ];
 
+  const heightClass = params.padding >= 54 ? 'min-h-[56px]' : params.padding >= 48 ? 'min-h-[50px]' : 'min-h-[44px]';
+
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-6 p-8">
-      <button
-        ref={btnRef}
-        type="button"
+      <MagneticButton
+        strength={params.strength}
         onClick={() => setClicks((c) => c + 1)}
-        onMouseMove={onMove}
-        onMouseLeave={onLeave}
-        style={{ minHeight: params.padding }}
-        className={`inline-flex items-center gap-3 px-7 text-sm font-semibold transition-[transform,background-color,border-color] duration-300 ease-out ${
-          variants[Math.round(params.variant)] ?? variants[0]
-        }`}
+        className={`${heightClass} px-7 text-sm font-semibold ${variants[Math.round(params.variant)] ?? variants[0]}`}
       >
         <Sparkles className="h-4 w-4" aria-hidden />
         Pull toward cursor
         <ArrowUpRight className="h-4 w-4" aria-hidden />
-      </button>
+      </MagneticButton>
       <p className="font-mono text-[10px] tabular-nums uppercase tracking-[0.22em] text-platinum-dim">
-        Hover near edges to feel spring pull · Triggered {clicks}×
+        Live Helios MagneticButton · Pull {Math.round(params.strength * 100)}% · Triggered {clicks}×
       </p>
     </div>
   );

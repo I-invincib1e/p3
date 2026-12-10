@@ -517,7 +517,7 @@ export const dataItems: LabItem[] = [
   { label: 'Voice Turn Latency', value: '665 ms', delta: '-38% p95' },
   { label: 'Storefront Sync', value: '99.94%', delta: '+0.4% SLA' },
   { label: 'CET Percentile', value: '93 %ile', delta: 'Top tier' },
-  { label: 'Lab Modules', value: '49 Live', delta: '9 categories' },
+  { label: 'Lab Modules', value: '62 Live', delta: '9 categories' },
 ].slice(0, ${Math.round(v.columns)});
 
 export function ArchitecturalMetricLedger() {

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { experience, person } from '@/config/site';
-import { PLANETS } from '@/gfx/planets/planetTextures';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
 import { SpaceGeometryPlate } from '@/components/ui/SpaceGeometryPlate';
@@ -17,7 +17,6 @@ const envHighlights = [
 export function Experience() {
   const [openId, setOpenId] = useState<string | null>(experience[0]?.id ?? null);
   const goSection = useGoSection();
-  const earth = PLANETS.earth;
 
   return (
     <section
@@ -36,8 +35,7 @@ export function Experience() {
         <div className="grid gap-8 md:pl-[130px] lg:grid-cols-12 lg:items-end lg:pl-[200px]">
           <div className="lg:col-span-8">
             <SectionHeading
-              eyebrow={`${earth.name} · ${earth.au} · Experience`}
-              index={earth.index}
+              eyebrowNode={<ChapterEyebrow route="/about" planetOverride="earth" planetOnly suffix="Experience" />}
               title={
                 <span id="experience-title">
                   Where ideas met <br className="hidden md:block" />
@@ -56,7 +54,7 @@ export function Experience() {
                 className="link-grow inline-flex min-h-[44px] items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum hover:text-white"
               >
                 Start a conversation
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </button>
             </div>
           </div>
@@ -77,7 +75,7 @@ export function Experience() {
             <SpaceGeometryPlate
               variant="harmonics"
               label="Plate 02 · Harmonics"
-              caption="Voice AI · Storefronts · Ops"
+              caption="Voice AI · Commerce · Ops"
               aspectClass="aspect-[16/10] lg:aspect-[4/5]"
             />
           </div>
@@ -162,7 +160,7 @@ export function Experience() {
                             className="link-grow inline-flex min-h-[44px] items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum hover:text-white"
                           >
                             Read {item.organization} study
-                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                           </Link>
                         )}
                       </div>

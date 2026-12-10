@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { education, person, principles } from '@/config/site';
-import { PLANETS } from '@/gfx/planets/planetTextures';
+import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
 import { SpaceGeometryPlate } from '@/components/ui/SpaceGeometryPlate';
@@ -61,7 +61,6 @@ const dossier = [
 
 export function About() {
   const [lead, ...rest] = person.bio;
-  const mercury = PLANETS.mercury;
 
   return (
     <section
@@ -78,8 +77,8 @@ export function About() {
       <div className="relative z-10 mx-auto max-w-[1440px]">
         <div className="max-w-3xl md:pr-28 lg:pr-44">
           <SectionHeading
-            eyebrow={`${mercury.name} · ${mercury.au} · About`}
-            index={mercury.index}
+            as="h1"
+            eyebrowNode={<ChapterEyebrow route="/about" suffix="About" />}
             title={
               <span id="about-title">
                 Human behind <br className="hidden md:block" />
