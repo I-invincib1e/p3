@@ -4,16 +4,17 @@
 
 - Interactive shader-rich developer portfolio for Rushikesh Pawar (MCA student), personal art-installation + luxury-tech feel; audience: recruiters, peers, design-savvy tech.
 - Full working site required; personal content uses clearly editable placeholders; no invented achievements, stats, or credentials.
-- **Positioning resolution (user raised identity crisis):** confirmed as personal portfolio, not agency. Rule: *you first, work second, experiments third*. Hero leads with name + personal statement (e.g. "Software developer, drawn to intelligent systems and unusual ideas"), not service-led headlines; framing is "software developer interested in AI" (recommended, awaiting user confirmation).
-- Hero cleanup: remove "Current Orbit", "Hiring Scope", "Core Stack", proof-ledger rows and design-system link from opening screen; planet imagery frames the intro rather than replacing it. Homepage narrative: who I am → what I've built → what I'm exploring → how to reach me; short personal intro before featured projects.
-- Voice shift: agency terms ("freelance delivery", "hiring scope", "project brief", "business transformation") replaced with first-person personal language ("I built", "I'm learning"); freelance work framed as journey, not services menu; contact feels like reaching a person.
-- Lab/Terminal/planets/easter eggs retained as supporting evidence of curiosity; Lab framed as "Things I make to understand how they work"; design-system showcase demoted to behind-the-scenes discovery; navigation hierarchy favors Work/About/Contact.
-- Prior phases stand: Phase IV structure Hero → About → Projects ("Selected Experiments") → Technical Arsenal → Laboratory → Mental OS → Contact ("Establish Connection").
+- **Positioning confirmed:** personal portfolio; primary identity is **AI engineer with broader software skills** (user chose this over "software developer interested in AI"). Hero leads with name + "AI Engineer" role + personal statement (suggested: "I build intelligent systems—and the software that makes them useful"). Backend/APIs/automation framed as enabling breadth behind AI work, not a services menu; non-AI projects shown as versatility evidence.
+- Homepage narrative: meet me → explore my work → discover my experiments → contact me; short personal intro before featured projects; AI-related projects lead the work section.
+- Hero cleanup: remove "Current Orbit", "Hiring Scope", "Core Stack", proof-ledger rows, design-system link; understated availability line ("Open to AI engineering roles and selected collaborations."); single main action "View my work." No changes applied yet — this updates the plan for next implementation phase.
+- Lab/Terminal/planets/easter eggs retained as expressions of curiosity, not competing brands; design-system showcase demoted to behind-the-scenes discovery; nav favors Work/About/Contact.
+- Prior phases stand: Hero → About → Projects ("Selected Experiments") → Technical Arsenal → Laboratory → Mental OS → Contact ("Establish Connection"); role wording kept consistent across hero, About, site description.
 
 ## Brand personality & voice
 
 - Cinematic, mysterious, intellectually curious; editorial over promotional; playful depth via hidden terminal, easter eggs, dry humour — kept in smaller discoverable moments, not every label.
 - Discovery is ambient/mysterious, never gamified (no achievement notifications, counters, checklists).
+- First-person personal voice ("I built", "I'm learning"); contact feels like reaching a person, not a sales enquiry.
 - Section-specific typographic personality; progressive disclosure (concise at first view, depth on interaction).
 
 ## Visual design & UX direction
@@ -23,7 +24,7 @@
 - Spacing: responsive scale, content-sized sections, oversized negative space for cinematic transitions; good secondary-text contrast and inter-section continuity.
 - Chrome: minimal nav, discreet settings panel (graphics quality, ambient sound, reduce-motion) bottom-right; cinematic opening first visit only (localStorage), `reboot` replays, reduced-motion skips.
 - Motion: section-specific, interruptible, reduced-motion safe, no scroll hijacking — hero sculpture deformation; About clipping-mask reveals + scroll-linked word highlights; Projects shared-element transitions into overlays (routes + scroll restoration); Arsenal drawn network connections; Lab optical dissolve; Mental OS boot/module transitions; Contact tapering atmosphere.
-- Laboratory: six experiments (Liquid Matter, Event Horizon, Particle Universe, Artificial Life with drawable seeds, Infinite Recursion, Geometry Engine). Each with controls, Reset, Capture, "How it works", honest accuracy label; only active experiment renders; slider changes don't restart sims; artwork dominant, Advanced collapsible. Terminal `lab` / `lab <name>` commands.
+- Laboratory: six experiments (Liquid Matter, Event Horizon, Particle Universe, Artificial Life with drawable seeds, Infinite Recursion, Geometry Engine). Controls, Reset, Capture, "How it works", honest accuracy label; only active experiment renders; slider changes don't restart sims; artwork dominant, Advanced collapsible. Terminal `lab` / `lab <name>` commands.
 - Mental OS: compact game-style sheet — character identity, inventory/interests, learning tree, quest log, classified file (post-discovery), watch-face clock; no fake CPU stats or skill percentages.
 - Hidden terminal = dev/secrets hub; all commands plus `lab` work.
 - Accessibility: semantic HTML, keyboard reachable, reduced-motion respected, WebGL/WebGPU/static fallbacks, readable content before shaders init; animations must not leave sections invisible on init failure.
@@ -37,7 +38,7 @@
 
 ## Open questions & assumptions
 
-- **Identity wording unconfirmed:** user hasn't answered whether primary framing is "software developer interested in AI" (recommended) vs "AI engineer with broader software skills"; hero personal-statement copy and name/role hierarchy pending this answer and real content.
+- Identity wording resolved: "AI engineer with broader software skills" — awaiting real hero personal-statement copy and final name/role hierarchy from user.
 - Browser runtime unverified: all six lab experiments on phone + desktop, especially Artificial Life drawing and Geometry Engine drag; awaiting feedback.
-- Real name, bio, project details, social links remain placeholders until provided.
+- Real bio, project details, social links remain placeholders until provided.
 - Discovered-secret edge case (switching away/back mid-transition disabling Capture) fixed but not runtime-tested.
