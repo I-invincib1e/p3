@@ -20,7 +20,7 @@ export function HeroSignalField() {
         <g className="hero-signal-ribbons" fill="none" stroke="url(#hero-signal-ink)" strokeWidth="1.1">
           {Array.from({ length: 34 }, (_, index) => {
             const shift = index * 5;
-            return <path key={index} d={`M${250 + shift * 0.3} ${260 - shift * 0.25} C${310 + shift} ${30 + shift * 0.25}, ${880 - shift} ${45 + shift}, ${930 - shift * 0.25} ${260 + shift * 0.15} C${850 - shift} ${490 - shift}, ${350 + shift * 0.3} ${485 - shift * 0.6}, ${250 + shift * 0.3} ${260 - shift * 0.25}`} />;
+            return <path key={index} d={`M-40 ${170 + shift} C260 ${170 + shift}, 330 ${380 - shift * 0.6}, 600 ${260 + Math.sin(index * 0.16) * 75} S940 ${100 + shift * 0.8}, 1240 ${230 + shift * 0.35}`} />;
           })}
         </g>
       </svg>
