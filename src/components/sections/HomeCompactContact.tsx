@@ -32,10 +32,10 @@ export function HomeCompactContact() {
                 id="compact-contact-title"
                 className="mt-4 font-display text-[clamp(2rem,5vw,3.6rem)] leading-[1.04] tracking-[-0.025em] text-platinum"
               >
-                Have a system worth <em className="italic text-platinum-muted">building?</em>
+                Let’s <em className="italic text-platinum-muted">talk.</em>
               </h2>
               <p className="mt-4 max-w-lg text-sm leading-relaxed text-platinum-muted sm:text-base">
-                {person.availability}. Reach out for software roles, AI workflow engineering, or Shopify automation.
+                {person.availability}. If my work resonates with you, I’d like to hear from you.
               </p>
             </div>
 
@@ -44,7 +44,7 @@ export function HomeCompactContact() {
                 to="/contact"
                 className="min-h-[48px] w-full justify-center bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian hover:bg-white sm:w-auto"
               >
-                Open Contact Page
+                Get in touch
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </MagneticButton>
 

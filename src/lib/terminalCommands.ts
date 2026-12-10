@@ -205,11 +205,11 @@ export function runCommand(raw: string, ctx: TermCtx): Line[] | 'clear' {
       if (!arg) {
         ctx.navigate('/lab');
         ctx.close();
-        return [L('Opening the /lab component & shader library…', 'ok')];
+        return [L('Opening my LAB overview…', 'ok')];
       }
       const match = experiments.find((e, n) => e.id === arg || e.name.toLowerCase() === arg || String(n + 1) === arg || e.name.toLowerCase().startsWith(arg));
       if (!match) return [L(`No experiment called "${arg}". Try \`lab\` to browse the full library.`, 'err')];
-      ctx.navigate(`/lab?item=${match.id}`);
+      ctx.navigate(`/lab/interfaces?item=${match.id}`);
       ctx.close();
       return [L(`Loading ${match.name} inside /lab…`, 'ok')];
     }

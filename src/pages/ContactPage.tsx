@@ -7,7 +7,7 @@ export function ContactPage() {
     <SubpageShell
       route="/contact"
       title={`Contact & Off-Duty — ${person.name}`}
-      description="Direct channels, quick project brief composer, availability, and off-duty curiosities."
+      description="Get in touch about AI engineering opportunities, collaborations, or a shared curiosity."
       desktopBreadcrumbLabel="Contact · Neptune"
       defaultTint={0.05}
       defaultCalm={1}

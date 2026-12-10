@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
-import { person, siteRoutes } from '@/config/site';
+import { person, mainRoutes } from '@/config/site';
 import { useTerminal } from '@/components/ui/Terminal';
 
 export function Footer() {
@@ -17,7 +17,7 @@ export function Footer() {
         </p>
 
         <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {siteRoutes.map((item) => {
+          {mainRoutes.map((item) => {
             const active =
               item.route === '/'
                 ? pathname === '/'

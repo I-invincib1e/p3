@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Terminal as TerminalIcon } from 'lucide-react';
-import { contact, person, siteRoutes, type SiteRouteItem } from '@/config/site';
+import { contact, person, mainRoutes, siteRoutes, type SiteRouteItem } from '@/config/site';
 import { PLANETS } from '@/gfx/planets/planetTextures';
 import { PlanetSphere } from '@/gfx/planets/PlanetSphere';
 import { SettingsControls } from '@/components/layout/SettingsDock';
@@ -9,6 +9,7 @@ import { useTerminal } from '@/components/ui/Terminal';
 import { isReal } from '@/components/ui/Txt';
 
 function resolveCurrentRoute(pathname: string): SiteRouteItem {
+  if (pathname.startsWith('/lab')) return siteRoutes.find((r) => r.id === 'lab')!;
   if (pathname.startsWith('/projects/')) {
     return siteRoutes.find((r) => r.id === 'work') ?? siteRoutes[0];
   }
@@ -134,10 +135,10 @@ export function Navbar() {
             {/* Left Column: Editorial Numbered Route List */}
             <div className="lg:col-span-7">
               <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.24em] text-platinum-dim">
-                Navigation · {String(siteRoutes.length).padStart(2, '0')} Chapters
+                Navigation · {String(mainRoutes.length).padStart(2, '0')} Chapters
               </p>
               <ul className="border-t border-white/[0.08]">
-                {siteRoutes.map((item, i) => {
+                {mainRoutes.map((item, i) => {
                   const isCurrent = currentRoute.id === item.id;
                   const isHovered = previewRoute.id === item.id;
                   return (

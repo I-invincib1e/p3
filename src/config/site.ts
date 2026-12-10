@@ -5,12 +5,12 @@ export const person = {
   firstName: 'Rushikesh',
   lastName: 'Pawar',
   alias: 'Invi',
-  title: ['Software Developer', 'AI & Automation Enthusiast'],
-  tagline: 'Turning real-world problems into functional AI, SaaS, and automated software.',
-  availability: 'Open to full-time roles & freelance builds',
+  title: ['AI Engineer', 'Software Developer'],
+  tagline: 'I build intelligent systems—and the software that makes them useful.',
+  availability: 'Open to AI engineering roles and selected collaborations',
   bio: [
-    'Software developer and MCA student building voice AI platforms, Shopify storefronts, and practical automation.',
-    'From startup voice workflows to independent merchant systems, I turn operational friction into dependable software grounded in CS fundamentals.',
+    'I’m an AI engineer and MCA student exploring intelligent systems through the software I build.',
+    'My work spans voice AI, backend systems, APIs, and automation. I enjoy connecting those pieces into something useful—and understanding the fundamentals behind them.',
   ],
   location: 'Chhatrapati Sambhajinagar, Maharashtra, India',
 };
@@ -207,7 +207,7 @@ export const siteRoutes: SiteRouteItem[] = [
   },
   {
     id: 'workflows',
-    route: '/workflows',
+    route: '/lab/ai',
     label: 'AI Workflows',
     shortLabel: 'Workflows',
     index: '04',
@@ -218,7 +218,7 @@ export const siteRoutes: SiteRouteItem[] = [
   },
   {
     id: 'design-system',
-    route: '/design-system',
+    route: '/lab/design-system',
     label: 'Helios System',
     shortLabel: 'Helios',
     index: '05',
@@ -230,14 +230,13 @@ export const siteRoutes: SiteRouteItem[] = [
   {
     id: 'lab',
     route: '/lab',
-    label: 'Interactive Lab',
-    shortLabel: 'Lab',
+    label: 'LAB',
+    shortLabel: 'LAB',
     index: '06',
     planet: 'saturn',
     planetName: 'Saturn',
     planetLabel: 'Saturn · 9.58 AU',
-    summary: '62 interactive React, Tailwind, WebGL Hero backdrop, and Solar System components with copyable TSX.',
-    desktopNote: 'Desktop landscape studio',
+    summary: 'Personal experiments, AI explorations, interface studies, and the design behind this portfolio.',
   },
   {
     id: 'contact',
@@ -251,6 +250,8 @@ export const siteRoutes: SiteRouteItem[] = [
     summary: 'Open roles, freelance project brief composer, direct channels, and off-duty curiosities.',
   },
 ];
+
+export const mainRoutes = ['home', 'work', 'about', 'lab', 'contact'].map((id) => siteRoutes.find((item) => item.id === id)!);
 
 export function getSiteRoute(route: string): SiteRouteItem {
   return siteRoutes.find((r) => r.route === route || r.id === route) ?? siteRoutes[0];
@@ -269,7 +270,7 @@ export const navLinks = [
 export type SectionId = 'hero' | (typeof navLinks)[number]['id'];
 
 export const site = {
-  title: 'Rushikesh Pawar — Software Developer & AI Enthusiast',
+  title: 'Rushikesh Pawar — AI Engineer & Software Developer',
   description:
-    'Rushikesh Pawar (Invi) — Software Developer and MCA student building AI-powered applications, SaaS platforms, Shopify storefronts, and automation systems.',
+    'Rushikesh Pawar (Invi) — AI engineer and MCA student exploring intelligent systems, backend engineering, and automation through personal projects and experiments.',
 };

@@ -18,6 +18,7 @@ export function AboutPage() {
     >
       <About />
       <Experience />
+      <a href="/lab/mental-os" className="relative mx-5 inline-flex min-h-[44px] items-center py-8 text-platinum">Explore the playful side of my interests in Mental OS →</a>
     </SubpageShell>
   );
 }

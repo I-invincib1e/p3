@@ -152,7 +152,7 @@ export function DesignSystemPage() {
 
   return (
     <SubpageShell
-      route="/design-system"
+      route="/lab/design-system"
       title={`${designSystemMeta.fullName} — ${person.name}`}
       description={designSystemMeta.tagline}
       desktopBreadcrumbLabel={`${designSystemMeta.fullName} · Jupiter`}
@@ -182,7 +182,7 @@ export function DesignSystemPage() {
         <div className="relative z-10 mx-auto max-w-[1440px]">
           <div className="max-w-3xl md:pr-32 lg:pr-48">
             <p className="eyebrow">
-              <ChapterEyebrow route="/design-system" suffix={designSystemMeta.fullName} />
+              <ChapterEyebrow route="/lab/design-system" suffix={designSystemMeta.fullName} />
             </p>
 
             <h1
@@ -199,7 +199,7 @@ export function DesignSystemPage() {
 
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <MagneticButton
-                to="/lab"
+                to="/lab/interfaces"
                 className="min-h-[48px] bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian transition-colors duration-300 hover:bg-white"
               >
                 <Sparkles className="h-4 w-4" aria-hidden />
@@ -498,7 +498,7 @@ export function DesignSystemPage() {
               </h2>
             </div>
             <Link
-              to="/lab"
+              to="/lab/interfaces"
               className="inline-flex min-h-[44px] items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-violet-200 transition-colors hover:text-white"
             >
               Open full {labLibrary.length}-component Lab

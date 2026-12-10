@@ -20,6 +20,9 @@ const WorkPage = lazyNamed(() => import('@/pages/WorkPage'), 'WorkPage');
 const WorkflowsPage = lazyNamed(() => import('@/pages/WorkflowsPage'), 'WorkflowsPage');
 const DesignSystemPage = lazyNamed(() => import('@/pages/DesignSystemPage'), 'DesignSystemPage');
 const ContactPage = lazyNamed(() => import('@/pages/ContactPage'), 'ContactPage');
+const LabOverviewPage = lazyNamed(() => import('@/pages/LabOverviewPage'), 'LabOverviewPage');
+const Laboratory = lazyNamed(() => import('@/components/sections/Laboratory'), 'Laboratory');
+const MentalOS = lazyNamed(() => import('@/components/sections/MentalOS'), 'MentalOS');
 const LabPage = lazyNamed(() => import('@/pages/LabPage'), 'LabPage');
 const ProjectPage = lazyNamed(() => import('@/pages/ProjectPage'), 'ProjectPage');
 
@@ -33,7 +36,7 @@ try {
 
 function AppShell() {
   const { pathname } = useLocation();
-  const isLab = pathname === '/lab';
+  const isLab = pathname === '/lab/interfaces';
 
   return (
     <TerminalProvider>
@@ -53,10 +56,15 @@ function AppShell() {
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/work" element={<WorkPage />} />
-            <Route path="/workflows" element={<WorkflowsPage />} />
-            <Route path="/design-system" element={<DesignSystemPage />} />
+            <Route path="/workflows" element={<Navigate to="/lab/ai" replace />} />
+            <Route path="/lab/ai" element={<WorkflowsPage />} />
+            <Route path="/design-system" element={<Navigate to="/lab/design-system" replace />} />
+            <Route path="/lab/design-system" element={<DesignSystemPage />} />
             <Route path="/contact" element={<ContactPage />} />
-            <Route path="/lab" element={<LabPage />} />
+            <Route path="/lab" element={<LabOverviewPage />} />
+            <Route path="/lab/interfaces" element={<LabPage />} />
+            <Route path="/lab/experiments" element={<main id="main" className="relative z-10 pt-24"><a href="/lab" className="ml-5 inline-flex py-4 text-platinum">← LAB overview</a><Laboratory /></main>} />
+            <Route path="/lab/mental-os" element={<main id="main" className="relative z-10 pt-24"><a href="/lab" className="ml-5 inline-flex py-4 text-platinum">← LAB overview</a><MentalOS /></main>} />
             <Route path="/projects" element={<Navigate to="/work" replace />} />
             <Route path="/projects/:slug" element={<ProjectPage />} />
             <Route path="*" element={<NotFoundPage />} />

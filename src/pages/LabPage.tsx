@@ -332,11 +332,11 @@ export function LabPage() {
         <div className="mx-auto max-w-2xl space-y-6">
           <div className="flex items-center justify-between gap-4 border-b border-white/[0.08] pb-3.5 font-mono text-[10px] uppercase tracking-[0.22em]">
             <Link
-              to="/"
+              to="/lab"
               className="inline-flex min-h-[36px] shrink-0 items-center gap-2 whitespace-nowrap text-platinum-muted transition-colors hover:text-platinum"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              Home
+              LAB overview
             </Link>
             <ChapterEyebrow route="/lab" variant="breadcrumb" />
           </div>
@@ -418,7 +418,7 @@ export function LabPage() {
           </section>
 
           <Link
-            to="/"
+            to="/lab"
             className="press inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-platinum px-5 py-3 text-sm font-semibold text-obsidian transition-colors hover:bg-white"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -439,7 +439,7 @@ export function LabPage() {
       <div className="flex h-[52px] shrink-0 items-center justify-between gap-4 border-y border-white/[0.09] bg-obsidian-2/90 px-4">
         <div className="flex min-w-0 items-center gap-3">
           <Link
-            to="/"
+            to="/lab"
             className="inline-flex h-8 shrink-0 items-center gap-1.5 border border-white/[0.1] px-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-platinum-muted transition-colors hover:border-white/25 hover:text-platinum"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden />

@@ -1,29 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import gsap from 'gsap';
-import { ArrowDownRight, ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowDownRight } from 'lucide-react';
 import { person } from '@/config/site';
 import { useBus } from '@/lib/bus';
 import { hasSeenIntro, markIntroSeen, onReboot } from '@/lib/intro';
 import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
-import { MetricLedger } from '@/design-system';
+
 
 type IntroMode = 'full' | 'short' | 'none';
 
-const proofMetrics = [
-  { label: 'Startup Product', value: 'Weeber Voice AI' },
-  { label: 'Freelance Delivery', value: 'Shopify & Automation' },
-  { label: 'Academics', value: 'MCA · 93 %ile CET' },
-];
 
-const quickHighlights = [
-  { k: 'Current Orbit', v: 'AI · SaaS · Backend Systems' },
-  { k: 'Hiring Scope', v: 'Full-Time · Intern · Freelance' },
-  { k: 'Core Stack', v: 'Python · TypeScript · React · APIs' },
-  { k: 'Base', v: 'Maharashtra, IN · Remote Ready' },
-];
 
 export function Hero() {
   const bus = useBus();
@@ -101,22 +89,22 @@ export function Hero() {
           {/* Right-side headline & tagline block — guaranteed clear of the left Sun at every breakpoint */}
           <div className="ml-auto w-full pt-44 sm:w-[64%] sm:pt-0 md:w-[58%] lg:w-[54%] xl:w-[50%]">
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-platinum-muted" data-hero-fade>
-              Hello — I&apos;m {person.name} <span className="text-platinum-dim">({person.alias})</span>
+              {person.title[0]} <span className="text-platinum-dim">/ MCA student</span>
             </p>
 
             <h1
               className="mt-4 max-w-2xl overflow-x-visible font-display text-[clamp(2.25rem,4.8vw,4.65rem)] leading-[1.03] tracking-[-0.03em] text-platinum [text-wrap:balance]"
               data-hero-fade
             >
-              Building practical AI, <br className="hidden sm:block" />
-              SaaS &amp; <em className="italic text-platinum-muted">automation.</em>
+              {person.firstName}<br />
+              <em className="italic text-platinum-muted">{person.lastName}.</em>
             </h1>
 
             <p
               className="mt-5 max-w-xl text-base leading-relaxed text-platinum-muted sm:mt-6 sm:text-lg"
               data-hero-fade
             >
-              Software developer &amp; MCA student shipping voice AI products, Shopify storefronts, and reliable automation.
+              {person.tagline}
             </p>
 
             <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4" data-hero-fade>
@@ -124,47 +112,16 @@ export function Hero() {
                 to="/work"
                 className="min-h-[48px] w-full justify-between bg-platinum px-6 py-3.5 text-sm font-semibold text-obsidian transition-colors duration-300 hover:bg-white sm:w-auto sm:justify-center"
               >
-                Explore work
+                View my work
                 <ArrowDownRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" aria-hidden />
               </MagneticButton>
-              <Link
-                to="/lab"
-                className="press hidden min-h-[48px] items-center justify-center gap-2 border border-white/15 bg-obsidian-2/85 px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum transition-colors duration-300 hover:border-violet-300/60 hover:text-white lg:inline-flex"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Sparkles className="h-3.5 w-3.5 text-violet-300" aria-hidden />
-                  Open /lab
-                </span>
-                <ArrowRight className="h-3.5 w-3.5 text-platinum-muted" aria-hidden />
-              </Link>
-              <Link
-                to="/design-system"
-                className="link-grow inline-flex min-h-[44px] items-center justify-center gap-1.5 px-2 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum-muted hover:text-platinum sm:justify-start"
-              >
-                Helios system
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-              </Link>
+
             </div>
           </div>
         </div>
       </div>
 
-      {/* Band 3: Full-width bottom snapshot & proof ledger cleanly clear below the solar horizon */}
-      <div className="relative z-20 mx-auto mt-8 w-full max-w-[1440px] space-y-5 px-5 sm:mt-12 sm:px-7 md:px-10 2xl:pr-28" data-hero-fade>
-        <dl
-          className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[0.09] pt-5 lg:grid-cols-4"
-          aria-label="Quick profile highlights"
-        >
-          {quickHighlights.map((item) => (
-            <div key={item.k}>
-              <dt className="font-mono text-[9.5px] uppercase tracking-[0.22em] text-platinum-dim">{item.k}</dt>
-              <dd className="mt-1 text-sm font-medium text-platinum/95">{item.v}</dd>
-            </div>
-          ))}
-        </dl>
 
-        <MetricLedger items={proofMetrics} />
-      </div>
     </section>
   );
 }

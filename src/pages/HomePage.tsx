@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { site } from '@/config/site';
 import { Hero } from '@/components/sections/Hero';
-import { EditorialRibbon } from '@/components/ui/EditorialRibbon';
+import { Link } from 'react-router-dom';
 import { HomeHighlights } from '@/components/sections/HomeHighlights';
 import { HomeFeaturedProjects } from '@/components/sections/HomeFeaturedProjects';
 import { HomeCompactContact } from '@/components/sections/HomeCompactContact';
@@ -68,9 +68,13 @@ export function HomePage() {
     <main id="main" className="page-enter relative z-10">
       <PlanetRail />
       <Hero />
-      <EditorialRibbon />
       <HomeHighlights />
       <HomeFeaturedProjects />
+      <aside className="relative mx-auto max-w-6xl border-y border-white/10 px-5 py-8">
+        <p className="eyebrow">Beyond selected work</p>
+        <p className="mt-3 max-w-xl text-platinum-muted">My LAB holds the experiments, interface studies, and unusual ideas I explore in between projects.</p>
+        <Link to="/lab" className="mt-4 inline-flex min-h-[44px] items-center text-platinum">Explore my LAB →</Link>
+      </aside>
       <HomeCompactContact />
     </main>
   );
