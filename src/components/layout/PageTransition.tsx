@@ -1,0 +1,79 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation, type Location } from 'react-router-dom';
+import gsap from 'gsap';
+import { person } from '@/config/site';
+import { hasSeenIntro, markIntroSeen, onReboot } from '@/lib/intro';
+import { useReducedMotion } from '@/lib/motion';
+
+export function PageReady({ onReady }: { onReady: () => void }) {
+  useEffect(onReady, [onReady]);
+  return null;
+}
+
+export function PageTransition({ children }: { children: (location: Location, ready: () => void) => ReactNode }) {
+  const location = useLocation();
+  const reduced = useReducedMotion();
+  const [displayed, setDisplayed] = useState(location);
+  const [reboot, setReboot] = useState(0);
+  const banner = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLDivElement>(null);
+  const animation = useRef<gsap.core.Timeline | null>(null);
+  const initial = useRef(true);
+  const firstVisit = useRef(!hasSeenIntro());
+  const earliest = useRef(0);
+  const waiting = useRef(false);
+  const readyKey = useRef<string | null>(null);
+  const target = useRef(location);
+  target.current = location;
+
+  const reveal = useCallback(() => {
+    if (!waiting.current || readyKey.current !== target.current.key) return;
+    const delay = Math.max(0, (earliest.current - performance.now()) / 1000);
+    animation.current?.kill();
+    animation.current = gsap.timeline().to(line.current, { scaleX: 1, duration: delay, ease: 'power2.inOut' }).to(banner.current, { yPercent: -100, duration: 0.7, ease: 'power4.inOut', onComplete: () => { waiting.current = false; gsap.set(banner.current, { visibility: 'hidden', pointerEvents: 'none' }); } });
+  }, []);
+  const ready = useCallback(() => { readyKey.current = displayed.key; reveal(); }, [displayed.key, reveal]);
+
+  useEffect(() => onReboot(() => { firstVisit.current = true; initial.current = true; setReboot((value) => value + 1); }), []);
+
+  useLayoutEffect(() => {
+    animation.current?.kill();
+    if (reduced) {
+      initial.current = false;
+      waiting.current = false;
+      markIntroSeen();
+      setDisplayed(location);
+      gsap.set(banner.current, { visibility: 'hidden', pointerEvents: 'none' });
+      return;
+    }
+    if (initial.current) {
+      initial.current = false;
+      markIntroSeen();
+      waiting.current = true;
+      earliest.current = performance.now() + (firstVisit.current ? 4800 : 450);
+      firstVisit.current = false;
+      gsap.set(banner.current, { yPercent: 0, visibility: 'visible', pointerEvents: 'auto' });
+      gsap.set(line.current, { scaleX: 0 });
+      setDisplayed(location);
+      reveal();
+    } else if (location.pathname !== displayed.pathname) {
+      waiting.current = false;
+      readyKey.current = null;
+      gsap.set(banner.current, { visibility: 'visible', pointerEvents: 'auto' });
+      gsap.set(line.current, { scaleX: 0 });
+      animation.current = gsap.timeline().fromTo(banner.current, { yPercent: -100 }, { yPercent: 0, duration: 0.45, ease: 'power3.inOut', onComplete: () => {
+        waiting.current = true;
+        earliest.current = performance.now() + 250;
+        setDisplayed(target.current);
+      } });
+    } else {
+      setDisplayed(location);
+      if (waiting.current) reveal();
+    }
+    return () => { animation.current?.kill(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location, reduced, reboot]);
+
+  return <>{children(displayed, ready)}{createPortal(<div ref={banner} className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-8 bg-platinum px-5 text-obsidian" style={{ visibility: 'hidden' }} aria-hidden="true"><span className="font-mono text-[10px] uppercase tracking-[0.3em]">Personal portfolio</span><span className="font-display text-[clamp(2rem,7vw,6rem)]">{person.name}</span><div className="h-px w-48 bg-obsidian/15"><div ref={line} className="h-full w-full origin-left bg-obsidian" /></div><span className="font-mono text-[9px] uppercase tracking-[0.2em]">{displayed.pathname === '/' ? 'Opening the portfolio' : 'Entering / ' + displayed.pathname.split('/').filter(Boolean).join(' / ')}</span></div>, document.body)}</>;
+}

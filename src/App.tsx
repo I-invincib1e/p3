@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { PageTransition, PageReady } from '@/components/layout/PageTransition';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { QualityProvider } from '@/lib/quality';
 import { BusProvider } from '@/lib/bus';
 import { AchievementsProvider } from '@/lib/achievements';
@@ -50,9 +51,10 @@ function AppShell() {
       <div className="grain" aria-hidden />
       <Cursor />
       <Navbar />
-      <RouteErrorBoundary key={pathname} resetKey={pathname} onChunkRetry={() => window.location.reload()}>
+      <PageTransition>{(displayed, ready) => <RouteErrorBoundary key={displayed.pathname} resetKey={displayed.pathname} onChunkRetry={() => window.location.reload()}>
         <Suspense fallback={<RouteLoader label="Entering route" />}>
-          <Routes>
+          <PageReady onReady={ready} />
+          <Routes location={displayed}>
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/work" element={<WorkPage />} />
@@ -63,14 +65,14 @@ function AppShell() {
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/lab" element={<LabOverviewPage />} />
             <Route path="/lab/interfaces" element={<LabPage />} />
-            <Route path="/lab/experiments" element={<main id="main" className="relative z-10 pt-24"><a href="/lab" className="ml-5 inline-flex py-4 text-platinum">← LAB overview</a><Laboratory /></main>} />
-            <Route path="/lab/mental-os" element={<main id="main" className="relative z-10 pt-24"><a href="/lab" className="ml-5 inline-flex py-4 text-platinum">← LAB overview</a><MentalOS /></main>} />
+            <Route path="/lab/experiments" element={<main id="main" className="relative z-10 pt-24"><Link to="/lab" className="ml-5 inline-flex py-4 text-platinum">← LAB overview</Link><Laboratory /></main>} />
+            <Route path="/lab/mental-os" element={<main id="main" className="relative z-10 pt-24"><Link to="/lab" className="ml-5 inline-flex py-4 text-platinum">← LAB overview</Link><MentalOS /></main>} />
             <Route path="/projects" element={<Navigate to="/work" replace />} />
             <Route path="/projects/:slug" element={<ProjectPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
-      </RouteErrorBoundary>
+      </RouteErrorBoundary>}</PageTransition>
       {!isLab && <Footer />}
     </TerminalProvider>
   );
