@@ -451,6 +451,13 @@ html.reduce-motion [data-animate] {
   transform: none;
 }
 
+.cinematic-hero { min-height: min(900px, 100svh); }
+.hero-name { font-size: 11vw; }
+.hero-field-pointer { transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1); }
+.hero-signal-ribbons { transform-origin: 600px 260px; animation: hero-signal-breathe 9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+@keyframes hero-signal-breathe { from { transform: rotate(-8deg) scaleY(0.85); } to { transform: rotate(8deg) scaleY(1.08); } }
+@media (max-width: 640px) { .cinematic-hero { min-height: min(720px, 94svh); } }
+
 .sketch-active-node { transition: x 0.3s cubic-bezier(0.16, 1, 0.3, 1), y 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 .working-canvas { box-shadow: 0 20px 64px rgb(var(--obsidian) / 0.5); }
 .working-sketch { animation: working-note 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
