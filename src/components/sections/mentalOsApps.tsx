@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Brain, Gamepad2, Lock, Rocket, Watch, type LucideIcon } from 'lucide-react';
 import { ideaSeeds, inventory, learning, learningStatus, traits } from '@/config/mentalOs';
 import { education, interests, person } from '@/config/site';
@@ -16,9 +16,13 @@ export function IdentityModule() {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div>
-        <p className={label}>Character</p>
-        <p className="mt-3 font-display text-4xl leading-none text-platinum md:text-5xl">{person.firstName}</p>
+        <p className={label}>Character · alias</p>
+        <p className="mt-3 font-display text-4xl leading-none text-platinum md:text-5xl">{person.alias}</p>
         <dl className="mt-6 space-y-3 font-mono text-[11px]">
+          <div className="flex justify-between gap-4 border-t border-white/[0.06] pt-3">
+            <dt className="text-platinum-dim">name</dt>
+            <dd className="text-right text-platinum">{person.name}</dd>
+          </div>
           <div className="flex justify-between gap-4 border-t border-white/[0.06] pt-3">
             <dt className="text-platinum-dim">class</dt>
             <dd className="text-right text-platinum">{person.title.join(' / ')}</dd>
@@ -30,8 +34,8 @@ export function IdentityModule() {
             </div>
           )}
           <div className="flex justify-between gap-4 border-t border-white/[0.06] pt-3">
-            <dt className="text-platinum-dim">alignment</dt>
-            <dd className="text-right text-platinum">Curious / Neutral</dd>
+            <dt className="text-platinum-dim">status</dt>
+            <dd className="text-right text-violet-200">Open to roles &amp; freelance</dd>
           </div>
         </dl>
       </div>
@@ -133,6 +137,7 @@ export function InventoryModule() {
 
 const statusDot: Record<string, string> = {
   completed: 'bg-success-300',
+  pursuing: 'bg-violet-300',
   'in progress': 'bg-violet-300',
   exploring: 'bg-platinum',
   practising: 'bg-warning-300',
@@ -162,7 +167,7 @@ export function LearningModule() {
   const branches: Node[] = learning.filter((l) => isReal(l.item));
   const all = [...trunk, ...branches];
   const [sel, setSel] = useState(trunk.length - 1);
-  const cur = all[sel];
+  const cur = all[sel] ?? all[0];
 
   return (
     <div>
@@ -173,22 +178,28 @@ export function LearningModule() {
             <TreeNode n={n} on={sel === i} onSelect={() => setSel(i)} />
           </div>
         ))}
-        <span className="mx-auto h-5 w-px bg-white/15" aria-hidden />
+        {branches.length > 0 && <span className="mx-auto h-5 w-px bg-white/15" aria-hidden />}
       </div>
-      <div className="relative grid gap-3 sm:gap-4" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(150px, 1fr))` }}>
-        <span className="absolute top-0 hidden h-px bg-white/15 sm:block" style={{ left: `${50 / branches.length}%`, right: `${50 / branches.length}%` }} aria-hidden />
-        {branches.map((n, i) => (
-          <div key={n.item} className="flex flex-col items-center">
-            <span className="hidden h-4 w-px bg-white/15 sm:block" aria-hidden />
-            <TreeNode n={n} on={sel === trunk.length + i} onSelect={() => setSel(trunk.length + i)} />
-          </div>
-        ))}
-      </div>
-      <p key={sel} className="boot-line mt-6 font-mono text-[11px] leading-relaxed text-platinum-muted" role="status">
-        <span className="uppercase tracking-[0.16em] text-platinum">{cur.status}</span>
-        <span className="text-platinum-dim"> — </span>
-        {learningStatus[cur.status] ?? ''}
-      </p>
+      {branches.length > 0 && (
+        <div className="relative grid gap-3 sm:gap-4" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(150px, 1fr))` }}>
+          {branches.length > 1 && (
+            <span className="absolute top-0 hidden h-px bg-white/15 sm:block" style={{ left: `${50 / branches.length}%`, right: `${50 / branches.length}%` }} aria-hidden />
+          )}
+          {branches.map((n, i) => (
+            <div key={n.item} className="flex flex-col items-center">
+              <span className="hidden h-4 w-px bg-white/15 sm:block" aria-hidden />
+              <TreeNode n={n} on={sel === trunk.length + i} onSelect={() => setSel(trunk.length + i)} />
+            </div>
+          ))}
+        </div>
+      )}
+      {cur && (
+        <p key={sel} className="boot-line mt-6 font-mono text-[11px] leading-relaxed text-platinum-muted" role="status">
+          <span className="uppercase tracking-[0.16em] text-platinum">{cur.status}</span>
+          <span className="text-platinum-dim"> — </span>
+          {learningStatus[cur.status] ?? ''}
+        </p>
+      )}
     </div>
   );
 }
@@ -197,13 +208,16 @@ type Quest = { id: number; text: string; accepted: boolean };
 
 export function QuestModule() {
   const [quests, setQuests] = useState<Quest[]>([]);
+  const nextId = useRef(1);
 
-  const offer = () =>
+  const offer = () => {
+    const id = nextId.current++;
     setQuests((q) => {
       const offered = q.filter((x) => !x.accepted);
       const drop = offered.length >= 3 ? offered[offered.length - 1] : null;
-      return [{ id: Date.now(), text: `${pick(ideaSeeds.a)} ${pick(ideaSeeds.b)}.`, accepted: false }, ...q.filter((x) => x !== drop)];
+      return [{ id, text: `${pick(ideaSeeds.a)} ${pick(ideaSeeds.b)}.`, accepted: false }, ...q.filter((x) => x !== drop)];
     });
+  };
   const accept = (id: number) => setQuests((q) => q.map((x) => (x.id === id ? { ...x, accepted: true } : x)));
   const decline = (id: number) => setQuests((q) => q.filter((x) => x.id !== id));
 
@@ -245,6 +259,14 @@ const thoughts = [
   'Every good system has an escapement.',
   'Precision is a form of respect.',
 ];
+
+const localTimeZone = (() => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return 'Local time';
+  }
+})();
 
 export function TimeModule() {
   const [now, setNow] = useState(() => new Date());
@@ -291,7 +313,7 @@ export function TimeModule() {
           {pad(now.getHours())}:{pad(m)}
           <span className="text-platinum-dim">:{pad(s)}</span>
         </p>
-        <p className={`mt-1 ${label}`}>{Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
+        <p className={`mt-1 ${label}`}>{localTimeZone}</p>
         <p key={thought ?? 'none'} className={`mt-5 max-w-xs font-display text-lg italic leading-snug ${thought === null ? 'text-platinum-dim' : 'boot-line text-platinum'}`} role="status">
           {thought === null ? 'Tap the dial.' : thoughts[thought]}
         </p>

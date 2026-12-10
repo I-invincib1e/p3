@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { saveHomeScroll, scrollToSection } from '@/lib/scroll';
+import { clearHomeScroll, saveHomeScroll, scrollToSection } from '@/lib/scroll';
 
 export function useGoSection() {
   const location = useLocation();
@@ -12,6 +12,7 @@ export function useGoSection() {
         else scrollToSection(id);
         history.replaceState(null, '', id === 'hero' ? '/' : `/#${id}`);
       } else {
+        clearHomeScroll();
         navigate(id === 'hero' ? '/' : `/#${id}`);
       }
     },

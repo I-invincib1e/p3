@@ -82,7 +82,7 @@ export function SettingsDock() {
           id="settings-panel"
           role="dialog"
           aria-label="Display settings"
-          className="drawer-up mb-3 w-[min(17rem,calc(100vw-2rem))] space-y-5 border hairline bg-obsidian-2/95 p-4 backdrop-blur-xl"
+          className="drawer-up mb-3 w-[min(17rem,calc(100vw-2rem))] space-y-5 border hairline bg-obsidian-2/95 p-4"
           style={{ boxShadow: '0 24px 48px rgb(0 0 0 / 0.5)' }}
         >
           <Segmented label="Graphics" value={mode} options={qualityModes} onChange={setMode} />
@@ -114,7 +114,7 @@ export function SettingsDock() {
         aria-expanded={open}
         aria-controls="settings-panel"
         aria-label="Display settings"
-        className="press group grid h-9 w-9 place-items-center text-platinum-dim transition-colors duration-300 hover:text-platinum"
+        className="press group grid h-10 w-10 place-items-center text-platinum-dim transition-colors duration-300 hover:text-platinum"
       >
         <Settings2 className={`h-4 w-4 transition-transform duration-500 ease-expo ${open ? 'rotate-90 text-platinum' : 'group-hover:rotate-45'}`} aria-hidden />
       </button>

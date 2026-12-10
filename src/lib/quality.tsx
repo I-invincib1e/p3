@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { detectCapabilities, type Capabilities } from '@/lib/capabilities';
+import { readLocal, writeLocal } from '@/lib/storage';
 
 export type QualityMode = 'auto' | 'low' | 'medium' | 'high';
 export type Tier = 'low' | 'medium' | 'high';
@@ -26,11 +27,21 @@ const STORAGE_KEY = 'sp:quality';
 
 type Snapshot = { mode: QualityMode; tier: Tier; renderer: RendererKind; caps: Capabilities };
 
+const softwareTierSettings: Record<Tier, TierSettings> = {
+  low: { ...tierSettings.low, dpr: 1, fpsCap: Math.min(tierSettings.low.fpsCap, 30) },
+  medium: { ...tierSettings.medium, dpr: 1, fpsCap: Math.min(tierSettings.medium.fpsCap, 30) },
+  high: { ...tierSettings.high, dpr: 1, fpsCap: Math.min(tierSettings.high.fpsCap, 30) },
+};
+
+function resolveSettings(tier: Tier, softwareGl: boolean): TierSettings {
+  return softwareGl ? softwareTierSettings[tier] : tierSettings[tier];
+}
+
 function createQualityStore() {
   const caps = detectCapabilities();
-  const maxAuto: Tier = caps.coarsePointer ? 'medium' : 'high';
+  const maxAuto: Tier = caps.softwareGl ? 'low' : caps.coarsePointer ? 'medium' : 'high';
   const autoStart: Tier = caps.coarsePointer || caps.lowPower ? 'low' : 'medium';
-  const saved = localStorage.getItem(STORAGE_KEY) as QualityMode | null;
+  const saved = readLocal(STORAGE_KEY) as QualityMode | null;
   const mode: QualityMode = saved && ['auto', 'low', 'medium', 'high'].includes(saved) ? saved : 'auto';
 
   let snap: Snapshot = { mode, tier: mode === 'auto' ? autoStart : mode, renderer: 'pending', caps };
@@ -47,13 +58,13 @@ function createQualityStore() {
 
   return {
     get: () => snap,
-    settings: () => tierSettings[snap.tier],
+    settings: () => resolveSettings(snap.tier, caps.softwareGl),
     subscribe(l: () => void) {
       listeners.add(l);
       return () => listeners.delete(l);
     },
     setMode(m: QualityMode) {
-      localStorage.setItem(STORAGE_KEY, m);
+      writeLocal(STORAGE_KEY, m);
       slow = fast = 0;
       set({ mode: m, tier: m === 'auto' ? autoStart : m });
     },
@@ -110,5 +121,5 @@ export function useQualityStore() {
 export function useQuality() {
   const store = useQualityStore();
   const snap = useSyncExternalStore(store.subscribe, store.get);
-  return { ...snap, settings: tierSettings[snap.tier], setMode: store.setMode };
+  return { ...snap, settings: store.settings(), setMode: store.setMode };
 }

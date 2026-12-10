@@ -11,10 +11,14 @@ export type BackgroundRenderer = {
   dispose: () => void;
 };
 
-export async function createWebGPUBackground(canvas: HTMLCanvasElement): Promise<BackgroundRenderer | null> {
+export async function createWebGPUBackground(canvas: HTMLCanvasElement, onLost?: () => void): Promise<BackgroundRenderer | null> {
   if (!navigator.gpu) return null;
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) return null;
+  const fallback =
+    (adapter as GPUAdapter & { isFallbackAdapter?: boolean }).isFallbackAdapter === true ||
+    (adapter.info as (GPUAdapterInfo & { isFallbackAdapter?: boolean }) | undefined)?.isFallbackAdapter === true;
+  if (fallback) return null;
   const device = await adapter.requestDevice();
   const ctx = canvas.getContext('webgpu');
   if (!ctx) {
@@ -44,8 +48,10 @@ export async function createWebGPUBackground(canvas: HTMLCanvasElement): Promise
   });
 
   let lost = false;
+  let disposed = false;
   void device.lost.then(() => {
     lost = true;
+    if (!disposed) onLost?.();
   });
 
   return {
@@ -55,21 +61,27 @@ export async function createWebGPUBackground(canvas: HTMLCanvasElement): Promise
       canvas.height = h;
     },
     render(data) {
-      if (lost || canvas.width === 0) return;
-      device.queue.writeBuffer(ubo, 0, data.buffer, data.byteOffset, data.byteLength);
-      const encoder = device.createCommandEncoder();
-      const pass = encoder.beginRenderPass({
-        colorAttachments: [
-          { view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0.027, g: 0.027, b: 0.04, a: 1 } },
-        ],
-      });
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, bindGroup);
-      pass.draw(3);
-      pass.end();
-      device.queue.submit([encoder.finish()]);
+      if (lost || disposed || canvas.width === 0 || canvas.height === 0) return;
+      try {
+        device.queue.writeBuffer(ubo, 0, data.buffer, data.byteOffset, data.byteLength);
+        const encoder = device.createCommandEncoder();
+        const pass = encoder.beginRenderPass({
+          colorAttachments: [
+            { view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0.027, g: 0.027, b: 0.04, a: 1 } },
+          ],
+        });
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, bindGroup);
+        pass.draw(3);
+        pass.end();
+        device.queue.submit([encoder.finish()]);
+      } catch {
+        lost = true;
+        if (!disposed) onLost?.();
+      }
     },
     dispose() {
+      disposed = true;
       ubo.destroy();
       device.destroy();
     },

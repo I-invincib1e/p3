@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { arsenal, groupMeta, type ArsenalGroup } from '@/config/arsenal';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { useBus } from '@/lib/bus';
 import { useInView } from '@/lib/useInView';
+import { useReducedMotion } from '@/lib/motion';
 
 const nodes = arsenal.filter((n) => !n.placeholder);
 const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
@@ -18,34 +19,65 @@ function neighbours(id: string) {
   return s;
 }
 
-function NeuralMap({ active, setActive }: { active: string | null; setActive: (id: string | null) => void }) {
+function NeuralMap({
+  active,
+  pinned,
+  setHovered,
+  togglePin,
+  clearPin,
+}: {
+  active: string | null;
+  pinned: string | null;
+  setHovered: (id: string | null) => void;
+  togglePin: (id: string) => void;
+  clearPin: () => void;
+}) {
   const bus = useBus();
+  const reducedMotion = useReducedMotion();
   const [fieldRef, seen] = useInView<HTMLDivElement>({ threshold: 0.2, once: true });
+  const [visRef, inView] = useInView<HTMLDivElement>({ rootMargin: '100px' });
   const layers = useRef<HTMLDivElement>(null);
   const lit = useMemo(() => (active ? neighbours(active) : null), [active]);
 
   useEffect(() => {
+    if (!inView || reducedMotion) {
+      if (layers.current) layers.current.style.transform = '';
+      return;
+    }
     let raf = 0;
     let x = 0;
     let y = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const tx = bus.reducedMotion ? 0 : (bus.pointer.nx - 0.5) * -8;
-      const ty = bus.reducedMotion ? 0 : (bus.pointer.ny - 0.5) * 8;
+      const tx = (bus.pointer.nx - 0.5) * -8;
+      const ty = (bus.pointer.ny - 0.5) * 8;
       x += (tx - x) * 0.05;
       y += (ty - y) * 0.05;
       if (layers.current) layers.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [bus]);
+  }, [bus, inView, reducedMotion]);
 
   return (
-    <div ref={fieldRef} className="relative aspect-[16/10]" onPointerLeave={() => setActive(null)}>
+    <div
+      ref={(el) => {
+        (fieldRef as MutableRefObject<HTMLDivElement | null>).current = el;
+        (visRef as MutableRefObject<HTMLDivElement | null>).current = el;
+      }}
+      className="relative aspect-[16/10]"
+      onPointerLeave={() => setHovered(null)}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) clearPin();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') clearPin();
+      }}
+    >
       <div ref={layers} className="absolute inset-[4%]">
-        <svg className="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+        <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
           {edges.map(([a, b], i) => {
-            const on = lit ? (a === active || b === active) : true;
+            const on = lit ? a === active || b === active : true;
             return (
               <line
                 key={i}
@@ -56,11 +88,11 @@ function NeuralMap({ active, setActive }: { active: string | null; setActive: (i
                 pathLength={1}
                 vectorEffect="non-scaling-stroke"
                 stroke={lit && on ? 'rgb(176 150 255)' : 'rgb(233 231 240)'}
-                strokeOpacity={lit ? (on ? 0.85 : 0.03) : 0.1}
+                strokeOpacity={lit ? (on ? 0.85 : 0.04) : 0.11}
                 strokeWidth={1}
                 strokeDasharray="1"
                 strokeDashoffset={seen ? 0 : 1}
-                style={{ transition: `stroke-dashoffset 1.6s cubic-bezier(0.16,1,0.3,1) ${i * 50}ms, stroke-opacity .45s, stroke .45s` }}
+                style={{ transition: `stroke-dashoffset 1.6s cubic-bezier(0.16,1,0.3,1) ${i * 40}ms, stroke-opacity .45s, stroke .45s` }}
               />
             );
           })}
@@ -68,7 +100,8 @@ function NeuralMap({ active, setActive }: { active: string | null; setActive: (i
         {nodes.map((n, i) => {
           const on = !lit || lit.has(n.id);
           const focus = active === n.id;
-          const field = n.group === 'interests';
+          const isPinned = pinned === n.id;
+          const field = n.group === 'ai';
           return (
             <button
               key={n.id}
@@ -78,18 +111,28 @@ function NeuralMap({ active, setActive }: { active: string | null; setActive: (i
                 left: `${n.x}%`,
                 top: `${n.y}%`,
                 opacity: seen ? (on ? 1 : 0.18) : 0,
-                transition: `opacity .5s cubic-bezier(0.16,1,0.3,1) ${seen && !lit ? i * 60 : 0}ms`,
+                transition: `opacity .5s cubic-bezier(0.16,1,0.3,1) ${seen && !lit ? i * 45 : 0}ms`,
               }}
-              onPointerEnter={() => setActive(n.id)}
-              onFocus={() => setActive(n.id)}
-              onBlur={() => setActive(null)}
-              onClick={() => setActive(n.id)}
+              onPointerEnter={() => setHovered(n.id)}
+              onFocus={() => setHovered(n.id)}
+              onBlur={() => setHovered(null)}
+              onClick={(e) => {
+                e.stopPropagation();
+                togglePin(n.id);
+              }}
+              aria-pressed={isPinned}
               aria-label={`${n.label}. ${n.note}`}
             >
               <span className="flex flex-col items-center gap-2">
                 <span
-                  className={`block rounded-full transition-[transform,background-color,box-shadow] duration-500 ease-spring ${focus ? 'scale-150 bg-violet-300' : 'bg-platinum group-hover:scale-125'}`}
-                  style={{ width: field ? 7 : 5, height: field ? 7 : 5, boxShadow: focus ? '0 0 24px rgb(176 150 255 / 0.9)' : 'none' }}
+                  className={`block rounded-full transition-[transform,background-color,box-shadow] duration-500 ease-spring ${
+                    focus ? 'scale-150 bg-violet-300' : 'bg-platinum group-hover:scale-125'
+                  }`}
+                  style={{
+                    width: field ? 7 : 5,
+                    height: field ? 7 : 5,
+                    boxShadow: focus ? '0 0 24px rgb(176 150 255 / 0.9)' : 'none',
+                  }}
                 />
                 <span
                   className={`whitespace-nowrap transition-colors duration-300 ${focus ? 'text-platinum' : 'text-platinum-muted'} ${
@@ -152,28 +195,34 @@ function GroupedList() {
 }
 
 export function Arsenal() {
-  const [active, setActive] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
   const [view, setView] = useState<'map' | 'list'>('map');
+  const active = hovered ?? pinned;
   const node = active ? byId[active] : null;
   const lit = active ? [...neighbours(active)].filter((id) => id !== active) : [];
+
+  const togglePin = (id: string) => setPinned((cur) => (cur === id ? null : id));
 
   return (
     <section id="arsenal" data-tint="0.5" className="section-pad relative" aria-labelledby="arsenal-title">
       <div className="mx-auto max-w-[1440px]">
         <div className="grid gap-8 md:grid-cols-12 md:items-end">
           <SectionHeading
-            eyebrow="Technical arsenal"
-            index="04"
+            eyebrow="Technical areas"
+            index="05"
             variant="grotesk"
             className="md:col-span-8"
             title={
               <span id="arsenal-title">
-                Connections, <span className="text-outline">not a checklist</span>
+                Areas of <span className="text-outline">exploration</span>
               </span>
             }
           />
           <div className="md:col-span-4" data-animate>
-            <p className="text-base leading-relaxed text-platinum-muted">Nothing here works alone. Point at any one to see what it leans on.</p>
+            <p className="text-base leading-relaxed text-platinum-muted">
+              Areas of hands-on experience and ongoing curiosity—not claims of mastery. Point or click any node to trace how they connect.
+            </p>
             <button
               type="button"
               onClick={() => setView(view === 'map' ? 'list' : 'map')}
@@ -196,12 +245,29 @@ export function Arsenal() {
           ) : (
             <div className="grid grid-cols-12 gap-8">
               <div className="col-span-9">
-                <NeuralMap active={active} setActive={setActive} />
+                <NeuralMap
+                  active={active}
+                  pinned={pinned}
+                  setHovered={setHovered}
+                  togglePin={togglePin}
+                  clearPin={() => setPinned(null)}
+                />
               </div>
               <aside className="col-span-3 self-center" aria-live="polite">
                 {node ? (
                   <div key={node.id} className="boot-line">
-                    <p className="eyebrow">{groupMeta[node.group].label}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="eyebrow">{groupMeta[node.group].label}</p>
+                      {pinned === node.id && (
+                        <button
+                          type="button"
+                          onClick={() => setPinned(null)}
+                          className="font-mono text-[10px] uppercase tracking-[0.18em] text-platinum-dim transition-colors hover:text-platinum"
+                        >
+                          Unpin
+                        </button>
+                      )}
+                    </div>
                     <h3 className="mt-3 font-display text-3xl leading-tight text-platinum">{node.label}</h3>
                     <p className="mt-4 text-sm leading-relaxed text-platinum-muted">{node.note}</p>
                     {lit.length > 0 && (
@@ -211,7 +277,9 @@ export function Arsenal() {
                     )}
                   </div>
                 ) : (
-                  <p className="font-display text-xl italic leading-snug text-platinum-dim">Larger points are fields of interest. Smaller ones are the tools used to explore them.</p>
+                  <p className="font-display text-xl italic leading-snug text-platinum-dim">
+                    Larger points mark AI and automation interests. Smaller ones are the backend systems, platforms, and habits built around them.
+                  </p>
                 )}
               </aside>
             </div>

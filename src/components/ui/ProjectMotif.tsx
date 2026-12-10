@@ -10,11 +10,22 @@ export function ProjectMotif({ motif }: { motif: Motif }) {
       </span>
     );
   }
+  if (motif === 'relay') {
+    return (
+      <span className="motif-scan pointer-events-none absolute inset-0" aria-hidden>
+        <span className="absolute inset-x-6 top-6 flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-platinum/55 md:inset-x-8 md:top-8">
+          <span>nox.relay</span>
+          <span>async</span>
+        </span>
+        <span className="absolute bottom-6 left-6 right-6 h-px bg-gradient-to-r from-violet-300/60 via-platinum/25 to-transparent md:bottom-8 md:left-8 md:right-8" />
+      </span>
+    );
+  }
   if (motif === 'scan') {
     return (
       <span className="motif-scan pointer-events-none absolute inset-0" aria-hidden>
         <span className="absolute inset-x-0 top-0 h-px bg-iris-cyan/60" />
-        <span className="absolute bottom-6 left-6 font-mono text-[10px] text-platinum/60 md:bottom-8 md:left-8">{'git commit -m "it works on my machine"'}</span>
+        <span className="absolute bottom-6 left-6 font-mono text-[10px] text-platinum/60 md:bottom-8 md:left-8">{'git commit -m "shipped something useful"'}</span>
       </span>
     );
   }

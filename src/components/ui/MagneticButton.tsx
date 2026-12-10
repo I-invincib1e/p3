@@ -5,6 +5,7 @@ type Props = {
   children: ReactNode;
   href?: string;
   onClick?: (e: MouseEvent<HTMLElement>) => void;
+  type?: 'button' | 'submit' | 'reset';
   className?: string;
   strength?: number;
   external?: boolean;
@@ -12,7 +13,7 @@ type Props = {
   cursor?: string;
 };
 
-export function MagneticButton({ children, href, onClick, className = '', strength = 0.35, external, ariaLabel, cursor }: Props) {
+export function MagneticButton({ children, href, onClick, type = 'button', className = '', strength = 0.35, external, ariaLabel, cursor }: Props) {
   const ref = useRef<HTMLElement | null>(null);
   const inner = useRef<HTMLSpanElement>(null);
   const bus = useBus();
@@ -38,7 +39,7 @@ export function MagneticButton({ children, href, onClick, className = '', streng
     bus.lens.target = 0;
   };
 
-  const cls = `group relative inline-flex items-center justify-center transition-transform duration-500 ease-spring press ${className}`;
+  const cls = `group relative inline-flex items-center justify-center whitespace-nowrap transition-transform duration-500 ease-spring press ${className}`;
   const content = (
     <span ref={inner} className="relative inline-flex items-center gap-3 transition-transform duration-500 ease-spring">
       {children}
@@ -65,7 +66,7 @@ export function MagneticButton({ children, href, onClick, className = '', streng
   return (
     <button
       ref={(n) => (ref.current = n)}
-      type="button"
+      type={type}
       onClick={onClick}
       className={cls}
       onPointerMove={move}

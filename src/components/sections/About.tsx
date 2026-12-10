@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { education, interests, person, principles } from '@/config/site';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { InterestGlyph } from '@/components/ui/InterestGlyph';
 import { isReal } from '@/components/ui/Txt';
-import { useBus } from '@/lib/bus';
+import { useReducedMotion } from '@/lib/motion';
 
 function ReadingLine({ text }: { text: string }) {
-  const bus = useBus();
+  const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLParagraphElement>(null);
   const words = text.split(' ');
 
@@ -19,7 +19,7 @@ function ReadingLine({ text }: { text: string }) {
       raf = 0;
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight;
-      const p = bus.reducedMotion ? 1 : Math.min(Math.max((vh * 0.85 - r.top) / (vh * 0.5 + r.height * 0.5), 0), 1);
+      const p = reducedMotion ? 1 : Math.min(Math.max((vh * 0.85 - r.top) / (vh * 0.5 + r.height * 0.5), 0), 1);
       const n = Math.round(p * spans.length);
       if (n === lit) return;
       lit = n;
@@ -29,6 +29,7 @@ function ReadingLine({ text }: { text: string }) {
       if (!raf) raf = requestAnimationFrame(update);
     };
     update();
+    if (reducedMotion) return;
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => {
@@ -36,7 +37,7 @@ function ReadingLine({ text }: { text: string }) {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [bus]);
+  }, [reducedMotion]);
 
   return (
     <p ref={ref} className="reading-line font-display text-3xl leading-[1.22] md:text-[2.6rem]" aria-label={text}>
@@ -51,7 +52,18 @@ function ReadingLine({ text }: { text: string }) {
 
 export function About() {
   const [interest, setInterest] = useState(0);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [lead, ...rest] = person.bio;
+
+  const onTabKey = (e: KeyboardEvent<HTMLUListElement>) => {
+    const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    const jump = e.key === 'Home' ? 0 : e.key === 'End' ? interests.length - 1 : -1;
+    if (!dir && jump < 0) return;
+    e.preventDefault();
+    const next = jump >= 0 ? jump : (interest + dir + interests.length) % interests.length;
+    setInterest(next);
+    tabRefs.current[next]?.focus();
+  };
 
   return (
     <section id="about" data-tint="0.15" data-calm="1" className="section-pad relative" aria-labelledby="about-title">
@@ -87,17 +99,24 @@ export function About() {
               Education
             </p>
             <ol className="relative space-y-8 border-l border-white/10 pl-6">
-              {education.map((e, i) => (
-                <li key={e.degree} className="relative" data-animate style={{ ['--i' as string]: i }}>
-                  <span className={`absolute -left-[28.5px] top-1.5 h-2 w-2 rounded-full ${e.status === 'In progress' ? 'bg-violet-300 shadow-[0_0_12px_rgb(176_150_255/0.8)]' : 'bg-platinum-dim'}`} aria-hidden />
-                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-dim">
-                    {isReal(e.period) && <>{e.period} / </>}
-                    {e.status}
-                  </p>
-                  <h3 className="mt-2 font-display text-2xl leading-tight text-platinum">{e.degree}</h3>
-                  {isReal(e.place) && <p className="mt-1 text-sm text-platinum-muted">{e.place}</p>}
-                </li>
-              ))}
+              {education.map((e, i) => {
+                const activeEdu = e.status === 'Pursuing' || e.status === 'In progress';
+                return (
+                  <li key={e.degree} className="relative" data-animate style={{ ['--i' as string]: i }}>
+                    <span
+                      className={`absolute -left-[28.5px] top-1.5 h-2 w-2 rounded-full ${activeEdu ? 'bg-violet-300 shadow-[0_0_12px_rgb(176_150_255/0.8)]' : 'bg-platinum-dim'}`}
+                      aria-hidden
+                    />
+                    <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-dim tabular-nums">
+                      {isReal(e.period) && <>{e.period} / </>}
+                      {e.status}
+                    </p>
+                    <h3 className="mt-2 font-display text-2xl leading-tight text-platinum">{e.degree}</h3>
+                    {isReal(e.place) && <p className="mt-1 text-sm text-platinum-muted">{e.place}</p>}
+                    {e.highlight && <p className="mt-2 font-mono text-[11px] tracking-[0.14em] text-violet-200 tabular-nums">{e.highlight}</p>}
+                  </li>
+                );
+              })}
             </ol>
           </div>
         </div>
@@ -116,13 +135,17 @@ export function About() {
             Off-duty
           </p>
           <div className="md:col-span-6">
-            <ul className="flex flex-wrap gap-x-5 gap-y-1" role="tablist" aria-label="Interests">
+            <ul className="flex flex-wrap gap-x-5 gap-y-1" role="tablist" aria-label="Interests" onKeyDown={onTabKey}>
               {interests.map((it, i) => (
-                <li key={it.name}>
+                <li key={it.name} role="presentation">
                   <button
+                    ref={(el) => (tabRefs.current[i] = el)}
                     type="button"
                     role="tab"
+                    id={`interest-tab-${i}`}
                     aria-selected={interest === i}
+                    aria-controls="interest-panel"
+                    tabIndex={interest === i ? 0 : -1}
                     onMouseEnter={() => setInterest(i)}
                     onFocus={() => setInterest(i)}
                     onClick={() => setInterest(i)}
@@ -134,7 +157,14 @@ export function About() {
                 </li>
               ))}
             </ul>
-            <p key={interest} className="boot-line mt-6 max-w-xl text-base italic text-platinum-muted" role="tabpanel" aria-live="polite">
+            <p
+              id="interest-panel"
+              role="tabpanel"
+              aria-labelledby={`interest-tab-${interest}`}
+              key={interest}
+              className="boot-line mt-6 max-w-xl text-base italic text-platinum-muted"
+              aria-live="polite"
+            >
               {interests[interest].note}
             </p>
           </div>

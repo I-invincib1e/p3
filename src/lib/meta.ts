@@ -16,7 +16,9 @@ export function useDocumentMeta(title: string, description: string) {
     setMeta('name', 'description', description);
     setMeta('property', 'og:title', title);
     setMeta('property', 'og:description', description);
-    setMeta('property', 'og:url', window.location.href);
+    setMeta('property', 'og:url', window.location.origin + window.location.pathname);
+    setMeta('name', 'twitter:title', title);
+    setMeta('name', 'twitter:description', description);
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');

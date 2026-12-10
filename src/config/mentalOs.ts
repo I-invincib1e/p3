@@ -1,11 +1,11 @@
-// Mental OS content — playful, personality-driven. Edit freely. Bracketed items stay hidden until replaced.
+// Mental OS content for Invi (Rushikesh Pawar) — playful, personality-driven.
 
 export const traits = [
-  { name: 'Reverse-engineer', type: 'Passive', note: 'Triggers on contact with any closed box, black box or locked settings menu.' },
+  { name: 'Problem → product', type: 'Active', note: 'Turns messy real-world bottlenecks into working scripts, bots, or web apps.' },
+  { name: 'Reverse-engineer', type: 'Passive', note: 'Triggers on contact with any black box, API, or clunky workflow.' },
   { name: 'Question the default', type: 'Passive', note: 'Cannot be disabled in settings. Has been tried.' },
-  { name: 'Idea → interface', type: 'Active', note: 'Converts unusual ideas into things you can actually click.' },
-  { name: 'Rabbit-hole diver', type: 'Dormant', note: 'Wakes up around 1 a.m. with forty open tabs.' },
-  { name: 'Sci-fi daydreamer', type: 'Background', note: 'Always running. Occasionally useful.' },
+  { name: 'Automation instinct', type: 'Active', note: 'If a task happens twice, a Python script is already halfway written.' },
+  { name: 'Sci-fi daydreamer', type: 'Background', note: 'Always running. Occasionally turns into a project spec.' },
 ];
 
 export const inventory: Record<string, { kind: string; effect: string }> = {
@@ -18,28 +18,29 @@ export const inventory: Record<string, { kind: string; effect: string }> = {
 
 export const learningStatus: Record<string, string> = {
   completed: 'Done and dusted. Still revisited.',
+  pursuing: 'Currently levelling up at Dr. Babasaheb Ambedkar Marathwada University (MCA CET — 93 percentile).',
   'in progress': 'Currently levelling up.',
-  exploring: 'Reading, building small things, asking questions.',
-  practising: 'Using it for real, getting better by repetition.',
+  exploring: 'Reading, building small systems, asking questions.',
+  practising: 'Using it on real products and freelance builds.',
   queued: 'Next on the list.',
 };
 
 export const learning = [
-  { item: 'Artificial intelligence', status: 'exploring' },
-  { item: 'Interactive systems & real-time graphics', status: 'exploring' },
-  { item: 'Software engineering', status: 'practising' },
-  { item: '[Add what you are learning right now]', status: 'queued' },
+  { item: 'AI agents & voice AI', status: 'exploring' },
+  { item: 'Backend systems & SaaS', status: 'practising' },
+  { item: 'Workflow automation & APIs', status: 'practising' },
+  { item: 'WebGPU & real-time graphics', status: 'exploring' },
 ];
 
 export const ideaSeeds = {
-  a: ['A watch', 'A terminal', 'A game', 'A shader', 'A story engine', 'An assistant', 'A browser tab'],
+  a: ['A Telegram bot', 'A voice agent', 'A Shopify automation', 'A terminal', 'A shader', 'A SaaS workflow', 'An assistant'],
   b: [
     'that predicts when you will stop debugging',
-    'that explains your own code back to you, politely',
+    'that turns messy support calls into clean structured tickets',
     'that renders your mood as liquid metal',
     'that ticks slower when you are in flow',
-    'that turns psychology papers into boss fights',
-    'that refuses to deploy on Fridays',
-    'that narrates commits like science fiction',
+    'that automates every Friday storefront checklist',
+    'that refuses to deploy without tests',
+    'that narrates git commits like science fiction',
   ],
 };

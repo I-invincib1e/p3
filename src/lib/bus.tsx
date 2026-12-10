@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { applyMotionClass, isMotionReduced } from '@/lib/motion';
+import { applyMotionClass, isMotionReduced, subscribeMotion } from '@/lib/motion';
 
 const TRAIL = 8;
 
@@ -30,6 +30,9 @@ export function BusProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyMotionClass();
+    const unsubMotion = subscribeMotion(() => {
+      bus.reducedMotion = isMotionReduced();
+    });
     const p = bus.pointer;
     let lastX = 0;
     let lastY = 0;
@@ -83,6 +86,7 @@ export function BusProvider({ children }: { children: ReactNode }) {
     raf = requestAnimationFrame(tick);
 
     return () => {
+      unsubMotion();
       cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('scroll', onScroll);

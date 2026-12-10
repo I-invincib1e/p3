@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { previewFrag } from '@/gfx/shaders/fragments.glsl';
 import { useShaderCanvas } from '@/gfx/useShaderCanvas';
 import { useInView } from '@/lib/useInView';
@@ -11,15 +11,24 @@ const fallbackTint = [
   'conic-gradient(from 120deg at 50% 50%, rgb(127 231 255 / 0.25), rgb(176 150 255 / 0.3), rgb(255 158 199 / 0.25), rgb(127 231 255 / 0.25))',
 ];
 
-type Props = { mode: number; image?: string; className?: string; intensity?: number };
+type Props = { mode: number; image?: string; alt?: string; className?: string; intensity?: number };
 
-function PreviewCanvas({ mode, image, visible, intensity }: { mode: number; image?: string; visible: boolean; intensity: number }) {
+function PreviewCanvas({ mode, image, alt, visible, intensity }: { mode: number; image?: string; alt?: string; visible: boolean; intensity: number }) {
   const bus = useBus();
   const state = useRef({ time: Math.random() * 50, reveal: 0, hover: 0, hoverTarget: 0, mx: 0.5, my: 0.5, hasTex: 0 });
   const visibleRef = useRef(visible);
+  const mountedRef = useRef(true);
+  const [imgFailed, setImgFailed] = useState(false);
   visibleRef.current = visible;
 
-  const { canvasRef, status } = useShaderCanvas(previewFrag, {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const { canvasRef, rendererRef, status } = useShaderCanvas(previewFrag, {
     running: visible,
     onInit: (r) => {
       r.u1f('uMode', mode);
@@ -28,9 +37,14 @@ function PreviewCanvas({ mode, image, visible, intensity }: { mode: number; imag
       if (image) {
         const img = new Image();
         img.crossOrigin = 'anonymous';
+        img.referrerPolicy = 'no-referrer';
         img.onload = () => {
+          if (!mountedRef.current || rendererRef.current !== r || r.gl.isContextLost()) return;
           r.setTexture(img);
           state.current.hasTex = 1;
+        };
+        img.onerror = () => {
+          if (mountedRef.current) setImgFailed(true);
         };
         img.src = image;
       }
@@ -50,11 +64,25 @@ function PreviewCanvas({ mode, image, visible, intensity }: { mode: number; imag
 
   const onMove = (e: PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     state.current.mx = (e.clientX - rect.left) / rect.width;
     state.current.my = 1 - (e.clientY - rect.top) / rect.height;
   };
 
-  if (status === 'failed') return <div className="absolute inset-0" style={{ background: fallbackTint[mode] }} />;
+  if (status === 'failed') {
+    if (image && !imgFailed) {
+      return (
+        <img
+          src={image}
+          alt={alt ?? ''}
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      );
+    }
+    return <div className="absolute inset-0" style={{ background: fallbackTint[mode] }} />;
+  }
 
   return (
     <canvas
@@ -67,13 +95,13 @@ function PreviewCanvas({ mode, image, visible, intensity }: { mode: number; imag
   );
 }
 
-export function ShaderPreview({ mode, image, className = '', intensity = 1 }: Props) {
+export function ShaderPreview({ mode, image, alt, className = '', intensity = 1 }: Props) {
   const [nearRef, near] = useInView<HTMLDivElement>({ rootMargin: '300px' });
   const [visRef, visible] = useInView<HTMLDivElement>({ threshold: 0.15 });
   return (
-    <div ref={nearRef} className={`relative overflow-hidden bg-obsidian-2 ${className}`} aria-hidden>
+    <div ref={nearRef} className={`relative overflow-hidden bg-obsidian-2 ${className}`} aria-hidden={!alt}>
       <div ref={visRef} className="absolute inset-0" style={{ background: fallbackTint[mode], opacity: 0.35 }} />
-      {near && <PreviewCanvas mode={mode} image={image} visible={visible} intensity={intensity} />}
+      {near && <PreviewCanvas mode={mode} image={image} alt={alt} visible={visible} intensity={intensity} />}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { isMotionReduced } from '@/lib/motion';
 
 export function useInView<T extends Element>(options: { rootMargin?: string; threshold?: number; once?: boolean } = {}) {
   const ref = useRef<T>(null);
@@ -25,6 +26,10 @@ export function useInView<T extends Element>(options: { rootMargin?: string; thr
 export function useRevealOnScroll(deps: unknown[] = []) {
   useEffect(() => {
     const els = document.querySelectorAll('[data-animate]:not(.in-view)');
+    if (isMotionReduced()) {
+      els.forEach((el) => el.classList.add('in-view'));
+      return;
+    }
     const io = new IntersectionObserver(
       (entries) =>
         entries.forEach((e) => {
@@ -33,7 +38,7 @@ export function useRevealOnScroll(deps: unknown[] = []) {
             io.unobserve(e.target);
           }
         }),
-      { threshold: 0.12 },
+      { threshold: 0.02, rootMargin: '0px 0px -32px 0px' },
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();

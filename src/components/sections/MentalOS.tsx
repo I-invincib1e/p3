@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { hasDiscoveries, useAchievements } from '@/lib/achievements';
 import { useBus } from '@/lib/bus';
+import { readLocal, writeLocal } from '@/lib/storage';
 import { ClassifiedModule, IdentityModule, InventoryModule, LearningModule, QuestModule, TimeModule } from '@/components/sections/mentalOsApps';
 
 type Module = { id: string; name: string; path: string; render: () => ReactNode };
@@ -16,9 +17,9 @@ const modules: Module[] = [
 const classified: Module = { id: 'classified', name: 'Classified', path: 'classified', render: () => <ClassifiedModule /> };
 
 const bootScript = [
-  'sushant/os — cognitive kernel',
+  'invi/os — cognitive kernel',
   'mounting /dev/curiosity ............ ok',
-  'loading imagination.ko .............. ok',
+  'loading automation.ko ............... ok',
   'restoring save file ................. ok',
   'starting question_defaults .......... ok',
 ];
@@ -51,13 +52,13 @@ export function MentalOS() {
   };
 
   const boot = () => {
-    if (localStorage.getItem(SKIP_KEY) || bus.reducedMotion) return finish();
+    if (readLocal(SKIP_KEY) || bus.reducedMotion) return finish();
     setLines(0);
     setPhase('booting');
   };
 
   const skip = () => {
-    localStorage.setItem(SKIP_KEY, '1');
+    writeLocal(SKIP_KEY, '1');
     finish();
   };
 
@@ -93,6 +94,16 @@ export function MentalOS() {
       return;
     }
     if (el.getAttribute('role') !== 'tab') return;
+    if (e.key === 'Home') {
+      e.preventDefault();
+      open(0, true);
+      return;
+    }
+    if (e.key === 'End') {
+      e.preventDefault();
+      open(all.length - 1, true);
+      return;
+    }
     const dir = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
     if (!dir) return;
     e.preventDefault();
@@ -104,7 +115,7 @@ export function MentalOS() {
       <div className="mx-auto max-w-6xl">
         <div className="grid gap-8 md:grid-cols-12 md:items-end">
           <SectionHeading
-            index="06"
+            index="07"
             eyebrow="Mental OS"
             variant="mono"
             className="md:col-span-8"
@@ -115,7 +126,7 @@ export function MentalOS() {
             }
           />
           <p className="text-base leading-relaxed text-platinum-muted md:col-span-4" data-animate>
-            Optional. The character sheet behind the portfolio: traits, inventory, what is being learned, and a few quests nobody asked for.
+            Optional. The character sheet behind Invi: traits, inventory, what is being learned, and a few side quests nobody asked for.
           </p>
         </div>
 
@@ -124,7 +135,7 @@ export function MentalOS() {
           <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-platinum-dim">
             <span className="flex items-center gap-2">
               <span className={`h-1.5 w-1.5 rounded-full transition-colors duration-500 ${phase === 'on' ? 'bg-violet-300' : 'bg-platinum-dim/50'}`} aria-hidden />
-              sushant@mind
+              invi@mind
             </span>
             <span>{phase === 'on' ? `/${current.path}` : phase === 'booting' ? 'booting' : 'standby'}</span>
           </div>
@@ -164,7 +175,7 @@ export function MentalOS() {
 
           {phase === 'on' && (
             <div className="os-in grid min-h-[400px] md:grid-cols-[210px_1fr]" onKeyDown={onKey}>
-              <div role="tablist" aria-orientation="vertical" aria-label="Mental OS modules" className="no-scrollbar flex overflow-x-auto border-b border-white/[0.06] p-2 md:flex-col md:border-b-0 md:border-r md:p-3">
+              <div role="tablist" aria-label="Mental OS modules" className="no-scrollbar flex overflow-x-auto border-b border-white/[0.06] p-2 md:flex-col md:border-b-0 md:border-r md:p-3">
                 {all.map((t, i) => {
                   const on = current.id === t.id;
                   const secret = t.id === 'classified';

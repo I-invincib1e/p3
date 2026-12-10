@@ -1,12 +1,11 @@
-// Technical Arsenal constellation. Nodes with `placeholder: true` render as "uncharted" stars — replace them with your real stack.
+// Technical areas of hands-on experience and ongoing interest (not claims of advanced proficiency).
 
-export type ArsenalGroup = 'languages' | 'frameworks' | 'tools' | 'interests';
+export type ArsenalGroup = 'ai' | 'backend' | 'platforms';
 
 export const groupMeta: Record<ArsenalGroup, { label: string; color: string }> = {
-  languages: { label: 'Languages', color: '#e9e7f0' },
-  frameworks: { label: 'Frameworks', color: '#b096ff' },
-  tools: { label: 'Tools & runtimes', color: '#7fe7ff' },
-  interests: { label: 'Fields of interest', color: '#ff9ec7' },
+  ai: { label: 'AI & Automation', color: '#ff9ec7' },
+  backend: { label: 'Backend & Architecture', color: '#b096ff' },
+  platforms: { label: 'Platforms & Craft', color: '#7fe7ff' },
 };
 
 export type ArsenalNode = {
@@ -21,23 +20,99 @@ export type ArsenalNode = {
 };
 
 export const arsenal: ArsenalNode[] = [
-  { id: 'ai', label: 'Artificial Intelligence', group: 'interests', x: 50, y: 18, note: 'The field that keeps asking what "thinking" actually means.', links: ['se', 'interactive', 'lang1'] },
-  { id: 'se', label: 'Software Engineering', group: 'interests', x: 22, y: 40, note: 'Turning ideas into systems that survive contact with reality.', links: ['ts', 'react', 'lang1', 'lang2'] },
-  { id: 'interactive', label: 'Interactive Systems', group: 'interests', x: 78, y: 38, note: 'Interfaces that respond, react and occasionally surprise.', links: ['three', 'glsl', 'webgpu'] },
-  { id: 'exp', label: 'Experimental Tech', group: 'interests', x: 62, y: 82, note: 'Where the unusual ideas get a chance to run.', links: ['webgpu', 'wgsl', 'ai'] },
+  // AI & Automation (larger interest anchors)
+  {
+    id: 'ai-agents',
+    label: 'AI & AI Agents',
+    group: 'ai',
+    x: 50,
+    y: 16,
+    note: 'Hands-on exploration of practical artificial intelligence, tool-using agents, and context-aware workflows.',
+    links: ['voice-ai', 'python', 'automation', 'ai-eng'],
+  },
+  {
+    id: 'voice-ai',
+    label: 'Voice AI Systems',
+    group: 'ai',
+    x: 80,
+    y: 22,
+    note: 'Explored through startup product work on Weeber—real-time conversational call flows and voice-first UX.',
+    links: ['ai-agents', 'apis', 'saas'],
+  },
+  {
+    id: 'automation',
+    label: 'Workflow Automation',
+    group: 'ai',
+    x: 78,
+    y: 48,
+    note: 'Connecting messaging bots, webhooks, and storefront events to eliminate repetitive manual steps.',
+    links: ['ai-agents', 'python', 'apis', 'shopify'],
+  },
+  {
+    id: 'ai-eng',
+    label: 'AI-Assisted Engineering',
+    group: 'ai',
+    x: 48,
+    y: 72,
+    note: 'Using modern AI coding workflows thoughtfully to prototype faster while validating every system detail.',
+    links: ['ai-agents', 'saas', 'git'],
+  },
 
-  { id: 'ts', label: 'TypeScript', group: 'languages', x: 34, y: 62, note: 'Used to build this portfolio.', links: ['react', 'three'] },
-  { id: 'glsl', label: 'GLSL', group: 'languages', x: 88, y: 60, note: 'Shading language behind the visuals on this page.', links: ['three', 'webgl'] },
-  { id: 'wgsl', label: 'WGSL', group: 'languages', x: 74, y: 70, note: 'WebGPU shading language — powers the background where supported.', links: ['webgpu'] },
-  { id: 'lang1', label: '[Language]', group: 'languages', x: 10, y: 22, note: 'Uncharted star — add a language you work with.', links: ['tool1'], placeholder: true },
-  { id: 'lang2', label: '[Language]', group: 'languages', x: 8, y: 66, note: 'Uncharted star — add a language you work with.', links: ['tool2'], placeholder: true },
+  // Backend & Architecture
+  {
+    id: 'python',
+    label: 'Python Development',
+    group: 'backend',
+    x: 20,
+    y: 22,
+    note: 'Go-to language for scripting, Telegram automation (Nox), backend services, and AI experimentation.',
+    links: ['ai-agents', 'backend', 'automation'],
+  },
+  {
+    id: 'backend',
+    label: 'Backend Development',
+    group: 'backend',
+    x: 24,
+    y: 48,
+    note: 'Building dependable server logic, data models, and event pipelines that keep applications predictable.',
+    links: ['python', 'apis', 'saas', 'git'],
+  },
+  {
+    id: 'saas',
+    label: 'SaaS Architecture',
+    group: 'backend',
+    x: 52,
+    y: 44,
+    note: 'Experience shaping multi-part web products—from onboarding and operator dashboards to backend integrations.',
+    links: ['backend', 'voice-ai', 'apis', 'ai-eng'],
+  },
+  {
+    id: 'apis',
+    label: 'API Integrations',
+    group: 'backend',
+    x: 18,
+    y: 72,
+    note: 'Wiring third-party platforms, webhooks, messaging APIs, and commerce services into cohesive workflows.',
+    links: ['backend', 'automation', 'shopify', 'voice-ai'],
+  },
 
-  { id: 'react', label: 'React', group: 'frameworks', x: 46, y: 46, note: 'Interface layer of this portfolio.', links: ['three'] },
-  { id: 'three', label: 'Three.js', group: 'frameworks', x: 64, y: 54, note: 'Renders the hero sculpture and particles.', links: ['webgl'] },
-  { id: 'fw1', label: '[Framework]', group: 'frameworks', x: 30, y: 86, note: 'Uncharted star — add a framework you use.', links: ['se'], placeholder: true },
-
-  { id: 'webgl', label: 'WebGL', group: 'tools', x: 92, y: 84, note: 'The fallback graphics path for every browser.', links: [] },
-  { id: 'webgpu', label: 'WebGPU', group: 'tools', x: 86, y: 16, note: 'Next-generation GPU access in the browser.', links: [] },
-  { id: 'tool1', label: '[Tool]', group: 'tools', x: 28, y: 10, note: 'Uncharted star — add a tool you rely on.', links: [], placeholder: true },
-  { id: 'tool2', label: '[Tool]', group: 'tools', x: 16, y: 88, note: 'Uncharted star — add a tool you rely on.', links: [], placeholder: true },
+  // Platforms & Craft
+  {
+    id: 'shopify',
+    label: 'Shopify Development',
+    group: 'platforms',
+    x: 76,
+    y: 74,
+    note: 'Freelance experience maintaining live e-commerce storefronts, theme updates, and merchant automations.',
+    links: ['apis', 'automation', 'git'],
+  },
+  {
+    id: 'git',
+    label: 'Git & GitHub',
+    group: 'platforms',
+    x: 34,
+    y: 88,
+    note: 'Everyday version control, branching discipline, and public shipping under @I-invincib1e.',
+    links: ['backend', 'ai-eng', 'shopify'],
+  },
 ];

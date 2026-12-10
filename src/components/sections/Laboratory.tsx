@@ -141,7 +141,7 @@ export function Laboratory() {
     if (!url) return;
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sushant-${exp.id}-${Date.now()}.png`;
+    a.download = `invi-${exp.id}-${Date.now()}.png`;
     a.click();
     unlock('capture');
     setCaptured(true);
@@ -166,7 +166,7 @@ export function Laboratory() {
       <div className="mx-auto max-w-[1440px]">
         <div className="grid gap-8 md:grid-cols-12 md:items-end">
           <SectionHeading
-            index="05"
+            index="06"
             eyebrow="The laboratory"
             className="md:col-span-8"
             title={
@@ -202,7 +202,7 @@ export function Laboratory() {
                 onClick={() => select(i)}
                 className={`group relative shrink-0 pb-4 text-left transition-colors duration-300 ${on ? 'text-platinum' : 'text-platinum-dim hover:text-platinum-muted'}`}
               >
-                <span className="block font-mono text-[10px] tracking-[0.18em]">{pad(i + 1)}</span>
+                <span className="block font-mono text-[10px] tracking-[0.18em] tabular-nums">{pad(i + 1)}</span>
                 <span className="mt-1 block whitespace-nowrap text-sm font-medium md:whitespace-normal">{x.name}</span>
                 <span
                   className={`absolute inset-x-0 -bottom-px h-px origin-left bg-platinum transition-transform duration-500 ease-spring ${on ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'}`}
@@ -219,7 +219,7 @@ export function Laboratory() {
             id="lab-stage"
             role="tabpanel"
             aria-labelledby={`lab-tab-${exp.id}`}
-            className="relative aspect-[4/5] touch-pan-y select-none overflow-hidden bg-obsidian sm:aspect-[16/10] lg:aspect-[21/10]"
+            className={`relative aspect-[4/5] ${exp.id === 'life' || exp.id === 'geometry' ? 'touch-none' : 'touch-pan-y'} select-none overflow-hidden bg-obsidian sm:aspect-[16/10] lg:aspect-[21/10]`}
             style={{ background: exp.fallback }}
             onPointerEnter={(e) => {
               pointer.current.inside = true;
@@ -257,7 +257,7 @@ export function Laboratory() {
               )}
               {status === 'failed' && (
                 <div className="absolute inset-0 flex items-center justify-center p-8 text-center">
-                  <p className="max-w-sm bg-obsidian/70 p-4 text-sm text-platinum-muted backdrop-blur-sm">
+                  <p className="max-w-sm border border-white/10 bg-obsidian/90 p-4 text-sm text-platinum-muted">
                     Your browser doesn’t expose GPU graphics here, so this experiment can’t run live. What you see is a still impression of it.
                   </p>
                 </div>
@@ -271,7 +271,8 @@ export function Laboratory() {
               </span>
               {applied && (
                 <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-violet-100/90">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-300" aria-hidden /> projecting
+                  <span className="h-1.5 w-1.5 rounded-full bg-violet-300" aria-hidden />
+                  backdrop linked
                 </span>
               )}
             </div>

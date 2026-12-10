@@ -11,6 +11,7 @@ import { useDocumentMeta } from '@/lib/meta';
 import { useRevealOnScroll } from '@/lib/useInView';
 import { useAchievements } from '@/lib/achievements';
 import { useBus } from '@/lib/bus';
+import { useGoSection } from '@/lib/navigation';
 import { hasHomeScroll } from '@/lib/scroll';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
@@ -27,6 +28,7 @@ function ProjectView({ slug }: { slug: string }) {
   const prev = projects[(i - 1 + projects.length) % projects.length];
   const next = projects[(i + 1) % projects.length];
   const bus = useBus();
+  const goSection = useGoSection();
   const { unlock } = useAchievements();
   const backTo = hasHomeScroll() ? '/' : '/#work';
   const stack = project.stack.filter(isReal);
@@ -64,7 +66,7 @@ function ProjectView({ slug }: { slug: string }) {
           <p className="text-lg leading-relaxed text-platinum-muted md:col-span-4">{project.summary}</p>
         </header>
 
-        <ShaderPreview mode={project.mode} image={project.image} className="mt-12 aspect-[4/3] md:mt-16 md:aspect-[21/9]" intensity={0.8} />
+        <ShaderPreview mode={project.mode} image={project.image} alt={project.imageAlt} className="mt-12 aspect-[4/3] md:mt-16 md:aspect-[21/9]" intensity={0.8} />
 
         <dl className="mt-12 grid grid-cols-2 gap-8 py-8 md:grid-cols-4">
           {details.map(([k, v]) => (
@@ -113,7 +115,17 @@ function ProjectView({ slug }: { slug: string }) {
                 <h2 className="eyebrow mb-4">Links</h2>
                 <ul className="space-y-3">
                   {links.map((l) =>
-                    l.url.startsWith('/') ? (
+                    l.url.startsWith('/#') ? (
+                      <li key={l.label}>
+                        <button
+                          type="button"
+                          onClick={() => goSection(l.url.slice(2))}
+                          className="group flex w-full items-center justify-between border-b border-white/10 pb-3 text-left text-sm text-platinum hover:text-white"
+                        >
+                          {l.label} <ArrowUpRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" />
+                        </button>
+                      </li>
+                    ) : l.url.startsWith('/') ? (
                       <li key={l.label}>
                         <Link to={l.url} className="group flex items-center justify-between border-b border-white/10 pb-3 text-sm text-platinum hover:text-white">
                           {l.label} <ArrowUpRight className="h-4 w-4 transition-transform duration-500 ease-spring group-hover:rotate-45" />
@@ -135,7 +147,7 @@ function ProjectView({ slug }: { slug: string }) {
 
         {project.kind === 'live' && (
           <div className="mt-20" data-animate>
-            <MagneticButton href="/#laboratory" className="bg-platinum px-6 py-4 text-sm font-medium text-obsidian hover:bg-white" cursor="Enter">
+            <MagneticButton onClick={() => goSection('laboratory')} className="bg-platinum px-6 py-4 text-sm font-medium text-obsidian hover:bg-white" cursor="Enter">
               Step into the Laboratory <ArrowUpRight className="h-4 w-4" />
             </MagneticButton>
           </div>

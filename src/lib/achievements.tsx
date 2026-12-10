@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useBus } from '@/lib/bus';
+import { readLocal, removeLocal, writeLocal } from '@/lib/storage';
 
 export const achievementList = [
   { id: 'boot', log: 'a second mind spun up somewhere below the fold' },
@@ -34,7 +35,7 @@ const AchievementsContext = createContext<Ctx | null>(null);
 
 function load(): Set<AchievementId> {
   try {
-    return new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
+    return new Set(JSON.parse(readLocal(KEY) || '[]'));
   } catch {
     return new Set();
   }
@@ -53,7 +54,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
       const next = new Set(ref.current).add(id);
       ref.current = next;
       setUnlocked(next);
-      localStorage.setItem(KEY, JSON.stringify([...next]));
+      writeLocal(KEY, JSON.stringify([...next]));
       bus.pulse.value = 1;
       bus.tint.value += 0.5;
       setWhisper({ key: Date.now(), text: achievementList.find((a) => a.id === id)!.log });
@@ -64,7 +65,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
   const reset = useCallback(() => {
     ref.current = new Set();
     setUnlocked(new Set());
-    localStorage.removeItem(KEY);
+    removeLocal(KEY);
   }, []);
 
   useEffect(() => {
@@ -74,8 +75,8 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
   }, [whisper]);
 
   useEffect(() => {
-    const w = window as Window & { sushant?: Record<string, () => string> };
-    w.sushant = {
+    const w = window as Window & { invi?: Record<string, () => string> };
+    w.invi = {
       hello: () => {
         unlock('console');
         return 'Hello, fellow inspector. Noted. Now close DevTools and go outside. (Or press ~)';
@@ -85,7 +86,7 @@ export function AchievementsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     console.log(
-      '%cSushant Pawar%c\nYou opened the console. Curiosity detected.\nType  sushant.hello()  if you want to be noticed.',
+      '%cRushikesh Pawar (Invi)%c\nYou opened the console. Curiosity detected.\nType  invi.hello()  if you want to be noticed.',
       'font: italic 28px "Instrument Serif", serif; color: #b096ff;',
       'font: 12px "JetBrains Mono", monospace; color: #9b98a8; line-height: 1.6;',
     );

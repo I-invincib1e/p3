@@ -1,16 +1,18 @@
+import { readLocal, removeLocal, writeLocal } from '@/lib/storage';
+
 const KEY = 'sp:intro-seen';
 const EVENT = 'sp:reboot';
 
 export function hasSeenIntro() {
-  return localStorage.getItem(KEY) === '1';
+  return readLocal(KEY) === '1';
 }
 
 export function markIntroSeen() {
-  localStorage.setItem(KEY, '1');
+  writeLocal(KEY, '1');
 }
 
 export function requestReboot() {
-  localStorage.removeItem(KEY);
+  removeLocal(KEY);
   window.dispatchEvent(new Event(EVENT));
 }
 

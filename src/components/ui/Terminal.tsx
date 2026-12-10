@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { X } from 'lucide-react';
-import { commandNames, runCommand, type Line, type TermCtx } from '@/lib/terminalCommands';
+import { completeTerminalInput, runCommand, type Line, type TermCtx } from '@/lib/terminalCommands';
 import { useAchievements } from '@/lib/achievements';
 import { useQuality, useQualityStore } from '@/lib/quality';
 import { useSound } from '@/lib/sound';
@@ -29,7 +29,7 @@ const toneClass: Record<string, string> = {
 };
 
 const greeting: Line[] = [
-  { text: `${person.firstName.toLowerCase()}-os terminal v0.1 — you found the back door.`, tone: 'accent' },
+  { text: `${person.alias.toLowerCase()}-os terminal v0.1 — you found the back door.`, tone: 'accent' },
   { text: 'Type `help` to begin. Press Esc to leave.', tone: 'muted' },
 ];
 
@@ -105,11 +105,17 @@ function TerminalPanel() {
   qualityRef.current = quality;
   const unlockedRef = useRef(unlocked);
   unlockedRef.current = unlocked;
+  const closeTimer = useRef(0);
+  const rebootTimer = useRef(0);
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     input.current?.focus();
-    return () => prev?.focus?.();
+    return () => {
+      window.clearTimeout(closeTimer.current);
+      window.clearTimeout(rebootTimer.current);
+      prev?.focus?.();
+    };
   }, []);
 
   useEffect(() => {
@@ -123,17 +129,25 @@ function TerminalPanel() {
     qualityInfo: () => `quality: ${qualityRef.current.mode} (rendering at ${qualityRef.current.tier})`,
     renderer: () => qualityRef.current.renderer,
     fps: () => store.fps(),
-    reboot: () =>
-      window.setTimeout(() => {
+    reboot: () => {
+      window.clearTimeout(rebootTimer.current);
+      rebootTimer.current = window.setTimeout(() => {
         setOpen(false);
         requestReboot();
         if (window.location.pathname !== '/') goSection('hero');
-      }, 700),
-    sound: sound.setEnabled,
+      }, 700);
+    },
+    sound: (on) => {
+      if (on) unlock('sound');
+      sound.setEnabled(on);
+    },
     unlock,
     unlocked: () => unlockedRef.current,
     toggleOverdrive,
-    close: () => window.setTimeout(() => setOpen(false), 450),
+    close: () => {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = window.setTimeout(() => setOpen(false), 450);
+    },
     copy: (t) => void copyText(t),
   };
 
@@ -157,21 +171,21 @@ function TerminalPanel() {
       setValue(hIndex.current >= 0 ? h[hIndex.current] : '');
     } else if (e.key === 'Tab') {
       e.preventDefault();
-      const match = commandNames.filter((c) => c.startsWith(value.trim()));
-      if (match.length === 1) setValue(match[0] + ' ');
-      else if (match.length > 1) setLines((l) => [...l, { text: match.join('   '), tone: 'muted' }]);
+      const { replacement, candidates } = completeTerminalInput(value);
+      if (replacement) setValue(replacement);
+      else if (candidates.length > 1) setLines((l) => [...l, { text: candidates.join('   '), tone: 'muted' }]);
     }
   };
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-[90] flex justify-center p-3 md:p-6" role="dialog" aria-modal="false" aria-label="Interactive terminal">
       <div
-        className="boot-line w-full max-w-3xl border border-violet-400/25 bg-obsidian/95 backdrop-blur-xl"
+        className="boot-line w-full max-w-3xl border border-violet-400/25 bg-obsidian/95"
         style={{ boxShadow: '0 24px 48px rgb(0 0 0 / 0.5), 0 0 60px rgb(134 92 255 / 0.12)' }}
         onClick={() => input.current?.focus()}
       >
         <div className="flex items-center justify-between border-b hairline px-4 py-2">
-          <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-platinum-muted">~/{person.firstName.toLowerCase()} — zsh-ish</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-platinum-muted">~/{person.alias.toLowerCase()} — zsh-ish</p>
           <button type="button" onClick={() => setOpen(false)} className="p-1 text-platinum-muted transition-colors hover:text-platinum" aria-label="Close terminal">
             <X className="h-4 w-4" />
           </button>

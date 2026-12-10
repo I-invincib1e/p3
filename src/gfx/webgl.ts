@@ -43,6 +43,8 @@ export function createFragmentRenderer(canvas: HTMLCanvasElement, frag: string):
     gl.attachShader(program, vs);
     gl.attachShader(program, fs);
     gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'link failed');
   } catch (e) {
     console.warn(e);

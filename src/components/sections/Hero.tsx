@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { ArrowDownRight } from 'lucide-react';
 import { person } from '@/config/site';
@@ -8,9 +8,20 @@ import { useInView } from '@/lib/useInView';
 import { useAchievements } from '@/lib/achievements';
 import { useGoSection } from '@/lib/navigation';
 import { hasSeenIntro, markIntroSeen, onReboot } from '@/lib/intro';
+import { useReducedMotion } from '@/lib/motion';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 
 const HeroScene = lazy(() => import('@/gfx/HeroScene'));
+
+class SceneErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 function SculptureFallback() {
   return (
@@ -27,36 +38,60 @@ function SculptureFallback() {
   );
 }
 
-function InteractiveName({ text, className }: { text: string; className: string }) {
+function InteractiveName({ text, className, active }: { text: string; className: string; active: boolean }) {
   const bus = useBus();
+  const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const letters = Array.from(ref.current!.querySelectorAll<HTMLSpanElement>('[data-l]'));
+    const el = ref.current;
+    if (!el) return;
+    const letters = Array.from(el.querySelectorAll<HTMLSpanElement>('[data-l]'));
+    if (reducedMotion || !active) {
+      letters.forEach((l) => (l.style.transform = ''));
+      return;
+    }
+
+    let centers: { cx: number; cy: number }[] = [];
+    const measure = () => {
+      centers = letters.map((l) => {
+        const r = l.parentElement!.getBoundingClientRect();
+        return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+      });
+    };
+    measure();
+    window.addEventListener('resize', measure, { passive: true });
+    window.addEventListener('scroll', measure, { passive: true });
+
     let raf = 0;
-    let still = false;
+    let lastX = -9999;
+    let lastY = -9999;
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      if (bus.reducedMotion) {
-        if (!still) letters.forEach((l) => (l.style.transform = ''));
-        still = true;
-        return;
-      }
-      still = false;
-      const { x, y, active } = bus.pointer;
-      if (!active) return;
-      for (const l of letters) {
-        const r = l.getBoundingClientRect();
-        const dx = x - (r.left + r.width / 2);
-        const dy = y - (r.top + r.height / 2);
+      const { x, y, active: pointerActive } = bus.pointer;
+      if (!pointerActive || (x === lastX && y === lastY)) return;
+      lastX = x;
+      lastY = y;
+      for (let i = 0; i < letters.length; i++) {
+        const c = centers[i];
+        if (!c) continue;
+        const dx = x - c.cx;
+        const dy = y - c.cy;
         const f = Math.max(0, 1 - Math.hypot(dx, dy) / 300);
         const e = f * f;
-        l.style.transform = `translate3d(${(-dx * e * 0.04).toFixed(2)}px, ${(-e * 16).toFixed(2)}px, 0) skewX(${(-e * 6).toFixed(2)}deg)`;
+        letters[i].style.transform = e > 0.001
+          ? `translate3d(${(-dx * e * 0.04).toFixed(2)}px, ${(-e * 16).toFixed(2)}px, 0) skewX(${(-e * 6).toFixed(2)}deg)`
+          : '';
       }
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [bus]);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure);
+      letters.forEach((l) => (l.style.transform = ''));
+    };
+  }, [bus, active, reducedMotion]);
 
   return (
     <span ref={ref} className={className} aria-label={text}>
@@ -137,7 +172,7 @@ export function Hero() {
       raf = requestAnimationFrame(tick);
       const el = stage.current;
       if (!el) return;
-      const sy = Math.min(bus.scroll.y / window.innerHeight, 1.2);
+      const sy = Math.min(bus.scroll.y / Math.max(window.innerHeight, 1), 1.2);
       const exit = Math.min(Math.max((sy - 0.15) / 0.8, 0), 1);
       const i = bus.intro.value;
       el.style.opacity = (i * (1 - exit * exit)).toFixed(3);
@@ -163,9 +198,11 @@ export function Hero() {
         role="presentation"
       >
         {sceneReady ? (
-          <Suspense fallback={<SculptureFallback />}>
-            <HeroScene bus={bus} settings={settings} active={inView} pokeRef={pokeRef} />
-          </Suspense>
+          <SceneErrorBoundary fallback={<SculptureFallback />}>
+            <Suspense fallback={<SculptureFallback />}>
+              <HeroScene bus={bus} settings={settings} active={inView} softwareGl={caps.softwareGl} pokeRef={pokeRef} />
+            </Suspense>
+          </SceneErrorBoundary>
         ) : (
           <SculptureFallback />
         )}
@@ -175,15 +212,16 @@ export function Hero() {
         <p className="eyebrow mb-6" data-hero-fade>
           Beyond the Interface
         </p>
-        <h1 className="font-display leading-[0.82] tracking-[-0.02em] text-platinum mix-blend-difference">
-          <InteractiveName text={person.firstName} className="pointer-events-auto block text-[22vw] md:text-[14vw]" />
-          <InteractiveName text={person.lastName} className="pointer-events-auto block pl-[12vw] text-[22vw] italic md:pl-[18vw] md:text-[14vw]" />
+        <h1 className="font-display leading-[0.84] tracking-[-0.02em] text-platinum mix-blend-difference">
+          <InteractiveName text={person.firstName} active={inView} className="pointer-events-auto block text-[17.5vw] sm:text-[16vw] md:text-[12.5vw]" />
+          <InteractiveName text={person.lastName} active={inView} className="pointer-events-auto block pl-[10vw] text-[17.5vw] italic sm:text-[16vw] md:pl-[18vw] md:text-[12.5vw]" />
         </h1>
 
         <div className="mt-10 grid gap-8 md:grid-cols-12 md:items-end">
-          <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-platinum-muted md:col-span-4" data-hero-fade>
-            {person.title.join('  /  ')}
-          </p>
+          <div className="md:col-span-4" data-hero-fade>
+            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-platinum-muted">{person.title.join('  /  ')}</p>
+            <p className="mt-2 font-mono text-[10px] tracking-[0.12em] text-platinum-dim">{person.availability}</p>
+          </div>
           <p className="max-w-md font-display text-2xl italic leading-snug text-platinum/90 md:col-span-5 md:text-3xl" data-hero-fade>
             {person.tagline}
           </p>

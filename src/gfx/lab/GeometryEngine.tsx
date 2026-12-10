@@ -64,11 +64,17 @@ export default function GeometryEngine({ params, pointer, running, resetSignal, 
     let renderer: THREE.WebGLRenderer;
     try {
       if (!store.get().caps.webgl) throw new Error('no webgl');
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: store.get().tier !== 'low', powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: !store.get().caps.softwareGl && store.get().tier !== 'low',
+        powerPreference: 'high-performance',
+      });
     } catch {
       onStatus('failed');
       return;
     }
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.setClearColor(0x07070a, 1);
 
     const scene = new THREE.Scene();
@@ -100,15 +106,18 @@ export default function GeometryEngine({ params, pointer, running, resetSignal, 
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
+      const w = Math.max(2, rect.width);
+      const h = Math.max(2, rect.height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, store.settings().dpr));
-      renderer.setSize(Math.max(2, rect.width), Math.max(2, rect.height), false);
-      camera.aspect = rect.width / Math.max(rect.height, 1);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
       camera.position.z = camera.aspect < 1 ? 5.4 / Math.max(camera.aspect, 0.55) : 5.4;
       camera.updateProjectionMatrix();
     };
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+    const unsub = store.subscribe(resize);
 
     const update = (dt: number) => {
       if (resetRef.current) {
@@ -172,6 +181,7 @@ export default function GeometryEngine({ params, pointer, running, resetSignal, 
       loopRef.current = null;
       captureRef.current = null;
       ro.disconnect();
+      unsub();
       mesh.geometry.dispose();
       material.dispose();
       renderer.dispose();

@@ -4,24 +4,27 @@ import * as THREE from 'three';
 import { particlesFrag, particlesVert, sculptureFrag, sculptureVert } from '@/gfx/shaders/sculpture.glsl';
 import type { Bus } from '@/lib/bus';
 import type { TierSettings } from '@/lib/quality';
+import { useReducedMotion } from '@/lib/motion';
 
-type SceneProps = { bus: Bus; settings: TierSettings; active: boolean; pokeRef: MutableRefObject<number> };
+type SceneProps = { bus: Bus; settings: TierSettings; active: boolean; softwareGl: boolean; pokeRef: MutableRefObject<number> };
 
 function usePointerOnPlane(bus: Bus) {
   const { camera, gl } = useThree();
   const tmp = useMemo(() => ({ v: new THREE.Vector3(), dir: new THREE.Vector3(), world: new THREE.Vector3(), ndc: new THREE.Vector2() }), []);
   return () => {
     const rect = gl.domElement.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return tmp;
     tmp.ndc.set(((bus.pointer.x - rect.left) / rect.width) * 2 - 1, -(((bus.pointer.y - rect.top) / rect.height) * 2 - 1));
     tmp.v.set(tmp.ndc.x, tmp.ndc.y, 0.5).unproject(camera);
     tmp.dir.copy(tmp.v).sub(camera.position).normalize();
-    const dist = -camera.position.z / tmp.dir.z;
+    const dz = Math.abs(tmp.dir.z) < 0.001 ? -0.001 : tmp.dir.z;
+    const dist = -camera.position.z / dz;
     tmp.world.copy(camera.position).addScaledVector(tmp.dir, dist);
     return tmp;
   };
 }
 
-function Sculpture({ bus, settings, pokeRef }: Omit<SceneProps, 'active'>) {
+function Sculpture({ bus, settings, pokeRef }: Omit<SceneProps, 'active' | 'softwareGl'>) {
   const mesh = useRef<THREE.Mesh>(null);
   const time = useRef(Math.random() * 20);
   const pointer = usePointerOnPlane(bus);
@@ -159,14 +162,15 @@ function Particles({ bus, settings }: Pick<SceneProps, 'bus' | 'settings'>) {
   return <points ref={points} geometry={geometry} material={material} />;
 }
 
-export default function HeroScene({ bus, settings, active, pokeRef }: SceneProps) {
-  const frameloop = bus.reducedMotion ? 'demand' : active ? 'always' : 'never';
+export default function HeroScene({ bus, settings, active, softwareGl, pokeRef }: SceneProps) {
+  const reducedMotion = useReducedMotion();
+  const frameloop = reducedMotion ? 'demand' : active ? 'always' : 'never';
   return (
     <Canvas
       dpr={[1, settings.dpr]}
       frameloop={frameloop}
       camera={{ position: [0, 0, 5.4], fov: 35 }}
-      gl={{ antialias: settings.sculptDetail > 20, alpha: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: !softwareGl && settings.sculptDetail > 20, alpha: true, powerPreference: 'high-performance' }}
       style={{ position: 'absolute', inset: 0 }}
     >
       <Particles bus={bus} settings={settings} />

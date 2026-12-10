@@ -11,9 +11,10 @@ const SECTION_TINT = 0.35;
 
 const layout = [
   { card: 'md:col-span-7', media: 'aspect-[4/3]' },
-  { card: 'md:col-span-4 md:col-start-9 md:mt-40', media: 'aspect-[3/4]' },
-  { card: 'md:col-span-5 md:col-start-2', media: 'aspect-[4/5]' },
-  { card: 'md:col-span-6 md:col-start-7 md:-mt-24', media: 'aspect-[16/10]' },
+  { card: 'md:col-span-4 md:col-start-9 md:mt-36', media: 'aspect-[3/4]' },
+  { card: 'md:col-span-5 md:col-start-2', media: 'aspect-[3/4]' },
+  { card: 'md:col-span-5 md:col-start-8 md:mt-24', media: 'aspect-[4/3]' },
+  { card: 'md:col-span-10 md:col-start-2 md:mt-8', media: 'aspect-[16/9]' },
 ];
 
 function ProjectCard({ project, slot, hidden, onOpen }: { project: Project; slot: number; hidden: boolean; onOpen: (el: HTMLElement) => void }) {
@@ -35,6 +36,7 @@ function ProjectCard({ project, slot, hidden, onOpen }: { project: Project; slot
           <ShaderPreview
             mode={project.mode}
             image={project.image}
+            alt={project.imageAlt}
             className={`${l.media} transition-transform duration-[1200ms] ease-expo group-hover:scale-[1.03] ${project.motif === 'ghost' ? 'ghost-media' : ''}`}
           />
           <ProjectMotif motif={project.motif} />
@@ -59,18 +61,18 @@ export function Projects() {
         <div className="grid gap-8 md:grid-cols-12 md:items-end">
           <SectionHeading
             eyebrow="Work"
-            index="03"
+            index="04"
             variant="grotesk"
             className="md:col-span-8"
             title={
               <span id="work-title">
                 Selected <br />
-                <span className="text-outline">experiments</span>
+                <span className="text-outline">builds</span>
               </span>
             }
           />
           <p className="text-base leading-relaxed text-platinum-muted md:col-span-4" data-animate>
-            Previous work, live experiments and ideas still in the lab. Each one is labelled for exactly what it is.
+            Startup work, independent automation builds, concepts in exploration, and live GPU experiments—each labelled plainly for what it is.
           </p>
         </div>
 

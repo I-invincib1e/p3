@@ -19,15 +19,19 @@ export function BackgroundCanvas() {
   useEffect(() => {
     const el = host.current!;
     let disposed = false;
-    let renderer: BackgroundRenderer | null = null;
     let cleanup = () => {};
     const caps = store.get().caps;
 
-    (async () => {
+    const mount = async (allowWebGPU: boolean) => {
+      cleanup();
+      cleanup = () => {};
+      let renderer: BackgroundRenderer | null = null;
       let canvas = makeCanvas(el);
-      if (caps.webgpu) {
+      if (allowWebGPU && caps.webgpu) {
         try {
-          renderer = await createWebGPUBackground(canvas);
+          renderer = await createWebGPUBackground(canvas, () => {
+            if (!disposed) void mount(false);
+          });
         } catch (e) {
           console.warn('WebGPU unavailable, falling back to WebGL', e);
         }
@@ -39,6 +43,7 @@ export function BackgroundCanvas() {
       if (!renderer && caps.webgl) renderer = createWebGLBackground(canvas);
       if (disposed) {
         renderer?.dispose();
+        canvas.remove();
         return;
       }
       if (!renderer) {
@@ -65,15 +70,15 @@ export function BackgroundCanvas() {
         (_, dt) => {
           const W = window.innerWidth;
           const H = window.innerHeight;
-          const aspect = W / H;
+          const aspect = W / Math.max(H, 1);
           const fx = bus.fx;
           const speed = (fx.applied ? fx.speed : 1) * (1 + bus.overdrive.value * 1.5) * (1 - bus.calm.value * 0.7);
           time += bus.reducedMotion ? 0 : dt * speed;
           const p = bus.pointer;
           data.set([W, H, time, store.settings().octaves], 0);
           data.set([p.nx * aspect, p.ny, Math.min(p.speed / 30, 1), aspect], 4);
-          data.set([(bus.lens.x / W) * aspect, 1 - bus.lens.y / H, bus.lens.radius / H, bus.lens.strength], 8);
-          data.set([bus.tint.value, Math.min(bus.overdrive.value + bus.pulse.value * 0.35, 1), bus.scroll.y / H, 0], 12);
+          data.set([(bus.lens.x / Math.max(W, 1)) * aspect, 1 - bus.lens.y / Math.max(H, 1), bus.lens.radius / Math.max(H, 1), bus.lens.strength], 8);
+          data.set([bus.tint.value, Math.min(bus.overdrive.value + bus.pulse.value * 0.35, 1), bus.scroll.y / Math.max(H, 1), 0], 12);
           data.set([fx.applied ? fx.distortion : 1, fx.applied ? fx.hue : 0, 0, 0], 16);
           const t = bus.trail;
           const calm = 1 - bus.calm.value * 0.8;
@@ -96,7 +101,9 @@ export function BackgroundCanvas() {
         r.dispose();
         canvas.remove();
       };
-    })();
+    };
+
+    void mount(true);
 
     return () => {
       disposed = true;

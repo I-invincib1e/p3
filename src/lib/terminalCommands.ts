@@ -1,4 +1,4 @@
-import { contact, education, interests, navLinks, person } from '@/config/site';
+import { contact, education, experience, interests, navLinks, person } from '@/config/site';
 import { projects, kindLabels } from '@/config/projects';
 import { arsenal, groupMeta } from '@/config/arsenal';
 import { achievementList, hasDiscoveries, type AchievementId } from '@/lib/achievements';
@@ -31,11 +31,12 @@ const L = (text: string, tone: Tone = 'plain'): Line => ({ text, tone });
 const help: Line[] = [
   L('Available commands', 'accent'),
   L('  help                 this list'),
-  L('  about | whoami       the human behind the machine'),
-  L('  skills               the technical arsenal'),
-  L('  projects             selected experiments'),
-  L('  open <project>       open a project page'),
-  L('  contact | email      establish connection (email copies to clipboard)'),
+  L('  about | whoami       Rushikesh Pawar (Invi)'),
+  L('  experience           professional timeline'),
+  L('  skills               technical areas of experience & interest'),
+  L('  projects             all five featured builds'),
+  L('  open <project>       open a project page (weeber, nox, codesaathi…)'),
+  L('  contact | github     availability, GitHub, and note composer'),
   L('  goto <section>       jump to a section'),
   L('  lab [experiment]     list or launch a laboratory experiment'),
   L('  quality [mode]       auto | low | medium | high'),
@@ -49,7 +50,11 @@ const help: Line[] = [
 
 const secretLines = (got: Set<AchievementId>): Line[] => {
   if (!hasDiscoveries(got)) return [L('ls: /classified: Permission denied. For now.', 'err')];
-  return achievementList.filter((a) => got.has(a.id)).map((a) => L(`  ${a.log}`, 'muted'));
+  const found = achievementList.filter((a) => got.has(a.id));
+  return [
+    L(`${found.length} / ${achievementList.length} fragments recovered`, 'accent'),
+    ...found.map((a) => L(`  ${a.log}`, 'muted')),
+  ];
 };
 
 const jokes = [
@@ -66,7 +71,7 @@ const jokes = [
 const files: Record<string, Line[]> = {
   'about.txt': [L(person.bio.join(' '))],
   'interests.md': interests.map((i) => L(`- ${i.name}: ${i.note}`)),
-  'todo.txt': [L('1. Finish MCA'), L('2. Build CORTANA'), L('3. Sleep (deprecated)'), L('4. Fix bug introduced by step 3', 'muted')],
+  'todo.txt': [L('1. Finish MCA at Dr. Babasaheb Ambedkar Marathwada University'), L('2. Push Nox & AI agent experiments further'), L('3. Ship useful software & automations'), L('4. Sleep (deprecated)', 'muted')],
   'readme.txt': [L('There is a door marked /classified. It only opens once you have been somewhere you weren\'t told to go.', 'muted')],
   'lab_notes.txt': [
     L('- Particles feel the cursor, not each other. Real n-body would melt your laptop.'),
@@ -77,9 +82,37 @@ const files: Record<string, Line[]> = {
 };
 
 export const commandNames = [
-  'help', 'about', 'whoami', 'skills', 'projects', 'open', 'contact', 'email', 'goto', 'quality',
-  'sound', 'stats', 'reboot', 'secrets', 'ls', 'cat', 'clear', 'exit', 'date', 'echo', 'joke', 'lab',
+  'help', 'about', 'whoami', 'experience', 'skills', 'projects', 'open', 'contact', 'github', 'email', 'goto', 'quality',
+  'sound', 'stats', 'reboot', 'secrets', 'ls', 'cat', 'clear', 'exit', 'date', 'echo', 'joke', 'lab', 'invi',
 ];
+
+const argSources: Record<string, () => string[]> = {
+  open: () => projects.map((p) => p.slug),
+  lab: () => experiments.map((e) => e.id),
+  goto: () => ['hero', ...navLinks.map((n) => n.id)],
+  cd: () => ['hero', ...navLinks.map((n) => n.id)],
+  cat: () => Object.keys(files),
+  quality: () => ['auto', 'low', 'medium', 'high'],
+  sound: () => ['on', 'off'],
+};
+
+export function completeTerminalInput(raw: string): { replacement?: string; candidates: string[] } {
+  const trimmedStart = raw.trimStart();
+  const hasSpace = /\s/.test(trimmedStart);
+  if (!hasSpace) {
+    const q = trimmedStart.toLowerCase();
+    const matches = commandNames.filter((c) => c.startsWith(q));
+    return matches.length === 1 ? { replacement: `${matches[0]} `, candidates: matches } : { candidates: matches };
+  }
+  const spaceIdx = trimmedStart.search(/\s/);
+  const cmd = trimmedStart.slice(0, spaceIdx).toLowerCase();
+  const rest = trimmedStart.slice(spaceIdx).trimStart();
+  const source = argSources[cmd];
+  if (!source) return { candidates: [] };
+  const q = rest.toLowerCase();
+  const matches = source().filter((item) => item.toLowerCase().startsWith(q));
+  return matches.length === 1 ? { replacement: `${cmd} ${matches[0]}`, candidates: matches } : { candidates: matches };
+}
 
 export function runCommand(raw: string, ctx: TermCtx): Line[] | 'clear' {
   const input = raw.trim();
@@ -94,17 +127,32 @@ export function runCommand(raw: string, ctx: TermCtx): Line[] | 'clear' {
     case 'about':
     case 'whoami':
       return [
-        L(person.name, 'accent'),
+        L(`${person.name}  (alias: ${person.alias})`, 'accent'),
         L(person.title.join(' · ')),
-        L(person.tagline, 'muted'),
+        L(`${person.location} · ${person.availability}`, 'muted'),
         ...person.bio.map((b) => L(b)),
-        ...education.map((e) => L(`• ${e.degree} — ${e.status}`, 'muted')),
+        ...education.map((e) =>
+          L(`• ${e.degree} — ${e.status}${e.place ? ` (${e.place})` : ''}${e.highlight ? ` · ${e.highlight}` : ''}`, 'muted'),
+        ),
+      ];
+    case 'experience':
+    case 'exp':
+      return [
+        L('Professional experience', 'accent'),
+        ...experience.flatMap((e) => [
+          L(`${e.index}  ${e.role} — ${e.organization} (${e.period})`),
+          L(`    ${e.summary}`, 'muted'),
+        ]),
       ];
     case 'skills':
-      return (Object.keys(groupMeta) as (keyof typeof groupMeta)[]).flatMap((g) => [
-        L(groupMeta[g].label, 'accent'),
-        L('  ' + arsenal.filter((n) => n.group === g && !n.placeholder).map((n) => n.label).join('  ·  ')),
-      ]);
+    case 'areas':
+      return [
+        L('Technical areas of experience & interest (not proficiency claims)', 'muted'),
+        ...(Object.keys(groupMeta) as (keyof typeof groupMeta)[]).flatMap((g) => [
+          L(groupMeta[g].label, 'accent'),
+          L('  ' + arsenal.filter((n) => n.group === g && !n.placeholder).map((n) => n.label).join('  ·  ')),
+        ]),
+      ];
     case 'projects':
       return [
         ...projects.map((p) => L(`${p.index}  ${p.slug.padEnd(18)} ${kindLabels[p.kind].label}`)),
@@ -119,8 +167,29 @@ export function runCommand(raw: string, ctx: TermCtx): Line[] | 'clear' {
     }
     case 'contact':
     case 'social':
-      return [L(`email     ${contact.email}`), ...contact.socials.filter((s) => isReal(s.url)).map((s) => L(`${s.label.padEnd(10)}${s.url}`)), L('Type `email` to copy the address.', 'muted')];
+    case 'github': {
+      const hasEmail = isReal(contact.email);
+      const out: Line[] = [L(`status    ${person.availability}`, 'accent')];
+      if (hasEmail) out.push(L(`email     ${contact.email}`));
+      for (const s of contact.socials) {
+        if (isReal(s.url)) out.push(L(`${s.label.padEnd(10)}${s.url} (${s.handle})`));
+      }
+      out.push(
+        L(
+          hasEmail
+            ? 'Type `email` to copy the address.'
+            : 'Run `goto contact` to compose a note or visit GitHub directly.',
+          'muted',
+        ),
+      );
+      return out;
+    }
     case 'email':
+      if (!isReal(contact.email)) {
+        ctx.goSection('contact');
+        ctx.close();
+        return [L('Direct email is not published yet. Opening the contact note composer…', 'accent')];
+      }
       ctx.copy(contact.email);
       return [L(`Copied ${contact.email} to clipboard.`, 'ok')];
     case 'goto':
@@ -196,13 +265,23 @@ export function runCommand(raw: string, ctx: TermCtx): Line[] | 'clear' {
       return [];
     case 'sudo':
       ctx.unlock('sudo');
-      return [L(`${person.firstName.toLowerCase()} is not in the sudoers file. This incident will be reported.`, 'err')];
+      return [L(`${person.alias.toLowerCase()} is not in the sudoers file. This incident will be reported.`, 'err')];
+    case 'invi':
+    case 'alias':
+      return [
+        L(`${person.alias} — builder handle of ${person.name}.`, 'accent'),
+        L('GitHub: https://github.com/I-invincib1e', 'muted'),
+      ];
     case 'rm':
       return arg.includes('-rf') ? [L('Nice try. This portfolio has backups of its backups.', 'warn')] : [L('rm: permission denied (emotionally)', 'err')];
     case 'hire':
       ctx.goSection('contact');
       ctx.close();
-      return [L('Excellent decision. Routing you to contact…', 'ok')];
+      return [L('Open to job opportunities and freelance projects. Routing you to contact…', 'ok')];
+    case 'nox':
+      ctx.navigate('/projects/nox');
+      ctx.close();
+      return [L('Opening Nox — Telegram userbot & automation relay…', 'ok')];
     case 'cortana':
       return [L('CORTANA: "I am still a concept. But concepts are just software that hasn\'t compiled yet."', 'accent'), L('(Proposed project. No relation to any other assistant sharing the name.)', 'muted')];
     case 'coffee':
@@ -225,7 +304,7 @@ export function runCommand(raw: string, ctx: TermCtx): Line[] | 'clear' {
       return [L('pong — latency: 0ms (we are the same machine now)', 'ok')];
     case 'hello':
     case 'hi':
-      return [L(`Hello, human. I'm ${person.firstName}'s terminal. Type \`help\`.`, 'accent')];
+      return [L(`Hello, human. I'm ${person.alias}'s terminal. Type \`help\`.`, 'accent')];
     default:
       return [L(`command not found: ${cmd}. Type \`help\`.`, 'err')];
   }

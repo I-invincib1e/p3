@@ -1,16 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { useBus } from '@/lib/bus';
 import { useQuality } from '@/lib/quality';
+import { useReducedMotion } from '@/lib/motion';
 
 const INTERACTIVE = 'a, button, [role="button"], input, label, [data-cursor]';
 
 export function Cursor() {
   const bus = useBus();
   const { caps } = useQuality();
+  const reducedMotion = useReducedMotion();
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
-  const enabled = !caps.coarsePointer && !caps.reducedMotion;
+  const enabled = !caps.coarsePointer && !reducedMotion;
 
   useEffect(() => {
     if (!enabled) return;

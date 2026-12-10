@@ -45,11 +45,11 @@ export function ProjectOverlay({ project, origin, onClose }: Props) {
   const close = () => {
     if (closing.current) return;
     closing.current = true;
-    if (prefersReducedMotion()) return onClose();
+    if (prefersReducedMotion() || !panel.current) return onClose();
     openTl.current?.kill();
-    panel.current!.scrollTop = 0;
+    panel.current.scrollTop = 0;
     gsap.to('[data-ov="item"]', { opacity: 0, duration: 0.2 });
-    gsap.to(panel.current, { clipPath: insetFrom(panel.current!, origin), duration: 0.6, ease: 'expo.inOut' });
+    gsap.to(panel.current, { clipPath: insetFrom(panel.current, origin), duration: 0.6, ease: 'expo.inOut' });
     gsap.to('[data-ov="backdrop"]', { opacity: 0, duration: 0.5, delay: 0.15, onComplete: onClose });
   };
 
@@ -61,6 +61,7 @@ export function ProjectOverlay({ project, origin, onClose }: Props) {
       if (e.key === 'Escape') close();
       if (e.key === 'Tab' && panel.current) {
         const f = panel.current.querySelectorAll<HTMLElement>('button, a[href]');
+        if (f.length === 0) return;
         const first = f[0];
         const last = f[f.length - 1];
         if (e.shiftKey && document.activeElement === first) {
@@ -83,7 +84,7 @@ export function ProjectOverlay({ project, origin, onClose }: Props) {
 
   return createPortal(
     <div ref={root} className="fixed inset-0 z-[75] flex items-end justify-center md:items-center md:p-8" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
-      <div data-ov="backdrop" className="absolute inset-0 bg-obsidian/85 backdrop-blur-md" onClick={close} />
+      <div data-ov="backdrop" className="absolute inset-0 bg-obsidian/95" onClick={close} />
       <div
         ref={panel}
         className="relative grid max-h-[92vh] w-full max-w-6xl overflow-y-auto bg-obsidian-2 md:grid-cols-12"
@@ -91,7 +92,7 @@ export function ProjectOverlay({ project, origin, onClose }: Props) {
       >
         <div className="relative overflow-hidden md:col-span-7">
           <div data-ov="media" className="h-full">
-            <ShaderPreview mode={project.mode} image={project.image} className="aspect-[4/3] h-full md:aspect-auto md:min-h-[560px]" />
+            <ShaderPreview mode={project.mode} image={project.image} alt={project.imageAlt} className="aspect-[4/3] h-full md:aspect-auto md:min-h-[560px]" />
           </div>
         </div>
         <div className="flex flex-col gap-6 p-6 md:col-span-5 md:p-10">

@@ -112,6 +112,7 @@ export function ParticleUniverse({ params, pointer, running, resetSignal, captur
     scatter();
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
+    const unsub = store.subscribe(resize);
 
     const frame = (_: number, rawDt: number) => {
       if (resetRef.current) {
@@ -188,6 +189,7 @@ export function ParticleUniverse({ params, pointer, running, resetSignal, captur
       loopRef.current = null;
       captureRef.current = null;
       ro.disconnect();
+      unsub();
       gl.deleteBuffer(pBuf);
       gl.deleteBuffer(qBuf);
       gl.deleteProgram(pointProg);
