@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 
+const productionUrl = 'https://shader-rich-ai-devel-xvov.bolt.host';
+
 function setMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
   if (!el) {
@@ -16,7 +18,7 @@ export function useDocumentMeta(title: string, description: string) {
     setMeta('name', 'description', description);
     setMeta('property', 'og:title', title);
     setMeta('property', 'og:description', description);
-    setMeta('property', 'og:url', window.location.origin + window.location.pathname);
+    setMeta('property', 'og:url', productionUrl + window.location.pathname);
     setMeta('name', 'twitter:title', title);
     setMeta('name', 'twitter:description', description);
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -25,6 +27,6 @@ export function useDocumentMeta(title: string, description: string) {
       canonical.rel = 'canonical';
       document.head.appendChild(canonical);
     }
-    canonical.href = window.location.origin + window.location.pathname;
+    canonical.href = productionUrl + window.location.pathname;
   }, [title, description]);
 }
