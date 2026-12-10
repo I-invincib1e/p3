@@ -451,6 +451,7 @@ html.reduce-motion [data-animate] {
   transform: none;
 }
 
+.sketch-active-node { transition: x 0.3s cubic-bezier(0.16, 1, 0.3, 1), y 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
 .working-canvas { box-shadow: 0 20px 64px rgb(var(--obsidian) / 0.5); }
 .working-sketch { animation: working-note 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .sketch-connection { stroke-dasharray: 900; animation: sketch-draw 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }

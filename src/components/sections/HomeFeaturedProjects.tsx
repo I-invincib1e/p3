@@ -43,6 +43,7 @@ function FeaturedCard({
           ref={mediaRef}
           className={`editorial-plate relative transition-opacity duration-300 ${hidden ? 'opacity-0' : ''}`}
         >
+          <div data-work-image>
           <ShaderPreview
             mode={project.mode}
             image={project.image}
@@ -53,6 +54,7 @@ function FeaturedCard({
               project.motif === 'ghost' ? 'ghost-media' : ''
             }`}
           />
+          </div>
           <ProjectMotif motif={project.motif} />
           <span className="pointer-events-none absolute bottom-4 left-4 bg-obsidian/85 px-3 py-2 font-mono text-[9px] uppercase tracking-widest text-platinum-muted">Generative visual study · Not a product screenshot</span>
         </div>

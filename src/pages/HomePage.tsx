@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { useHomeMotion } from '@/lib/useHomeMotion';
+import { HomeJourney } from '@/components/sections/HomeJourney';
 import { useLocation } from 'react-router-dom';
 import { site } from '@/config/site';
 import { Hero } from '@/components/sections/Hero';
@@ -14,6 +16,8 @@ import { useBus } from '@/lib/bus';
 
 export function HomePage() {
   const bus = useBus();
+  const mainRef = useRef<HTMLElement>(null);
+  useHomeMotion(mainRef);
   const { hash } = useLocation();
   useDocumentMeta(site.title, site.description);
   useRevealOnScroll([]);
@@ -64,10 +68,12 @@ export function HomePage() {
   }, [bus]);
 
   return (
-    <main id="main" className="page-enter relative z-10">
+    <main ref={mainRef} id="main" className="page-enter relative z-10">
+      <div className="home-scroll-line pointer-events-none fixed inset-x-0 top-0 z-[80] h-[2px] origin-left bg-platinum/70" aria-hidden />
       <Hero />
       <HomeHighlights />
       <HomeFeaturedProjects />
+      <HomeJourney />
       <aside className="relative mx-5 border-y border-white/15 px-0 py-10 md:mx-10 md:py-12">
         <p className="eyebrow">04 / Curiosity, without a brief</p>
         <h2 className="mt-4 font-display text-3xl text-platinum md:text-4xl">Some ideas deserve a <em className="text-platinum-muted">place to play.</em></h2>
