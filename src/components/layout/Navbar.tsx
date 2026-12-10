@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Terminal as TerminalIcon } from 'lucide-react';
 import { contact, person, mainRoutes, siteRoutes, type SiteRouteItem } from '@/config/site';
@@ -17,6 +17,8 @@ function resolveCurrentRoute(pathname: string): SiteRouteItem {
 }
 
 export function Navbar() {
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -39,12 +41,21 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
+    drawer.current?.toggleAttribute('inert', !menuOpen);
     if (!menuOpen) return;
+    drawer.current?.querySelector<HTMLElement>('a[href], button')?.focus();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') { setMenuOpen(false); menuButton.current?.focus(); }
+      if (e.key === 'Tab' && drawer.current) {
+        const controls = [menuButton.current, ...Array.from(drawer.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, select'))].filter((element): element is HTMLElement => Boolean(element) && element!.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -96,6 +107,7 @@ export function Navbar() {
 
           {/* Zone 3: Minimal Menu / Close Trigger */}
           <button
+            ref={menuButton}
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
             aria-expanded={menuOpen}
@@ -121,9 +133,8 @@ export function Navbar() {
 
       {/* Full-Screen Architectural Slide-Out Navigation Drawer */}
       <div
+        ref={drawer}
         id="site-navigation-drawer"
-        role="dialog"
-        aria-modal="true"
         aria-label="Site navigation"
         aria-hidden={!menuOpen}
         className={`fixed inset-0 z-40 flex h-[100dvh] flex-col bg-[#060609] pt-14 transition-[transform,opacity] duration-300 ease-expo md:pt-16 ${
@@ -143,11 +154,11 @@ export function Navbar() {
                   const isHovered = previewRoute.id === item.id;
                   return (
                     <li key={item.id} className="border-b border-white/[0.07]">
-                      <button
-                        type="button"
+                      <Link
+                        to={item.route}
                         onMouseEnter={() => setPreviewRoute(item)}
                         onFocus={() => setPreviewRoute(item)}
-                        onClick={() => handleNavigate(item.route)}
+                        onClick={() => setMenuOpen(false)}
                         aria-current={isCurrent ? 'page' : undefined}
                         style={{ transitionDelay: menuOpen ? `${i * 25}ms` : '0ms' }}
                         className={`group flex w-full items-baseline justify-between gap-4 py-3 text-left transition-all duration-300 lg:py-3.5 ${
@@ -176,7 +187,7 @@ export function Navbar() {
                             aria-hidden
                           />
                         </span>
-                      </button>
+                      </Link>
                     </li>
                   );
                 })}

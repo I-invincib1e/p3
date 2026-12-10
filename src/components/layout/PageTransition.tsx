@@ -31,7 +31,7 @@ export function PageTransition({ children }: { children: (location: Location, re
     if (!waiting.current || readyKey.current !== target.current.key) return;
     const delay = Math.max(0, (earliest.current - performance.now()) / 1000);
     animation.current?.kill();
-    animation.current = gsap.timeline().to(line.current, { scaleX: 1, duration: delay, ease: 'power2.inOut' }).to(banner.current, { yPercent: -100, duration: 0.7, ease: 'power4.inOut', onComplete: () => { waiting.current = false; gsap.set(banner.current, { visibility: 'hidden', pointerEvents: 'none' }); } });
+    animation.current = gsap.timeline().to(line.current, { scaleX: 1, duration: delay, ease: 'power2.inOut' }).to(banner.current, { yPercent: -100, duration: 0.7, ease: 'power4.inOut', onComplete: () => { waiting.current = false; gsap.set(banner.current, { visibility: 'hidden', pointerEvents: 'none' }); const main = document.querySelector<HTMLElement>('main'); if (main) { main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); } } });
   }, []);
   const ready = useCallback(() => { readyKey.current = displayed.key; reveal(); }, [displayed.key, reveal]);
 
@@ -75,5 +75,5 @@ export function PageTransition({ children }: { children: (location: Location, re
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location, reduced, reboot]);
 
-  return <>{children(displayed, ready)}{createPortal(<div ref={banner} className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-8 bg-platinum px-5 text-obsidian" style={{ visibility: 'hidden' }} aria-hidden="true"><span className="font-mono text-[10px] uppercase tracking-[0.3em]">Personal portfolio</span><span className="font-display text-[clamp(2rem,7vw,6rem)]">{person.name}</span><div className="h-px w-48 bg-obsidian/15"><div ref={line} className="h-full w-full origin-left bg-obsidian" /></div><span className="font-mono text-[9px] uppercase tracking-[0.2em]">{displayed.pathname === '/' ? 'Opening the portfolio' : 'Entering / ' + displayed.pathname.split('/').filter(Boolean).join(' / ')}</span></div>, document.body)}</>;
+  return <>{children(displayed, ready)}{createPortal(<div ref={banner} className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-8 bg-platinum px-5 text-obsidian" style={{ visibility: 'hidden' }} aria-label="Page transition"><button type="button" onClick={() => { earliest.current = 0; reveal(); }} className="absolute right-5 top-5 min-h-[44px] border border-obsidian/30 px-4 text-sm text-obsidian">Skip animation</button><span className="font-mono text-[10px] uppercase tracking-[0.3em]">Personal portfolio</span><span className="font-display text-[clamp(2rem,7vw,6rem)]">{person.name}</span><div className="h-px w-48 bg-obsidian/15"><div ref={line} className="h-full w-full origin-left bg-obsidian" /></div><span className="font-mono text-[9px] uppercase tracking-[0.2em]">{displayed.pathname === '/' ? 'Opening the portfolio' : 'Entering / ' + displayed.pathname.split('/').filter(Boolean).join(' / ')}</span></div>, document.body)}</>;
 }

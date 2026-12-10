@@ -12,6 +12,8 @@ export function Collapsible({ id, open, children }: { id: string; open: boolean;
     <div
       ref={ref}
       id={id}
+      hidden={!open}
+      aria-hidden={!open}
       className={`grid transition-[grid-template-rows,opacity] duration-500 ease-spring ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
     >
       <div className="overflow-hidden">{children}</div>
@@ -56,7 +58,7 @@ export function ParamControls({
                 aria-checked={on}
                 aria-labelledby={`lab-${d.key}`}
                 onClick={() => onChange(d.key, on ? 0 : 1)}
-                className={`relative h-5 w-9 shrink-0 rounded-full border transition-colors duration-300 ${on ? 'border-violet-300/60 bg-violet-400/30' : 'border-white/20 bg-white/5'}`}
+                className={`relative min-h-[44px] min-w-[44px] shrink-0 rounded-full border transition-colors duration-300 ${on ? 'border-violet-300/60 bg-violet-400/30' : 'border-white/20 bg-white/5'}`}
               >
                 <span
                   className={`absolute top-0.5 h-3.5 w-3.5 rounded-full transition-transform duration-300 ease-spring ${on ? 'translate-x-[18px] bg-platinum' : 'translate-x-0.5 bg-platinum-muted'}`}
@@ -77,7 +79,7 @@ export function ParamControls({
                     type="button"
                     aria-pressed={v === i}
                     onClick={() => onChange(d.key, i)}
-                    className={`press border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors duration-300 ${
+                    className={`press min-h-[44px] border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors duration-300 ${
                       v === i ? 'border-violet-300/70 bg-violet-400/15 text-platinum' : 'border-white/10 text-platinum-muted hover:border-white/25 hover:text-platinum'
                     }`}
                   >
@@ -100,6 +102,7 @@ export function ParamControls({
               min={d.min}
               max={d.max}
               step={d.step}
+              aria-valuetext={d.fmt ? d.fmt(v) : String(v)}
               value={v}
               onChange={(e) => onChange(d.key, Number(e.target.value))}
             />

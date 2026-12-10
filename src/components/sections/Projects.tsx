@@ -57,6 +57,8 @@ function ProjectCard({ project, slot, hidden, onOpen }: { project: Project; slot
 
 export function Projects() {
   const [active, setActive] = useState<{ project: Project; origin: HTMLElement } | null>(null);
+  const [filter, setFilter] = useState('all');
+  const visibleProjects = projects.filter((project) => filter === 'all' || project.kind === filter);
   const githubProfile = contact.socials.find((s) => s.id === 'github');
 
   return (
@@ -92,8 +94,14 @@ export function Projects() {
           </div>
         </div>
 
+        <label className="mt-8 inline-flex flex-wrap items-center gap-4 text-sm text-platinum">Show projects
+          <select value={filter} onChange={(event) => setFilter(event.target.value)} className="min-h-[44px] border border-white/20 bg-obsidian-2 px-4 text-platinum">
+            <option value="all">All projects</option><option value="previous">Previous work</option><option value="experimental">Experiments</option><option value="concept">Concepts</option><option value="live">Live studies</option>
+          </select>
+        </label>
+        <p role="status" className="mt-3 text-sm text-platinum-muted">{visibleProjects.length} {visibleProjects.length === 1 ? 'project' : 'projects'} shown. All results are displayed—no automatic scrolling.</p>
         <div className="mt-12 grid gap-12 sm:mt-16 sm:gap-16 md:mt-20 md:grid-cols-12 md:gap-x-8 md:gap-y-20">
-          {projects.map((p, i) => (
+          {visibleProjects.map((p, i) => (
             <ProjectCard key={p.slug} project={p} slot={i} hidden={active?.project.slug === p.slug} onOpen={(origin) => setActive({ project: p, origin })} />
           ))}
         </div>
