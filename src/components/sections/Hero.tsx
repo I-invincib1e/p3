@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { createPortal } from 'react-dom';
 import { ArrowDownRight } from 'lucide-react';
 import { person } from '@/config/site';
 import { useBus } from '@/lib/bus';
@@ -15,6 +16,8 @@ export function Hero() {
   const reduced = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const nameRef = useRef<HTMLSpanElement>(null);
+  const openingRef = useRef<HTMLDivElement>(null);
+  const openingLineRef = useRef<HTMLDivElement>(null);
   const [run, setRun] = useState(0);
   const introRun = useRef<{ run: number; mode: IntroMode } | null>(null);
 
@@ -56,14 +59,16 @@ export function Hero() {
       if (mode === 'none') { bus.intro.value = 1; return; }
       const duration = mode === 'short' ? 0.35 : 0.7;
       gsap.fromTo(bus.intro, { value: 0.35 }, { value: 1, duration, ease: 'power3.out' });
-      gsap.fromTo('.hero-opening', { visibility: 'visible', clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 100% 0%)', duration, ease: 'power4.inOut', onComplete: () => { gsap.set('.hero-opening', { visibility: 'hidden' }); } });
+      const hold = mode === 'short' ? 0.2 : 0.65;
+      gsap.fromTo(openingLineRef.current, { scaleX: 0 }, { scaleX: 1, duration: hold, ease: 'power2.out' });
+      gsap.fromTo(openingRef.current, { visibility: 'visible', clipPath: 'inset(0% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 100% 0%)', delay: hold, duration, ease: 'power4.inOut', onComplete: () => { gsap.set(openingRef.current, { visibility: 'hidden' }); } });
       gsap.fromTo('.hero-identity', { y: 32 }, { y: 0, duration: 0.6, ease: 'power3.out' });
     }, sectionRef);
     return () => { ctx.revert(); bus.intro.value = 1; };
   }, [bus, reduced, run]);
 
-  return <section ref={sectionRef} id="hero" data-tint="0.08" className="cinematic-hero relative flex flex-col px-5 pb-6 pt-24 sm:px-7 md:px-10 md:pt-28" aria-label="Introduction">
-    <div className="hero-opening pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-platinum text-obsidian" style={{ visibility: 'hidden' }} aria-hidden="true"><span className="font-mono text-xs uppercase tracking-[0.3em]">Rushikesh Pawar / Portfolio</span></div>
+  return <section ref={sectionRef} id="hero" data-tint="0.08" className="cinematic-hero relative flex flex-col px-5 pb-6 pt-20 sm:px-7 md:px-10 md:pt-24" aria-label="Introduction">
+    {createPortal(<div ref={openingRef} className="hero-opening pointer-events-none fixed inset-0 z-[200] flex flex-col items-center justify-center gap-8 bg-platinum text-obsidian" style={{ visibility: 'hidden' }} aria-hidden="true"><span className="font-mono text-[10px] uppercase tracking-[0.3em]">Personal portfolio</span><span className="font-display text-[clamp(2rem,7vw,6rem)]">{person.name}</span><div className="h-px w-48 bg-obsidian/15"><div ref={openingLineRef} className="h-full w-full origin-left bg-obsidian" /></div><span className="font-mono text-[9px] uppercase tracking-[0.2em]">Opening the portfolio</span></div>, document.body)}
     <div className="flex items-center justify-between gap-6 border-b border-white/15 pb-4"><span className="eyebrow">Personal portfolio / Invi</span><span className="hidden max-w-xs text-right text-[11px] text-platinum-muted sm:block">{person.availability}</span></div>
     <HeroSignalField />
     <div className="hero-identity relative z-10">
