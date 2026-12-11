@@ -41,9 +41,11 @@
 - **SEO/AI discoverability (implemented):** generated `sitemap.xml`, `robots.txt`, `llms.txt`, page-specific metadata, readable summaries + nav links for all 15 pages for non-JS crawlers; regenerated at publish.
 - All preferences in localStorage; no backend. Production build and TS checks pass.
 - **Project rename (user):** "Weeber" → **"Vent"** everywhere (names, descriptions, captions, search, addresses with old links preserved); whether description/contribution content changes is unconfirmed.
+- **LAB reusability audit (new direction, no changes made yet):** goal is assessing whether LAB examples and the design system are genuinely usable by others. Plan: (1) classify each example as Ready to copy / Requires setup / Showcase only, identifying missing helpers/styling and preview-vs-copy mismatches; (2) audit design system — separate personal brand choices (colours, fonts) from reusable foundations; (3) check accessibility, loading failures, demanding artwork, and reuse permissions/licensing; (4) produce a prioritised readiness report with smallest changes for the strongest examples. Recommendation: smaller dependable collection first, honest labels over claiming everything production-ready.
 
 ## Open questions & assumptions
 
+- **LAB reuse licensing (blocking audit framing):** should people freely reuse original examples commercially, or is LAB primarily an educational showcase? Awaiting user decision.
 - **Vent rename:** does it include changed description/contribution text, or name-only? Awaiting user answer.
 - **LAB fixes pending implementation/verification:** text-overlay toggle behaviour, category persistence (explicit reset identified), full LAB audit — phones currently get a curated subset rather than full collection; check keyboard access, preview switching failure recovery, favourites/search edge cases.
 - Browser verification still needed for: intro/wipe timing feel, rapid-navigation behaviour, contextual banner text correctness, hero name fit on full desktop screens + mobile widths.
@@ -51,3 +53,4 @@
 - Awaiting real bio, project details, social links (placeholders in use).
 - Runtime unverified: all six lab experiments on phone + desktop (esp. Artificial Life drawing, Geometry Engine drag); new scroll interactions and canvas stage inspection untested.
 - SEO additions not yet browser-verified; republish needed for sitemap/robots/llms.txt to go live.
+- Reusability unknowns: several LAB backgrounds depend on portfolio-specific artwork helpers and styling — self-containment of each example unverified; design system documented vs.…
