@@ -3393,7 +3393,103 @@ Composition-level blocks (Hero, HomeHighlights, HomeFeaturedProjects, HomeJourne
 
 ---
 
-## Audit notes (factual summary, no benchmarks)
+## Audit notes
+
+### A. Bundle sizes (measured from `vite build`)
+
+JavaScript chunks (minified / gzip):
+
+| Chunk | Raw | Gzip | Notes |
+| --- | --- | --- | --- |
+| `vendor-three` | 473.96 kB | 119.69 kB | three.js; loads with the hero/lab routes only |
+| `vendor-react` | 163.17 kB | 53.52 kB | react + react-dom + router; on every page |
+| `vendor-gsap` | 114.55 kB | 45.32 kB | GSAP + ScrollTrigger; on every page (page wipes) |
+| `index` (entry) | 141.97 kB | 48.07 kB | app shell, BackgroundCanvas, providers, HomePage |
+| `labLibrary` | 114.81 kB | 35.56 kB | 62 LAB item configs + code generators; LAB routes only |
+| `LabPage` | 94.85 kB | 24.75 kB | interface-collection route |
+| `DesignSystemPage` | 27.94 kB | 7.35 kB | |
+| `WorkflowsPage` | 22.43 kB | 7.48 kB | |
+| `MentalOS` | 22.35 kB | 7.22 kB | |
+| `SolarPlanet3D` | 15.81 kB | 6.46 kB | raw three.js loop; LAB solar previews |
+| `ContactPage` | 12.49 kB | 4.31 kB | |
+| `AboutPage` | 10.88 kB | 3.53 kB | |
+| `PortfolioBackdropsPreviews` | 9.54 kB | 3.61 kB | LAB previews, direct rAF ticks |
+| `Laboratory` | 9.54 kB | 3.67 kB | experiments route section |
+| `vendor-icons` | 9.63 kB | 3.61 kB | lucide-react tree |
+| `SpaceGeometryPlate` | 7.73 kB | 2.33 kB | |
+| `ProjectPage` | 5.35 kB | 1.92 kB | |
+| `GeometryEngine` | 4.55 kB | 2.21 kB | lazy three.js experiment |
+| `LabOverviewPage` | 3.77 kB | 1.65 kB | |
+| `LabPanels` | 2.80 kB | 1.20 kB | |
+| `SubpageShell` | 2.64 kB | 1.24 kB | |
+| misc (`SectionHeading`, `ChapterEyebrow`, `types`) | ~2.3 kB | ~1.3 kB | |
+| **JS total (all chunks)** | **~1,245 kB** | **~387 kB** | never loaded at once; see critical path below |
+
+Other assets:
+
+| Asset | Size | Notes |
+| --- | --- | --- |
+| `index.css` | 87.05 kB / 16.14 kB gzip | includes Tailwind base/utilities + all keyframes |
+| `index.html` | 3.86 kB / 1.38 kB gzip | |
+| 8 planet textures | 520–853 kB each (~5.2 MB total) | lazy-loaded per planet; eager only for the sun |
+| project images, OG image | (see `src/assets/images/`) | lazy; not on critical path |
+
+Estimated initial critical path (home page, gzip): `vendor-react` + `vendor-gsap` + `vendor-icons` + `index` + `index.css` ≈ **166 kB**. `vendor-three` (119.69 kB gzip) is fetched only when `HeroScene` mounts; `labLibrary`/`LabPage` only on LAB routes.
+
+Audit observations (factual):
+
+- `vendor-three` at 473.96 kB raw is the single largest chunk; it is already code-split but loads for every route that touches R3F or raw three (`HeroScene`, `SolarPlanet3D`, `GeometryEngine`). The hero is the landing view, so first-time visitors pay it.
+- `vendor-gsap` is in the initial path because `PageTransition` (page wipes) needs it before first paint of any route.
+- The 8 planet JPGs total ≈ 5.2 MB; only the sun is `loading="eager"` (`PlanetSphere`), the rest lazy-decode. This is the heaviest byte cost on image-heavy pages and the first candidate for compression / AVIF.
+
+### B. Shader compilation workload
+
+GPU-side compile/link **times were not measured** — this sandbox has no GPU or browser, and shader compilation cost is device- and driver-dependent. No benchmark numbers are claimed. What is verifiable from source is the *compile workload* (how many programs, when):
+
+| Shader program | Source | When compiled | Approx. cost drivers |
+| --- | --- | --- | --- |
+| `backgroundFrag` (WebGL) | `fragments.glsl.ts` | BackgroundCanvas mount, if WebGL path | fbm up to 6 octaves × 4 evaluations/px + 8 trail rotations |
+| `backgroundWGSL` (WebGPU) | `background.wgsl.ts` | BackgroundCanvas mount, WebGPU path (`createRenderPipelineAsync`) | same math; compiled async |
+| `fullscreenVert` | `fragments.glsl.ts` | with every `createFragmentRenderer` | trivial |
+| `previewFrag` | `fragments.glsl.ts` | **per `ShaderPreview` instance** (each card/preview compiles its own program) | 5 mode branches compiled once; runtime branch is uniform-selected |
+| `sculptureVert`/`sculptureFrag` | `sculpture.glsl.ts` | hero Canvas init | 3-octave simplex noise × 3 displacement evaluations/vertex (normal reconstruction); vertex count = icosahedron detail from tier (18/40/72) |
+| `particlesVert`/`particlesFrag` | `sculpture.glsl.ts` | hero Canvas init | trivial per-vertex; 500–2,800 points |
+| `liquidFrag`, `horizonFrag` | `lab/shaders.glsl.ts` | when that LAB experiment is first opened | liquid: 3 fbm evals + normal reconstruction (2 extra fbm); horizon: 3-layer starfield + 2 disk evals |
+| `pointVert`/`pointFrag`/`fadeFrag` | `lab/ParticleUniverse.tsx` | Particle Universe open | trivial |
+| geometry `vert`/`frag` | `lab/GeometryEngine.tsx` | Geometry Engine open | exact surface re-evaluated 3× per vertex for normals; grid 16²–260² |
+
+Compile-count behaviour worth auditing:
+
+- `useShaderCanvas` compiles one program per mounted canvas. On a Work/LAB page with N visible `ShaderPreview` cards, that is N compilations of the same `previewFrag` (identical GLSL, N contexts → no program sharing). Contexts are disposed on unmount, so scroll churn re-compiles.
+- Failure paths are cheap and safe: compile errors surface as `status: 'failed'` and fall back to an image or CSS gradient — no retry loops.
+- Recommendation for measurement (needs a real browser): record `performance.now()` around `createFragmentRenderer` and around `device.createRenderPipelineAsync` awaited promise, on target GPUs; log via the existing hidden terminal or a temporary `console.time`.
+
+### C. Framerate targets (derived from code constants)
+
+These are the targets the code actually enforces — not aspirations:
+
+| Surface / condition | Target | Enforced by |
+| --- | --- | --- |
+| Background canvas, auto or manual medium/high tier | 60 fps | `tierSettings[.].fpsCap = 60` |
+| Background canvas, low tier | 30 fps | `tierSettings.low.fpsCap = 30` |
+| Background canvas, software-GL devices | ≤ 30 fps at dpr 1 | `softwareTierSettings` |
+| Background canvas, reduced motion | 12 fps (time frozen; only static frame churn) | `fpsCap: () => (bus.reducedMotion ? 12 : …)` |
+| ShaderPreview / LAB shader experiments | tier fpsCap (30/60/60) | `useShaderCanvas` → `createLoop` |
+| Particle Universe (CPU sim) | tier fpsCap; particle budget 5k/12k/20k | `MAX[store.get().tier]` |
+| Geometry Engine | tier fpsCap; grid ≤ 260² | `detail` param clamp |
+| All loops, hidden tab | 0 work | `document.hidden` skip in `createLoop` |
+| Bus smoothing tick | 60 fps (uncapped rAF), trail sampled every ≥ 45 ms | `bus.tsx` |
+
+Auto-governor behaviour (auto mode only): the background loop's measured FPS feeds `reportFps` — two consecutive samples below 47 fps downgrade the tier, six consecutive samples above 57 fps upgrade toward the device's ceiling (`low` for software-GL, `medium` for coarse pointers, else `high`), with a 3-sample cooldown after any switch. Motion preference (`sp:motion` → `reduce`/`full`) independently clamps or freezes animation regardless of tier.
+
+Suggested acceptance targets for the audit (recommendations, not measured):
+
+- Background canvas: sustained ≥ 55 fps at medium tier on mid-range discrete GPU; ≥ 30 fps at low tier on 4-core mobile.
+- Hero R3F scene: ≥ 55 fps at high tier (72-detail sculpture + 2,800 particles); consider measuring frame GPU time, since vertex displacement runs 3 simplex evaluations per vertex.
+- LAB shader experiments: ≥ 30 fps at low tier on integrated graphics (`liquidFrag` and `horizonFrag` are the heaviest fragment workloads in the app).
+- Interaction latency: pointer → uniform upload is same-frame for the bus (no throttle beyond the 45 ms trail sampling), so visible response should stay under one frame at the target rate.
+
+### D. Structural facts (factual summary, no benchmarks)
 
 - Exactly **one R3F canvas** (hero), **one persistent fullscreen fragment canvas** (background, WebGPU-first), and **one live LAB experiment canvas at a time**; all other WebGL usage is viewport-gated `ShaderPreview` instances that dispose their GL contexts on unmount.
 - All rAF loops flow through `createLoop` (fps cap, hidden-tab skip, dt clamp) except: the bus smoothing tick, `useParallax`, `PlanetSphere` scroll drift (rAF-throttled listener), LAB preview panels' direct ticks, and `SolarPlanet3D`'s own three.js loop.
