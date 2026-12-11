@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, Fragment } from 'react';
 import { ArrowUpRight, GitBranch } from 'lucide-react';
 import { projects, type Project } from '@/config/projects';
 import { contact, githubRepos } from '@/config/site';
@@ -8,8 +8,11 @@ import { SectionHeading } from '@/components/ui/SectionHeading';
 import { KindBadge } from '@/components/ui/KindBadge';
 import { ProjectMotif } from '@/components/ui/ProjectMotif';
 import { ProjectOverlay } from '@/components/ui/ProjectOverlay';
+import { WorkFilmstrip } from '@/components/sections/WorkFilmstrip';
+import { WorkSpecIndex } from '@/components/sections/WorkSpecIndex';
 import { HorizonPlanet } from '@/gfx/planets/PlanetSphere';
 import { useBus } from '@/lib/bus';
+import { WORK_VIEW_MODES, type WorkViewMode } from '@/lib/workGallery';
 
 const SECTION_TINT = 0.35;
 
@@ -58,7 +61,9 @@ function ProjectCard({ project, slot, hidden, onOpen }: { project: Project; slot
 export function Projects() {
   const [active, setActive] = useState<{ project: Project; origin: HTMLElement } | null>(null);
   const [filter, setFilter] = useState('all');
+  const [viewMode, setViewMode] = useState<WorkViewMode>('grid');
   const visibleProjects = projects.filter((project) => filter === 'all' || project.kind === filter);
+  const activeModeDef = WORK_VIEW_MODES.find((m) => m.id === viewMode) ?? WORK_VIEW_MODES[0];
   const githubProfile = contact.socials.find((s) => s.id === 'github');
 
   return (
@@ -94,17 +99,95 @@ export function Projects() {
           </div>
         </div>
 
-        <label className="mt-8 inline-flex flex-wrap items-center gap-4 text-sm text-platinum">Show projects
-          <select value={filter} onChange={(event) => setFilter(event.target.value)} className="min-h-[44px] border border-white/20 bg-obsidian-2 px-4 text-platinum">
-            <option value="all">All projects</option><option value="previous">Previous work</option><option value="experimental">Experiments</option><option value="concept">Concepts</option><option value="live">Live studies</option>
-          </select>
-        </label>
-        <p role="status" className="mt-3 text-sm text-platinum-muted">{visibleProjects.length} {visibleProjects.length === 1 ? 'project' : 'projects'} shown. All results are displayed—no automatic scrolling.</p>
-        <div className="mt-12 grid gap-12 sm:mt-16 sm:gap-16 md:mt-20 md:grid-cols-12 md:gap-x-8 md:gap-y-20">
-          {visibleProjects.map((p, i) => (
-            <ProjectCard key={p.slug} project={p} slot={i} hidden={active?.project.slug === p.slug} onOpen={(origin) => setActive({ project: p, origin })} />
-          ))}
+        {/* Control Rail: 01 || 02 || 03 View Switcher + Category Filter */}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-y border-white/[0.09] py-3.5">
+          <div role="group" aria-label="Case study view mode" className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+            {WORK_VIEW_MODES.map((mode, idx) => {
+              const isSelected = viewMode === mode.id;
+              return (
+                <Fragment key={mode.id}>
+                  {idx > 0 && (
+                    <span aria-hidden="true" className="select-none px-1 font-mono text-[11px] text-white/20">
+                      ||
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setViewMode(mode.id)}
+                    aria-pressed={isSelected}
+                    title={mode.description}
+                    className={`relative inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap px-2.5 font-mono text-[11px] uppercase tracking-[0.18em] transition-colors duration-150 focus-visible:outline-1 focus-visible:outline-violet-300 ${
+                      isSelected
+                        ? 'text-platinum'
+                        : 'text-platinum-dim hover:text-platinum-muted'
+                    }`}
+                  >
+                    <span className={`tabular-nums ${isSelected ? 'text-violet-300' : 'text-inherit'}`}>
+                      {mode.code}
+                    </span>
+                    <span>{mode.shortLabel}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-x-2.5 bottom-1.5 h-[1.5px] origin-left bg-violet-300 transition-transform duration-200 ${
+                        isSelected ? 'scale-x-100' : 'scale-x-0'
+                      }`}
+                    />
+                  </button>
+                </Fragment>
+              );
+            })}
+          </div>
+
+          <label className="inline-flex flex-wrap items-center gap-3 font-mono text-[11px] uppercase tracking-[0.18em] text-platinum-muted">
+            <span>Filter</span>
+            <select
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+              className="min-h-[44px] border border-white/20 bg-obsidian-2 px-3.5 font-sans text-sm normal-case tracking-normal text-platinum"
+            >
+              <option value="all">All projects</option>
+              <option value="previous">Previous work</option>
+              <option value="experimental">Experiments</option>
+              <option value="concept">Concepts</option>
+              <option value="live">Live studies</option>
+            </select>
+          </label>
         </div>
+
+        <p role="status" className="mt-3 font-mono text-[11px] tracking-[0.06em] text-platinum-muted">
+          {visibleProjects.length} {visibleProjects.length === 1 ? 'study' : 'studies'} · View {activeModeDef.code} ({activeModeDef.label})
+        </p>
+
+        {viewMode === 'grid' && (
+          <div className="mt-12 grid gap-12 sm:mt-16 sm:gap-16 md:mt-20 md:grid-cols-12 md:gap-x-8 md:gap-y-20">
+            {visibleProjects.map((p, i) => (
+              <ProjectCard
+                key={p.slug}
+                project={p}
+                slot={i}
+                hidden={active?.project.slug === p.slug}
+                onOpen={(origin) => setActive({ project: p, origin })}
+              />
+            ))}
+          </div>
+        )}
+
+        {viewMode === 'filmstrip' && (
+          <WorkFilmstrip
+            projects={visibleProjects}
+            hiddenSlug={active?.project.slug}
+            sectionTint={SECTION_TINT}
+            onOpen={(project, origin) => setActive({ project, origin })}
+          />
+        )}
+
+        {viewMode === 'index' && (
+          <WorkSpecIndex
+            projects={visibleProjects}
+            sectionTint={SECTION_TINT}
+            onOpen={(project, origin) => setActive({ project, origin })}
+          />
+        )}
 
         {/* Verified GitHub Open Source Rail */}
         <div className="mt-20 border-t border-white/[0.09] pt-12 sm:mt-24 sm:pt-14" data-animate>

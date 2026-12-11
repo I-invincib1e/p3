@@ -4,6 +4,8 @@ import { common } from '@/gfx/shaders/fragments.glsl';
 import { createLoop, type Loop } from '@/lib/loop';
 import { useQualityStore } from '@/lib/quality';
 import { useBus } from '@/lib/bus';
+import { perfStore } from '@/lib/perf';
+import { observeResize } from '@/lib/safeResizeObserver';
 
 const MAX = { low: 5000, medium: 12000, high: 20000 } as const;
 
@@ -43,22 +45,28 @@ function link(gl: WebGLRenderingContext, vs: string, fs: string) {
 }
 
 export function ParticleUniverse({ params, pointer, running, resetSignal, captureRef, onStatus }: ExperimentProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const loopRef = useRef<Loop | null>(null);
+  const runningRef = useRef(running);
+  runningRef.current = running;
   const resetRef = useRef(false);
   const store = useQualityStore();
   const bus = useBus();
 
   useEffect(() => {
-    const canvas = canvasRef.current!;
-    const gl = store.get().caps.webgl ? canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true }) : null;
-    let pointProg: WebGLProgram;
-    let fadeProg: WebGLProgram;
-    try {
-      if (!gl) throw new Error('no webgl');
-      pointProg = link(gl, pointVert, pointFrag);
-      fadeProg = link(gl, fadeVert, fadeFrag);
-    } catch {
+    const host = hostRef.current;
+    if (!host) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'absolute inset-0 block h-full w-full';
+    host.appendChild(canvas);
+
+    const gl = store.get().caps.webgl
+      ? canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true })
+      : null;
+
+    if (!gl || gl.isContextLost()) {
+      canvas.remove();
       onStatus('failed');
       return;
     }
@@ -67,9 +75,50 @@ export function ParticleUniverse({ params, pointer, running, resetSignal, captur
     const pos = new Float32Array(N * 2);
     const vel = new Float32Array(N * 2);
     const data = new Float32Array(N * 3);
+    const quadVerts = new Float32Array([-1, -1, 3, -1, -1, 3]);
     let aspect = 1;
     let dpr = 1;
     let t = 0;
+    let contextLost = false;
+
+    let pointProg: WebGLProgram | null = null;
+    let fadeProg: WebGLProgram | null = null;
+    let pBuf: WebGLBuffer | null = null;
+    let qBuf: WebGLBuffer | null = null;
+    let aP = -1;
+    let aQ = -1;
+    let uAspect: WebGLUniformLocation | null = null;
+    let uSize: WebGLUniformLocation | null = null;
+    let uHue: WebGLUniformLocation | null = null;
+    let uA: WebGLUniformLocation | null = null;
+
+    const initResources = () => {
+      pointProg = link(gl, pointVert, pointFrag);
+      fadeProg = link(gl, fadeVert, fadeFrag);
+      pBuf = gl.createBuffer();
+      qBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, qBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, quadVerts, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+      aP = gl.getAttribLocation(pointProg, 'aP');
+      aQ = gl.getAttribLocation(fadeProg, 'aQ');
+      uAspect = gl.getUniformLocation(pointProg, 'uAspect');
+      uSize = gl.getUniformLocation(pointProg, 'uSize');
+      uHue = gl.getUniformLocation(pointProg, 'uHue');
+      uA = gl.getUniformLocation(fadeProg, 'uA');
+      gl.enable(gl.BLEND);
+    };
+
+    try {
+      initResources();
+    } catch {
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.remove();
+      onStatus('failed');
+      return;
+    }
+    perfStore.trackContext('webgl', 1);
 
     const scatter = () => {
       for (let i = 0; i < N; i++) {
@@ -80,41 +129,53 @@ export function ParticleUniverse({ params, pointer, running, resetSignal, captur
         vel[i * 2] = -Math.sin(a) * 0.25;
         vel[i * 2 + 1] = Math.cos(a) * 0.25;
       }
-      gl.clearColor(0.027, 0.027, 0.04, 1);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (!contextLost && !gl.isContextLost()) {
+        gl.clearColor(0.027, 0.027, 0.04, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+      }
     };
-
-    const pBuf = gl.createBuffer();
-    const qBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, qBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, pBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
-    const aP = gl.getAttribLocation(pointProg, 'aP');
-    const aQ = gl.getAttribLocation(fadeProg, 'aQ');
-    const uAspect = gl.getUniformLocation(pointProg, 'uAspect');
-    const uSize = gl.getUniformLocation(pointProg, 'uSize');
-    const uHue = gl.getUniformLocation(pointProg, 'uHue');
-    const uA = gl.getUniformLocation(fadeProg, 'uA');
-    gl.enable(gl.BLEND);
 
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, store.settings().dpr);
-      const rect = canvas.getBoundingClientRect();
+      const rect = host.getBoundingClientRect();
       canvas.width = Math.max(2, Math.floor(rect.width * dpr));
       canvas.height = Math.max(2, Math.floor(rect.height * dpr));
-      gl.viewport(0, 0, canvas.width, canvas.height);
       aspect = canvas.width / canvas.height;
+      if (contextLost || gl.isContextLost()) return;
+      gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0.027, 0.027, 0.04, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
     };
     resize();
     scatter();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
+    const unobserve = observeResize(host, resize);
     const unsub = store.subscribe(resize);
 
+    const onContextLost = (ev: Event) => {
+      ev.preventDefault();
+      contextLost = true;
+      pointProg = null;
+      fadeProg = null;
+      pBuf = null;
+      qBuf = null;
+      loopRef.current?.pause();
+    };
+    const onContextRestored = () => {
+      if (gl.isContextLost()) return;
+      try {
+        initResources();
+        contextLost = false;
+        resize();
+        if (runningRef.current) loopRef.current?.resume();
+      } catch (e) {
+        console.warn('ParticleUniverse context restore failed', e);
+      }
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost, false);
+    canvas.addEventListener('webglcontextrestored', onContextRestored, false);
+
     const frame = (_: number, rawDt: number) => {
+      if (contextLost || !pointProg || !fadeProg || !pBuf || !qBuf || gl.isContextLost()) return;
       if (resetRef.current) {
         resetRef.current = false;
         scatter();
@@ -180,32 +241,49 @@ export function ParticleUniverse({ params, pointer, running, resetSignal, captur
       gl.drawArrays(gl.POINTS, 0, n);
     };
 
-    loopRef.current = createLoop(frame, { fpsCap: () => store.settings().fpsCap });
-    captureRef.current = () => canvas.toDataURL('image/png');
+    loopRef.current = createLoop(frame, {
+      id: 'lab-particle-universe',
+      kind: 'experiment',
+      priority: 'experiment',
+      fpsCap: () => store.settings().fpsCap,
+    });
+    captureRef.current = () => (contextLost || gl.isContextLost() ? null : canvas.toDataURL('image/png'));
     onStatus('ready');
 
     return () => {
       loopRef.current?.stop();
       loopRef.current = null;
       captureRef.current = null;
-      ro.disconnect();
+      unobserve();
       unsub();
-      gl.deleteBuffer(pBuf);
-      gl.deleteBuffer(qBuf);
-      gl.deleteProgram(pointProg);
-      gl.deleteProgram(fadeProg);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.removeEventListener('webglcontextlost', onContextLost, false);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored, false);
+      if (!contextLost && !gl.isContextLost()) {
+        if (pBuf) gl.deleteBuffer(pBuf);
+        if (qBuf) gl.deleteBuffer(qBuf);
+        if (pointProg) gl.deleteProgram(pointProg);
+        if (fadeProg) gl.deleteProgram(fadeProg);
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      }
+      canvas.remove();
+      perfStore.trackContext('webgl', -1);
     };
   }, [store, bus, params, pointer, captureRef, onStatus]);
 
   useEffect(() => {
-    if (running) loopRef.current?.start();
-    else loopRef.current?.stop();
+    const loop = loopRef.current;
+    if (!loop) return;
+    if (running) {
+      if (loop.getState() === 'paused') loop.resume();
+      else loop.start();
+    } else if (loop.getState() === 'running') {
+      loop.pause();
+    }
   }, [running]);
 
   useEffect(() => {
     if (resetSignal) resetRef.current = true;
   }, [resetSignal]);
 
-  return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />;
+  return <div ref={hostRef} className="absolute inset-0 h-full w-full" />;
 }

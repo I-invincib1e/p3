@@ -1,5 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import type { Params } from '@/gfx/lab/types';
+import { createLoop, resolvePriorityFpsCap } from '@/lib/loop';
+import { useReducedMotion } from '@/lib/motion';
 
 /* ========================= DATA DISPLAY (3) ========================= */
 
@@ -9,7 +11,7 @@ export function MetricLedgerPreview({ params }: { params: Params }) {
     { label: 'Voice Turn Latency', value: '665 ms', delta: '-38% p95' },
     { label: 'Storefront Sync', value: '99.94%', delta: '+0.4% SLA' },
     { label: 'CET Percentile', value: '93 %ile', delta: 'BAMU MCA' },
-    { label: 'Lab Modules', value: '62 Live', delta: '9 categories' },
+    { label: 'Lab Modules', value: '67 Live', delta: '9 categories' },
   ].slice(0, cols);
 
   const gridMap: Record<number, string> = {
@@ -191,20 +193,28 @@ export function SparklineTelemetryPreview({ params }: { params: Params }) {
 /* ========================= SPACE GEOMETRY (4) ========================= */
 
 export function SiderealAstrolabePreview({ params }: { params: Params }) {
+  const reducedMotion = useReducedMotion();
   const [pointerAngle, setPointerAngle] = useState(32);
   const [spinDeg, setSpinDeg] = useState(0);
 
   useEffect(() => {
-    if (params.speed <= 0) return;
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (now: number) => {
-      setSpinDeg(((now - t0) * 0.015 * params.speed) % 360);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [params.speed]);
+    if (params.speed <= 0 || reducedMotion) return;
+    let deg = 0;
+    const loop = createLoop(
+      (_, dt) => {
+        deg = (deg + dt * 15 * params.speed) % 360;
+        setSpinDeg(deg);
+      },
+      {
+        id: 'lab-preview-astrolabe',
+        kind: 'preview',
+        priority: 'preview',
+        fpsCap: () => resolvePriorityFpsCap(30, 'preview'),
+      },
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [params.speed, reducedMotion]);
 
   const tickCount = Math.round(params.ticks);
   const ticks = Array.from({ length: tickCount }, (_, i) => i * (360 / tickCount));
@@ -274,18 +284,27 @@ function lissajousPoints(fx: number, fy: number, phase: number) {
 }
 
 export function HarmonicWaveguidePreview({ params }: { params: Params }) {
+  const reducedMotion = useReducedMotion();
   const [phase, setPhase] = useState(0);
 
   useEffect(() => {
-    if (params.speed <= 0) return;
-    let raf = 0;
-    const tick = (now: number) => {
-      setPhase(now * 0.0007 * params.speed);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [params.speed]);
+    if (params.speed <= 0 || reducedMotion) return;
+    let elapsed = 0;
+    const loop = createLoop(
+      (_, dt) => {
+        elapsed += dt * 0.7 * params.speed;
+        setPhase(elapsed);
+      },
+      {
+        id: 'lab-preview-waveguide',
+        kind: 'preview',
+        priority: 'preview',
+        fpsCap: () => resolvePriorityFpsCap(30, 'preview'),
+      },
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [params.speed, reducedMotion]);
 
   const ribbons = Math.round(params.ribbons);
   const fx = Math.round(params.freqX);
@@ -315,17 +334,27 @@ export function HarmonicWaveguidePreview({ params }: { params: Params }) {
 }
 
 export function PulsarLatticePreview({ params }: { params: Params }) {
+  const reducedMotion = useReducedMotion();
   const [pulse, setPulse] = useState(0);
 
   useEffect(() => {
-    let raf = 0;
-    const tick = (now: number) => {
-      setPulse((now * 0.0005) % 1);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+    if (reducedMotion) return;
+    let elapsed = 0;
+    const loop = createLoop(
+      (_, dt) => {
+        elapsed = (elapsed + dt * 0.5) % 1;
+        setPulse(elapsed);
+      },
+      {
+        id: 'lab-preview-pulsar',
+        kind: 'preview',
+        priority: 'preview',
+        fpsCap: () => resolvePriorityFpsCap(30, 'preview'),
+      },
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reducedMotion]);
 
   const count = Math.round(params.gridLines);
   const warp = params.warp;
@@ -393,17 +422,27 @@ const ORRERY_BODIES = [
 ];
 
 export function EphemerisOrreryPreview({ params }: { params: Params }) {
+  const reducedMotion = useReducedMotion();
   const [t, setT] = useState(0);
 
   useEffect(() => {
-    let raf = 0;
-    const tick = (now: number) => {
-      setT(now * 0.00055 * params.timeScale);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [params.timeScale]);
+    if (reducedMotion || params.timeScale <= 0) return;
+    let elapsed = 0;
+    const loop = createLoop(
+      (_, dt) => {
+        elapsed += dt * 0.55 * params.timeScale;
+        setT(elapsed);
+      },
+      {
+        id: 'lab-preview-orrery',
+        kind: 'preview',
+        priority: 'preview',
+        fpsCap: () => resolvePriorityFpsCap(30, 'preview'),
+      },
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [params.timeScale, reducedMotion]);
 
   const coords = ORRERY_BODIES.map((b, i) => ({
     ...b,

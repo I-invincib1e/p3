@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Terminal as TerminalIcon } from 'lucide-react';
 import { contact, person, mainRoutes, siteRoutes, type SiteRouteItem } from '@/config/site';
-import { PLANETS } from '@/gfx/planets/planetTextures';
+import { PLANETS } from '@/gfx/planets/planetMetadata';
 import { PlanetSphere } from '@/gfx/planets/PlanetSphere';
 import { SettingsControls } from '@/components/layout/SettingsDock';
 import { useTerminal } from '@/components/ui/Terminal';
@@ -42,6 +42,8 @@ export function Navbar() {
 
   useEffect(() => {
     drawer.current?.toggleAttribute('inert', !menuOpen);
+    document.documentElement.dataset.menuOpen = menuOpen ? 'true' : 'false';
+    window.dispatchEvent(new Event('helios:menu-toggle'));
     if (!menuOpen) return;
     drawer.current?.querySelector<HTMLElement>('a[href], button')?.focus();
     const prevOverflow = document.body.style.overflow;
@@ -210,13 +212,16 @@ export function Navbar() {
                     style={{ background: `${previewPlanet.accent}22` }}
                     aria-hidden
                   />
-                  <PlanetSphere
-                    key={previewRoute.planet}
-                    planet={previewRoute.planet}
-                    variant="compact"
-                    showMeta={false}
-                    className="relative z-10 scale-90"
-                  />
+                  {menuOpen && (
+                    <PlanetSphere
+                      key={previewRoute.planet}
+                      planet={previewRoute.planet}
+                      variant="compact"
+                      quality="compact"
+                      showMeta={false}
+                      className="relative z-10 scale-90"
+                    />
+                  )}
                 </div>
 
                 <div className="border-t border-white/[0.08] pt-4">

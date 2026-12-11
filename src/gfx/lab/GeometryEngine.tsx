@@ -5,6 +5,8 @@ import { common } from '@/gfx/shaders/fragments.glsl';
 import { createLoop, type Loop } from '@/lib/loop';
 import { useQualityStore } from '@/lib/quality';
 import { useBus } from '@/lib/bus';
+import { perfStore } from '@/lib/perf';
+import { observeResize } from '@/lib/safeResizeObserver';
 
 const vert = /* glsl */ `
 uniform float uTime; uniform float uLobes; uniform float uTwist; uniform float uRipple; uniform float uThick;
@@ -53,19 +55,21 @@ void main(){
 `;
 
 export default function GeometryEngine({ params, pointer, running, resetSignal, captureRef, onStatus }: ExperimentProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const loopRef = useRef<Loop | null>(null);
+  const runningRef = useRef(running);
+  runningRef.current = running;
   const resetRef = useRef(false);
   const store = useQualityStore();
   const bus = useBus();
 
   useEffect(() => {
-    const canvas = canvasRef.current!;
+    const host = hostRef.current;
+    if (!host) return;
     let renderer: THREE.WebGLRenderer;
     try {
       if (!store.get().caps.webgl) throw new Error('no webgl');
       renderer = new THREE.WebGLRenderer({
-        canvas,
         antialias: !store.get().caps.softwareGl && store.get().tier !== 'low',
         powerPreference: 'high-performance',
       });
@@ -73,6 +77,11 @@ export default function GeometryEngine({ params, pointer, running, resetSignal, 
       onStatus('failed');
       return;
     }
+    const canvas = renderer.domElement;
+    canvas.className = 'absolute inset-0 block h-full w-full';
+    host.appendChild(canvas);
+
+    perfStore.trackContext('webgl', 1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.setClearColor(0x07070a, 1);
@@ -103,9 +112,10 @@ export default function GeometryEngine({ params, pointer, running, resetSignal, 
     };
 
     const view = { rx: -0.55, ry: 0, vx: 0, vy: 0, t: 0, lastX: 0, lastY: 0, dragging: false };
+    let contextLost = false;
 
     const resize = () => {
-      const rect = canvas.getBoundingClientRect();
+      const rect = host.getBoundingClientRect();
       const w = Math.max(2, rect.width);
       const h = Math.max(2, rect.height);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, store.settings().dpr));
@@ -115,9 +125,21 @@ export default function GeometryEngine({ params, pointer, running, resetSignal, 
       camera.updateProjectionMatrix();
     };
     resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
+    const unobserve = observeResize(host, resize);
     const unsub = store.subscribe(resize);
+
+    const onContextLost = (ev: Event) => {
+      ev.preventDefault();
+      contextLost = true;
+      loopRef.current?.pause();
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      resize();
+      if (runningRef.current) loopRef.current?.resume();
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost, false);
+    canvas.addEventListener('webglcontextrestored', onContextRestored, false);
 
     const update = (dt: number) => {
       if (resetRef.current) {
@@ -133,8 +155,9 @@ export default function GeometryEngine({ params, pointer, running, resetSignal, 
 
       if (pt.down && pt.inside) {
         if (view.dragging) {
-          view.vy = (pt.x - view.lastX) * 7 / Math.max(dt, 1 / 120) * 0.016;
-          view.vx = -(pt.y - view.lastY) * 7 / Math.max(dt, 1 / 120) * 0.016;
+          const safeDt = Math.max(dt, 1 / 120);
+          view.vy = ((pt.x - view.lastX) * 7) / safeDt;
+          view.vx = (-(pt.y - view.lastY) * 7) / safeDt;
           view.ry += (pt.x - view.lastX) * 7;
           view.rx -= (pt.y - view.lastY) * 7;
         }
@@ -143,8 +166,8 @@ export default function GeometryEngine({ params, pointer, running, resetSignal, 
         view.lastY = pt.y;
       } else {
         view.dragging = false;
-        view.ry += view.vy;
-        view.rx += view.vx;
+        view.ry += view.vy * dt;
+        view.rx += view.vx * dt;
         const k = Math.exp(-dt * 3);
         view.vx *= k;
         view.vy *= k;
@@ -164,12 +187,19 @@ export default function GeometryEngine({ params, pointer, running, resetSignal, 
     };
 
     const frame = (_: number, dt: number) => {
+      if (contextLost) return;
       update(dt);
       renderer.render(scene, camera);
     };
 
-    loopRef.current = createLoop(frame, { fpsCap: () => store.settings().fpsCap });
+    loopRef.current = createLoop(frame, {
+      id: 'lab-geometry-engine',
+      kind: 'experiment',
+      priority: 'experiment',
+      fpsCap: () => store.settings().fpsCap,
+    });
     captureRef.current = () => {
+      if (contextLost) return null;
       update(0);
       renderer.render(scene, camera);
       return canvas.toDataURL('image/png');
@@ -180,23 +210,33 @@ export default function GeometryEngine({ params, pointer, running, resetSignal, 
       loopRef.current?.stop();
       loopRef.current = null;
       captureRef.current = null;
-      ro.disconnect();
+      unobserve();
       unsub();
+      canvas.removeEventListener('webglcontextlost', onContextLost, false);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored, false);
       mesh.geometry.dispose();
       material.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
+      canvas.remove();
+      perfStore.trackContext('webgl', -1);
     };
   }, [store, bus, params, pointer, captureRef, onStatus]);
 
   useEffect(() => {
-    if (running) loopRef.current?.start();
-    else loopRef.current?.stop();
+    const loop = loopRef.current;
+    if (!loop) return;
+    if (running) {
+      if (loop.getState() === 'paused') loop.resume();
+      else loop.start();
+    } else if (loop.getState() === 'running') {
+      loop.pause();
+    }
   }, [running]);
 
   useEffect(() => {
     if (resetSignal) resetRef.current = true;
   }, [resetSignal]);
 
-  return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />;
+  return <div ref={hostRef} className="absolute inset-0 h-full w-full" />;
 }

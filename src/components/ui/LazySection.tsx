@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { PlanetId } from '@/gfx/planets/planetTextures';
+import type { PlanetId } from '@/gfx/planets/planetMetadata';
 
 function SectionSkeleton({ label, minHeight }: { label: string; minHeight: number }) {
   return (

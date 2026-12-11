@@ -4,6 +4,7 @@ import { EventHorizon, LiquidMatter } from '@/gfx/lab/shaderExperiments';
 import { ParticleUniverse } from '@/gfx/lab/ParticleUniverse';
 
 const GeometryEngine = lazyDefault(() => import('@/gfx/lab/GeometryEngine'));
+const SpatialGallery = lazyDefault(() => import('@/gfx/lab/SpatialGallery'));
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const deg = (v: number) => `${Math.round(v * 360)}°`;
@@ -102,5 +103,29 @@ export const experiments: Experiment[] = [
       { key: 'wire', label: 'Show the mesh', value: 0, toggle: true },
     ],
     Component: GeometryEngine,
+  },
+  {
+    id: 'spatial',
+    name: 'Spatial Gallery',
+    tagline: 'Curved case-study plates orbiting a horology core.',
+    kind: 'math',
+    hint: 'Drag to orbit. Toggle Wall for a barrel-warped arc.',
+    cursor: 'Orbit',
+    how: [
+      'Each portfolio case study is painted procedurally onto an offscreen 2D canvas and uploaded as an sRGB texture onto a subdivided Three.js plane deformed with cylindrical barrel curvature.',
+      'A central metallic horology astrolabe uses a procedural PMREM RoomEnvironment for reflections, while the Curved Wall toggle continuously interpolates every plate between a 360° orbital ring and a concave panoramic arc.',
+    ],
+    honesty: 'Real 3D WebGL geometry isolated to the Lab so / and /work stay instant, crawlable HTML.',
+    fallback:
+      'radial-gradient(65% 50% at 50% 48%, rgb(185 157 255 / 0.34), rgb(148 228 248 / 0.1) 46%, rgb(6 6 9) 78%)',
+    params: [
+      { key: 'curve', label: 'Barrel curvature', value: 0.62, min: 0, max: 1, step: 0.01, fmt: pct },
+      { key: 'radius', label: 'Orbit radius', value: 3.45, min: 2.6, max: 4.5, step: 0.05, fmt: (v) => `${v.toFixed(2)} u` },
+      { key: 'spin', label: 'Orbital drift', value: 0.45, min: 0, max: 2, step: 0.01, fmt: x },
+      { key: 'tilt', label: 'Camera tilt', value: 0.12, min: -0.4, max: 0.5, step: 0.01, fmt: (v) => `${Math.round(v * 57.3)}°` },
+      { key: 'hue', label: 'Spectral rim', value: 0.72, min: 0, max: 1, step: 0.005, fmt: deg },
+      { key: 'wall', label: 'Curved barrel wall', value: 0, toggle: true },
+    ],
+    Component: SpatialGallery,
   },
 ];

@@ -1,8 +1,15 @@
 import { backgroundWGSL } from '@/gfx/shaders/background.wgsl';
 import { backgroundFrag } from '@/gfx/shaders/fragments.glsl';
+import {
+  BG_FLOATS,
+  createBackgroundUniformViews,
+  type BackgroundUniformViews,
+} from '@/gfx/backgroundUniforms';
+import type { WebGPUDeviceLostReason } from '@/gfx/contextRecovery';
 import { createFragmentRenderer } from '@/gfx/webgl';
+import { perfStore } from '@/lib/perf';
 
-export const BG_FLOATS = 52;
+export { BG_FLOATS };
 
 export type BackgroundRenderer = {
   kind: 'webgpu' | 'webgl';
@@ -11,15 +18,35 @@ export type BackgroundRenderer = {
   dispose: () => void;
 };
 
-export async function createWebGPUBackground(canvas: HTMLCanvasElement, onLost?: () => void): Promise<BackgroundRenderer | null> {
-  if (!navigator.gpu) return null;
+export type WebGPUBackgroundOptions = {
+  onLost?: (reason: WebGPUDeviceLostReason) => void;
+  isCancelled?: () => boolean;
+};
+
+export type WebGLBackgroundOptions = {
+  onContextLost?: () => void;
+  onContextRestored?: () => void;
+};
+
+export async function createWebGPUBackground(
+  canvas: HTMLCanvasElement,
+  opts: WebGPUBackgroundOptions = {},
+): Promise<BackgroundRenderer | null> {
+  if (!navigator.gpu || opts.isCancelled?.()) return null;
+  // Always request a fresh adapter before requesting a device
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  if (!adapter) return null;
+  if (!adapter || opts.isCancelled?.()) return null;
   const fallback =
     (adapter as GPUAdapter & { isFallbackAdapter?: boolean }).isFallbackAdapter === true ||
     (adapter.info as (GPUAdapterInfo & { isFallbackAdapter?: boolean }) | undefined)?.isFallbackAdapter === true;
   if (fallback) return null;
+
   const device = await adapter.requestDevice();
+  if (opts.isCancelled?.()) {
+    device.destroy();
+    return null;
+  }
+
   const ctx = canvas.getContext('webgpu');
   if (!ctx) {
     device.destroy();
@@ -30,18 +57,35 @@ export async function createWebGPUBackground(canvas: HTMLCanvasElement, onLost?:
 
   const module = device.createShaderModule({ code: backgroundWGSL });
   const info = await module.getCompilationInfo();
-  if (info.messages.some((m) => m.type === 'error')) {
-    console.warn('WGSL compile failed', info.messages);
+  if (opts.isCancelled?.() || info.messages.some((m) => m.type === 'error')) {
+    if (!opts.isCancelled?.()) console.warn('WGSL compile failed', info.messages);
     device.destroy();
     return null;
   }
-  const pipeline = await device.createRenderPipelineAsync({
-    layout: 'auto',
-    vertex: { module, entryPoint: 'vs' },
-    fragment: { module, entryPoint: 'fs', targets: [{ format }] },
-    primitive: { topology: 'triangle-list' },
+
+  let pipeline: GPURenderPipeline;
+  try {
+    pipeline = await device.createRenderPipelineAsync({
+      layout: 'auto',
+      vertex: { module, entryPoint: 'vs' },
+      fragment: { module, entryPoint: 'fs', targets: [{ format }] },
+      primitive: { topology: 'triangle-list' },
+    });
+  } catch (e) {
+    console.warn('WebGPU pipeline creation failed', e);
+    device.destroy();
+    return null;
+  }
+
+  if (opts.isCancelled?.()) {
+    device.destroy();
+    return null;
+  }
+
+  const ubo = device.createBuffer({
+    size: BG_FLOATS * 4,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const ubo = device.createBuffer({ size: BG_FLOATS * 4, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const bindGroup = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
     entries: [{ binding: 0, resource: { buffer: ubo } }],
@@ -49,16 +93,22 @@ export async function createWebGPUBackground(canvas: HTMLCanvasElement, onLost?:
 
   let lost = false;
   let disposed = false;
-  void device.lost.then(() => {
+  perfStore.trackContext('webgpu', 1);
+  void device.lost.then((lostInfo) => {
     lost = true;
-    if (!disposed) onLost?.();
+    const reason: WebGPUDeviceLostReason = lostInfo?.reason ?? 'unknown';
+    if (!disposed && reason !== 'destroyed') {
+      opts.onLost?.(reason);
+    }
   });
 
   return {
     kind: 'webgpu',
     resize(w, h) {
-      canvas.width = w;
-      canvas.height = h;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
     },
     render(data) {
       if (lost || disposed || canvas.width === 0 || canvas.height === 0) return;
@@ -67,7 +117,12 @@ export async function createWebGPUBackground(canvas: HTMLCanvasElement, onLost?:
         const encoder = device.createCommandEncoder();
         const pass = encoder.beginRenderPass({
           colorAttachments: [
-            { view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0.027, g: 0.027, b: 0.04, a: 1 } },
+            {
+              view: ctx.getCurrentTexture().createView(),
+              loadOp: 'clear',
+              storeOp: 'store',
+              clearValue: { r: 0.027, g: 0.027, b: 0.04, a: 1 },
+            },
           ],
         });
         pass.setPipeline(pipeline);
@@ -76,33 +131,56 @@ export async function createWebGPUBackground(canvas: HTMLCanvasElement, onLost?:
         pass.end();
         device.queue.submit([encoder.finish()]);
       } catch {
-        lost = true;
-        if (!disposed) onLost?.();
+        if (!lost && !disposed) {
+          lost = true;
+          opts.onLost?.('unknown');
+        }
       }
     },
     dispose() {
+      if (disposed) return;
       disposed = true;
+      perfStore.trackContext('webgpu', -1);
       ubo.destroy();
       device.destroy();
     },
   };
 }
 
-export function createWebGLBackground(canvas: HTMLCanvasElement): BackgroundRenderer | null {
-  const r = createFragmentRenderer(canvas, backgroundFrag);
+export function createWebGLBackground(
+  canvas: HTMLCanvasElement,
+  opts: WebGLBackgroundOptions = {},
+): BackgroundRenderer | null {
+  const r = createFragmentRenderer(canvas, backgroundFrag, {
+    onContextLost: opts.onContextLost,
+    onContextRestored: opts.onContextRestored,
+  });
   if (!r) return null;
+
+  let cachedBuffer: Float32Array | null = null;
+  let views: BackgroundUniformViews | null = null;
+
   return {
     kind: 'webgl',
     resize: (w, h) => r.resize(w, h),
     render(d) {
-      r.u4fv('u0', d.subarray(0, 4));
-      r.u4fv('u1', d.subarray(4, 8));
-      r.u4fv('u2', d.subarray(8, 12));
-      r.u4fv('u3', d.subarray(12, 16));
-      r.u4fv('u4', d.subarray(16, 20));
-      r.u4fv('uTrail[0]', d.subarray(20, 52));
+      if (r.isLost()) return;
+      if (cachedBuffer !== d || !views) {
+        cachedBuffer = d;
+        views = createBackgroundUniformViews(d);
+      }
+      r.u4fv('u0', views.u0);
+      r.u4fv('u1', views.u1);
+      r.u4fv('u2', views.u2);
+      r.u4fv('u3', views.u3);
+      r.u4fv('u4', views.u4);
+      r.u4fv('uTrail[0]', views.uTrail);
       r.render();
     },
-    dispose: () => r.dispose(),
+    dispose: () => {
+      cachedBuffer = null;
+      views = null;
+      r.dispose();
+    },
   };
 }

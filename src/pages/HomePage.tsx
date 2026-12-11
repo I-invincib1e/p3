@@ -8,7 +8,7 @@ import { HomeHighlights } from '@/components/sections/HomeHighlights';
 import { HomeFeaturedProjects } from '@/components/sections/HomeFeaturedProjects';
 import { HomeCompactContact } from '@/components/sections/HomeCompactContact';
 import { useDocumentMeta } from '@/lib/meta';
-import { useRevealOnScroll } from '@/lib/useInView';
+import { useRevealOnScroll, useSectionTint } from '@/lib/useInView';
 import { useParallax } from '@/lib/useParallax';
 import { consumeHomeScroll, scrollToSection } from '@/lib/scroll';
 import { useBus } from '@/lib/bus';
@@ -19,8 +19,9 @@ export function HomePage() {
   useHomeMotion(mainRef);
   const { hash } = useLocation();
   useDocumentMeta(site.title, site.description);
-  useRevealOnScroll([]);
-  useParallax([]);
+  useRevealOnScroll([], mainRef);
+  useParallax([], mainRef);
+  useSectionTint(mainRef, bus, { rootMargin: '-45% 0px -45% 0px', defaultCalm: 0 });
 
   useEffect(() => {
     const saved = consumeHomeScroll();
@@ -32,39 +33,6 @@ export function HomePage() {
     return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    const observed = new WeakSet<Element>();
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            const el = e.target as HTMLElement;
-            bus.tint.target = Number(el.dataset.tint);
-            bus.calm.target = Number(el.dataset.calm ?? 0);
-          }
-        }),
-      { rootMargin: '-45% 0px -45% 0px' },
-    );
-
-    const observeAll = () => {
-      document.querySelectorAll('section[data-tint]').forEach((s) => {
-        if (!observed.has(s)) {
-          observed.add(s);
-          io.observe(s);
-        }
-      });
-    };
-
-    observeAll();
-    const mo = new MutationObserver(() => observeAll());
-    mo.observe(document.body, { childList: true, subtree: true });
-
-    return () => {
-      io.disconnect();
-      mo.disconnect();
-    };
-  }, [bus]);
 
   return (
     <main ref={mainRef} id="main" className="page-enter relative z-10">

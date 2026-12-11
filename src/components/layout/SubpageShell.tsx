@@ -1,9 +1,9 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { useDocumentMeta } from '@/lib/meta';
-import { useRevealOnScroll } from '@/lib/useInView';
+import { useRevealOnScroll, useSectionTint } from '@/lib/useInView';
 import { useParallax } from '@/lib/useParallax';
 import { useBus } from '@/lib/bus';
 import { scrollToSection } from '@/lib/scroll';
@@ -28,11 +28,13 @@ export function SubpageShell({
   children: ReactNode;
 }) {
   const bus = useBus();
+  const mainRef = useRef<HTMLElement>(null);
   const { hash } = useLocation();
 
   useDocumentMeta(title, description);
-  useRevealOnScroll([route]);
-  useParallax([route]);
+  useRevealOnScroll([route], mainRef);
+  useParallax([route], mainRef);
+  useSectionTint(mainRef, bus, { rootMargin: '-42% 0px -42% 0px', defaultCalm }, [route]);
 
   useEffect(() => {
     bus.tint.target = defaultTint;
@@ -43,42 +45,13 @@ export function SubpageShell({
       else window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     });
 
-    const observed = new WeakSet<Element>();
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const el = entry.target as HTMLElement;
-            if (el.dataset.tint !== undefined) bus.tint.target = Number(el.dataset.tint);
-            bus.calm.target = Number(el.dataset.calm ?? defaultCalm);
-          }
-        }
-      },
-      { rootMargin: '-42% 0px -42% 0px' },
-    );
-
-    const observeAll = () => {
-      document.querySelectorAll('section[data-tint]').forEach((s) => {
-        if (!observed.has(s)) {
-          observed.add(s);
-          io.observe(s);
-        }
-      });
-    };
-
-    observeAll();
-    const mo = new MutationObserver(() => observeAll());
-    mo.observe(document.body, { childList: true, subtree: true });
-
     return () => {
       cancelAnimationFrame(raf);
-      io.disconnect();
-      mo.disconnect();
     };
   }, [bus, defaultTint, defaultCalm, hash]);
 
   return (
-    <main id="main" className="page-enter relative z-10 pt-16 sm:pt-20 md:pt-24">
+    <main ref={mainRef} id="main" className="page-enter relative z-10 pt-16 sm:pt-20 md:pt-24">
       {/* Compact Breadcrumb Rail */}
       <div className="mx-auto max-w-[1440px] px-5 sm:px-7 md:px-10">
         <div className="flex items-center justify-between gap-4 border-b border-white/[0.08] pb-3.5 font-mono text-[10px] uppercase tracking-[0.22em] sm:pb-4">

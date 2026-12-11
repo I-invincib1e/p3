@@ -1,13 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { createLoop } from '@/lib/loop';
+import { createLoop, resolvePriorityFpsCap } from '@/lib/loop';
+import { decaySnap, lambdaFromDecay60 } from '@/lib/damping';
+import { observeResize } from '@/lib/safeResizeObserver';
 import { useReducedMotion } from '@/lib/motion';
 import { ArrowUpRight } from 'lucide-react';
 import { createWebGLBackground, BG_FLOATS } from '@/gfx/backgroundRenderers';
+import { packBackgroundUniforms, type BackgroundUniformInput } from '@/gfx/backgroundUniforms';
 import { ShaderPreview } from '@/gfx/ShaderPreview';
 import { HorizonPlanet, PlanetSphere } from '@/gfx/planets/PlanetSphere';
-import { PLANET_ORDER, PLANETS, type PlanetEdge, type PlanetId } from '@/gfx/planets/planetTextures';
+import { PLANET_ORDER, PLANETS, type PlanetEdge, type PlanetId } from '@/gfx/planets/planetMetadata';
 import { MagneticButton } from '@/components/ui/MagneticButton';
 import type { Params } from '@/gfx/lab/types';
+
+const PREVIEW_SPEED_DECAY = lambdaFromDecay60(0.92);
+const PREVIEW_TRAIL_DECAY = lambdaFromDecay60(0.88);
 
 function HeroCompositionOverlay({
   eyebrow,
@@ -72,33 +78,75 @@ function HeroCompositionOverlay({
  * inside the Lab stage, complete with pointer wake trails and optional Hero composition overlay.
  */
 export function ObsidianNebulaHeroPreview({ params }: { params: Params }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const paramsRef = useRef(params);
   paramsRef.current = params;
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const renderer = createWebGLBackground(canvas);
-    if (!renderer) return;
+    const host = hostRef.current;
+    if (!host) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'absolute inset-0 block h-full w-full cursor-crosshair';
+    host.appendChild(canvas);
+
+    let loop: ReturnType<typeof createLoop> | null = null;
+    let resizeFn: (() => void) | null = null;
+    let isVisible = true;
+
+    const renderer = createWebGLBackground(canvas, {
+      onContextLost: () => {
+        loop?.pause();
+      },
+      onContextRestored: () => {
+        resizeFn?.();
+        if (isVisible && !reduced) loop?.resume();
+        else loop?.stepOnce();
+      },
+    });
+    if (!renderer) {
+      canvas.remove();
+      return;
+    }
 
     const data = new Float32Array(BG_FLOATS);
     const trail = new Float32Array(32);
     const pointer = { nx: 0.5, ny: 0.5, lastX: 0.5, lastY: 0.5, speed: 0 };
+    const uniformInput: BackgroundUniformInput = {
+      width: Math.max(1, host.clientWidth),
+      height: Math.max(1, host.clientHeight),
+      time: 12,
+      octaves: 5,
+      pointerNx: 0.5,
+      pointerNy: 0.5,
+      pointerSpeedNorm: 0,
+      lensX: 0,
+      lensY: 0,
+      lensRadius: 0,
+      lensStrength: 0,
+      tint: 0,
+      energy: 0,
+      scrollNorm: 0.25,
+      distortion: 1,
+      hue: 0,
+      trail,
+      calm: 0,
+      reducedMotion: reduced,
+    };
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-      const w = Math.max(2, Math.floor(canvas.clientWidth * dpr));
-      const h = Math.max(2, Math.floor(canvas.clientHeight * dpr));
+      const w = Math.max(2, Math.floor(host.clientWidth * dpr));
+      const h = Math.max(2, Math.floor(host.clientHeight * dpr));
       renderer.resize(w, h);
     };
+    resizeFn = resize;
     resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
+    const unobserve = observeResize(host, resize);
 
     const onMove = (e: PointerEvent) => {
-      const r = canvas.getBoundingClientRect();
+      const r = host.getBoundingClientRect();
       if (!r.width || !r.height) return;
       const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
       const ny = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
@@ -108,70 +156,76 @@ export function ObsidianNebulaHeroPreview({ params }: { params: Params }) {
       pointer.nx = nx;
       pointer.ny = ny;
     };
-    canvas.addEventListener('pointermove', onMove);
-
-    let time = 12;
+    host.addEventListener('pointermove', onMove);
 
     const tick = (_now: number, dt: number) => {
       const p = paramsRef.current;
-      const W = Math.max(1, canvas.clientWidth);
-      const H = Math.max(1, canvas.clientHeight);
-      const aspect = W / H;
+      const W = Math.max(1, host.clientWidth);
+      const H = Math.max(1, host.clientHeight);
 
-      time += dt * p.speed;
-      pointer.speed *= 0.92;
+      uniformInput.time += dt * p.speed;
+      pointer.speed = decaySnap(pointer.speed, PREVIEW_SPEED_DECAY, dt, 1e-4);
 
       // Shift 8-point pointer trail
       for (let i = 7; i > 0; i--) {
         trail[i * 4] = trail[(i - 1) * 4];
         trail[i * 4 + 1] = trail[(i - 1) * 4 + 1];
-        trail[i * 4 + 2] = trail[(i - 1) * 4 + 2] * 0.88;
+        trail[i * 4 + 2] = decaySnap(trail[(i - 1) * 4 + 2], PREVIEW_TRAIL_DECAY, dt, 1e-4);
       }
       trail[0] = pointer.nx;
       trail[1] = pointer.ny;
       trail[2] = Math.min(1, pointer.speed + 0.15);
 
-      data.set([W, H, time, 5], 0);
-      data.set([pointer.nx * aspect, pointer.ny, pointer.speed, aspect], 4);
-      data.set([pointer.nx * aspect, pointer.ny, 0.22, pointer.speed * 0.6], 8);
-      data.set([p.tint, p.glow, 0.25, 0], 12);
-      data.set([p.distortion, p.hue, 0, 0], 16);
+      uniformInput.width = W;
+      uniformInput.height = H;
+      uniformInput.pointerNx = pointer.nx;
+      uniformInput.pointerNy = pointer.ny;
+      uniformInput.pointerSpeedNorm = pointer.speed;
+      uniformInput.lensX = pointer.nx * W;
+      uniformInput.lensY = (1 - pointer.ny) * H;
+      uniformInput.lensRadius = 0.22 * H;
+      uniformInput.lensStrength = pointer.speed * 0.6;
+      uniformInput.tint = p.tint;
+      uniformInput.energy = p.glow;
+      uniformInput.distortion = p.distortion;
+      uniformInput.hue = p.hue;
+      uniformInput.reducedMotion = reduced;
 
-      for (let i = 0; i < 8; i++) {
-        data[20 + i * 4] = trail[i * 4] * aspect;
-        data[21 + i * 4] = trail[i * 4 + 1];
-        data[22 + i * 4] = trail[i * 4 + 2];
-      }
-
+      packBackgroundUniforms(data, uniformInput);
       renderer.render(data);
     };
-    const loop = createLoop(tick, { fpsCap: () => 30 });
-    let visible = false;
-    const sync = () => {
-      if (visible && !document.hidden && !reduced) loop.start();
-      else loop.stop();
-    };
-    const visibility = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      sync();
+
+    loop = createLoop(tick, {
+      id: 'lab-backdrop-preview',
+      kind: 'preview',
+      priority: 'preview',
+      fpsCap: () => resolvePriorityFpsCap(30, 'preview'),
     });
-    visibility.observe(canvas);
-    document.addEventListener('visibilitychange', sync);
-    tick(0, 0);
+    const visibility = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+      if (isVisible && !reduced) {
+        if (loop?.getState() === 'paused') loop.resume();
+        else loop?.start();
+      } else if (loop?.getState() === 'running') {
+        loop.pause();
+      }
+    });
+    visibility.observe(host);
+    loop.stepOnce();
 
     return () => {
-      loop.stop();
+      loop?.stop();
       visibility.disconnect();
-      document.removeEventListener('visibilitychange', sync);
-      ro.disconnect();
-      canvas.removeEventListener('pointermove', onMove);
+      unobserve();
+      host.removeEventListener('pointermove', onMove);
       renderer.dispose();
+      canvas.remove();
     };
   }, [reduced]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-obsidian">
-      <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full cursor-crosshair" />
+      <div ref={hostRef} className="absolute inset-0 h-full w-full" />
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -180,7 +234,7 @@ export function ObsidianNebulaHeroPreview({ params }: { params: Params }) {
       />
       {params.heroOverlay > 0.5 && (
         <HeroCompositionOverlay
-          eyebrow="Portfolio Root Backdrop · WebGL2"
+          eyebrow="Portfolio Root Backdrop · WebGL"
           titleLead="Obsidian"
           titleItalic="Nebula Field"
           subtitle="The exact fixed fluid shader running beneath this entire portfolio—engineered for ultra-low luminance contrast behind editorial typography."
@@ -299,6 +353,7 @@ export function HorizonBackdropPreview({ params }: { params: Params }) {
           topClass="top-1/2 -translate-y-1/2"
           opacityClass="opacity-100"
           parallax={0}
+          quality="full"
         />
       </div>
 
@@ -345,6 +400,7 @@ export function PortfolioPlanetPreview({ planet, params }: { planet: PlanetId; p
             topClass="top-1/2 -translate-y-1/2"
             opacityClass="opacity-100"
             parallax={0}
+            quality="full"
           />
         </div>
 
@@ -392,6 +448,7 @@ export function PortfolioPlanetPreview({ planet, params }: { planet: PlanetId; p
           showMeta={showMeta}
           anchor={false}
           parallax={0}
+          quality="full"
         />
       </div>
     </div>

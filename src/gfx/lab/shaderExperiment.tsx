@@ -24,8 +24,10 @@ export function shaderExperiment<S extends object>(frag: string, init: () => S, 
     const milestone = useRef(onMilestone);
     milestone.current = onMilestone;
 
-    const { canvasRef, rendererRef, status } = useShaderCanvas(frag, {
+    const { hostRef, rendererRef, status } = useShaderCanvas(frag, {
       running,
+      kind: 'experiment',
+      priority: 'experiment',
       onFrame: (r, dt) =>
         frame({ r, p: params.current, s: state.current, dt, pointer: pointer.current, reduced: bus.reducedMotion, q: store.settings(), milestone: milestone.current }),
     });
@@ -41,7 +43,7 @@ export function shaderExperiment<S extends object>(frag: string, init: () => S, 
         status === 'ready'
           ? () => {
               const r = rendererRef.current;
-              if (!r) return null;
+              if (!r || r.isLost()) return null;
               frame({ r, p: params.current, s: state.current, dt: 0, pointer: pointer.current, reduced: true, q: store.settings(), milestone: undefined });
               r.render();
               return r.canvas.toDataURL('image/png');
@@ -52,6 +54,6 @@ export function shaderExperiment<S extends object>(frag: string, init: () => S, 
       };
     }, [status, onStatus, captureRef, rendererRef, params, pointer, store]);
 
-    return <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />;
+    return <div ref={hostRef} className="absolute inset-0 h-full w-full" />;
   };
 }

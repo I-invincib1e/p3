@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { lazyDefault } from '@/lib/lazy';
 import type { Params } from '@/gfx/lab/types';
 import type { SolarBodyId } from '@/config/lab/types';
-import type { PlanetId } from '@/gfx/planets/planetTextures';
+import type { PlanetId } from '@/gfx/planets/planetMetadata';
 const HorizonBackdropPreview = lazyDefault(async () => ({ default: (await import('@/components/lab/previews/PortfolioBackdropsPreviews')).HorizonBackdropPreview }));
 const ObsidianNebulaHeroPreview = lazyDefault(async () => ({ default: (await import('@/components/lab/previews/PortfolioBackdropsPreviews')).ObsidianNebulaHeroPreview }));
 const PortfolioPlanetPreview = lazyDefault(async () => ({ default: (await import('@/components/lab/previews/PortfolioBackdropsPreviews')).PortfolioPlanetPreview }));
@@ -51,6 +51,12 @@ import {
   SiderealAstrolabePreview,
   SparklineTelemetryPreview,
 } from '@/components/lab/previews/DataGeometryPreviews';
+import {
+  CelestialTelemetryHudPreview,
+  FresnelAtmosphereOrbPreview,
+  LogarithmicScaleScrubberPreview,
+  VariableFontPlaygroundPreview,
+} from '@/components/lab/previews/SpaceCraftPreviews';
 
 const SolarPlanet3D = lazyDefault(() => import('@/components/lab/SolarPlanet3D'));
 
@@ -152,8 +158,10 @@ export function LabComponentPreview({
       return <VariableWeightWavePreview params={params} />;
     case 'iridescent-display':
       return <IridescentDisplayPreview params={params} />;
+    case 'variable-font-playground':
+      return <VariableFontPlaygroundPreview params={params} />;
 
-    // Navigation (4)
+    // Navigation (5)
     case 'sliding-tabs':
       return <SlidingTabsPreview params={params} />;
     case 'command-palette':
@@ -162,16 +170,20 @@ export function LabComponentPreview({
       return <BreadcrumbRailPreview params={params} />;
     case 'dock-magnifier':
       return <DockMagnifierPreview params={params} />;
+    case 'logarithmic-scale-scrubber':
+      return <LogarithmicScaleScrubberPreview params={params} />;
 
-    // Data Display (3)
+    // Data Display (4)
     case 'metric-ledger':
       return <MetricLedgerPreview params={params} />;
     case 'pipeline-stage-bar':
       return <PipelineStageBarPreview params={params} />;
     case 'sparkline-telemetry':
       return <SparklineTelemetryPreview params={params} />;
+    case 'celestial-telemetry-hud':
+      return <CelestialTelemetryHudPreview params={params} />;
 
-    // Space Geometry (4)
+    // Space Geometry (5)
     case 'sidereal-astrolabe':
       return <SiderealAstrolabePreview params={params} />;
     case 'harmonic-waveguide':
@@ -180,6 +192,8 @@ export function LabComponentPreview({
       return <PulsarLatticePreview params={params} />;
     case 'ephemeris-orrery':
       return <EphemerisOrreryPreview params={params} />;
+    case 'fresnel-atmosphere-orb':
+      return <FresnelAtmosphereOrbPreview params={params} />;
 
     default:
       return null;

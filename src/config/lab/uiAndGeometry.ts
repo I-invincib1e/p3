@@ -244,6 +244,53 @@ export function VariableWeightWave({ text = 'ORBITAL CRAFT' }: { text?: string }
   );
 }`,
   },
+  {
+    id: 'variable-font-playground',
+    name: 'Variable Font Playground',
+    category: 'typography',
+    tagline: 'Live OpenType axis specimen editor manipulating weight, softness, and tracking with pure CSS.',
+    description:
+      'Turns typography itself into an interactive control surface—letting visitors type directly into a display specimen while real-time sliders morph Fraunces variable axes (`wght`, `SOFT`, `opsz`) with zero JS animation loops.',
+    useCases: [
+      'Type foundry showcases and interactive design-system specimen pages',
+      'Editorial hero sections where typography serves as the primary visual instrument',
+      'Live variable-axis documentation inside component libraries',
+    ],
+    tech: ['OpenType Variable Axes', 'CSS font-variation-settings', 'React'],
+    keywords: ['variable font', 'opentype', 'fraunces', 'specimen', 'playground', 'pangram'],
+    params: [
+      { key: 'weight', label: 'Weight (wght)', value: 520, min: 100, max: 900, step: 20, fmt: (v) => `${Math.round(v)}` },
+      { key: 'softness', label: 'Softness (SOFT)', value: 35, min: 0, max: 100, step: 5, fmt: (v) => `${Math.round(v)}` },
+      { key: 'tracking', label: 'Tracking', value: -0.03, min: -0.06, max: 0.14, step: 0.01, fmt: (v) => `${v.toFixed(2)}em` },
+      { key: 'italic', label: 'Editorial italic', value: 0, toggle: true },
+    ],
+    code: (v) => `import { useState } from 'react';
+
+export function VariableFontPlayground() {
+  const [text, setText] = useState('Orbital Precision');
+
+  return (
+    <div className="w-full max-w-2xl border border-white/10 bg-[#0d0c13] p-8">
+      <div className="flex items-center justify-between border-b border-white/10 pb-3 font-mono text-[10px] uppercase tracking-[0.2em] text-white/50">
+        <span className="text-violet-300">Fraunces Variable</span>
+        <span className="tabular-nums">WGHT ${Math.round(v.weight)} · SOFT ${Math.round(v.softness)} · TRK ${v.tracking.toFixed(2)}em</span>
+      </div>
+      <input
+        type="text"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        aria-label="Live typography specimen"
+        className="mt-8 w-full bg-transparent text-center font-serif text-5xl text-[#f0ece6] outline-none ${v.italic > 0.5 ? 'italic' : ''}"
+        style={{
+          fontWeight: ${Math.round(v.weight)},
+          letterSpacing: '${v.tracking.toFixed(2)}em',
+          fontVariationSettings: "'wght' ${Math.round(v.weight)}, 'SOFT' ${Math.round(v.softness)}, 'opsz' 96",
+        }}
+      />
+    </div>
+  );
+}`,
+  },
 ];
 
 export const navigationItems: LabItem[] = [
@@ -491,6 +538,65 @@ export function DockMagnifierBar() {
   );
 }`,
   },
+  {
+    id: 'logarithmic-scale-scrubber',
+    name: 'Logarithmic Scale Scrubber',
+    category: 'navigation',
+    tagline: 'Order-of-magnitude cosmic zoom navigator spanning 10⁰ m to 10²¹ m in pure SVG and CSS.',
+    description:
+      'Bridges vast astronomical scales without WebGL overhead—scrubbing smoothly across 21 orders of magnitude from Human Horizon to the Milky Way disc with calibrated landmark stops and concentric SVG apertures.',
+    useCases: [
+      'Space, science, and architecture storytelling timelines across extreme scales',
+      'Interactive zoom range selectors for scientific or geospatial dashboards',
+      'Lightweight alternative to heavy 3D camera-spline scroll experiences',
+    ],
+    tech: ['Logarithmic Math', 'SVG Aperture', 'Range Input'],
+    keywords: ['logarithmic', 'scale', 'cosmic', 'zoom', 'scrubber', 'timeline', 'space'],
+    params: [
+      { key: 'exponent', label: 'Initial scale (10^N m)', value: 11, min: 0, max: 21, step: 1, fmt: (v) => `10^${Math.round(v)} m` },
+      { key: 'rings', label: 'Aperture rings', value: 5, min: 3, max: 8, step: 1, fmt: (v) => `${Math.round(v)}` },
+      { key: 'stops', label: 'Show landmark stops', value: 1, toggle: true },
+    ],
+    code: (v) => `import { useState } from 'react';
+
+const STOPS = [
+  { exp: 0, label: 'Human Horizon', tag: '10⁰ m' },
+  { exp: 7, label: 'Orbital Shell', tag: '10⁷ m' },
+  { exp: 11, label: '1 AU Inner System', tag: '10¹¹ m' },
+  { exp: 13, label: 'Heliosphere', tag: '10¹³ m' },
+  { exp: 16, label: 'Local Stars', tag: '10¹⁶ m' },
+  { exp: 21, label: 'Milky Way', tag: '10²¹ m' },
+];
+
+export function LogarithmicScaleScrubber() {
+  const [exp, setExp] = useState(${Math.round(v.exponent)});
+  const phase = exp - Math.floor(exp);
+
+  return (
+    <div className="w-full max-w-xl border border-white/10 bg-[#0d0c13] p-6">
+      <div className="flex items-baseline justify-between font-mono text-xs uppercase tracking-[0.2em]">
+        <span className="text-violet-300">10^{exp.toFixed(1)} m</span>
+        <span className="tabular-nums text-[#f0ece6]">{Math.pow(10, exp).toExponential(1)} m</span>
+      </div>
+      <svg viewBox="0 0 360 160" className="my-4 h-40 w-full border border-white/10 bg-[#060609]">
+        {Array.from({ length: ${Math.round(v.rings)} }, (_, i) => {
+          const frac = ((i + 1 - phase) / ${Math.round(v.rings)} + 1) % 1;
+          return <circle key={i} cx="180" cy="80" r={12 + Math.pow(frac, 1.5) * 115} fill="none" stroke="#b99dff" strokeOpacity={Math.sin(frac * Math.PI) * 0.7} />;
+        })}
+        <circle cx="180" cy="80" r="3" fill="#f0ece6" />
+      </svg>
+      <input type="range" min={0} max={21} step={0.1} value={exp} onChange={(e) => setExp(Number(e.target.value))} className="w-full" />
+      ${v.stops > 0.5 ? `<div className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+        {STOPS.map((s) => (
+          <button key={s.exp} type="button" onClick={() => setExp(s.exp)} className="border border-white/10 px-2 py-1.5 font-mono text-[10px] text-white/70 hover:border-violet-300/60 hover:text-white">
+            {s.tag}
+          </button>
+        ))}
+      </div>` : ''}
+    </div>
+  );
+}`,
+  },
 ];
 
 export const dataItems: LabItem[] = [
@@ -517,7 +623,7 @@ export const dataItems: LabItem[] = [
   { label: 'Voice Turn Latency', value: '665 ms', delta: '-38% p95' },
   { label: 'Storefront Sync', value: '99.94%', delta: '+0.4% SLA' },
   { label: 'CET Percentile', value: '93 %ile', delta: 'Top tier' },
-  { label: 'Lab Modules', value: '62 Live', delta: '9 categories' },
+  { label: 'Lab Modules', value: '67 Live', delta: '9 categories' },
 ].slice(0, ${Math.round(v.columns)});
 
 export function ArchitecturalMetricLedger() {
@@ -650,6 +756,66 @@ export function ScrubbableSparkline() {
         <line x1={active.x} y1={0} x2={active.x} y2={h} stroke="rgba(255,255,255,0.2)" strokeDasharray="3 3" />
         <circle cx={active.x} cy={active.y} r="4" fill="#f0ece6" stroke="#b99dff" strokeWidth="2" />
       </svg>
+    </div>
+  );
+}`,
+  },
+  {
+    id: 'celestial-telemetry-hud',
+    name: 'Celestial Telemetry HUD',
+    category: 'data',
+    tagline: 'Hairline 1px astronomical crosshair reticle with live AU, km/s, and RA/DEC coordinate lock.',
+    description:
+      'Brings aerospace mission-control clarity to dark interfaces using zero-WebGL hairline crosshairs, corner registration brackets, planetary target selection, and live pointer-linked Right Ascension and Declination readouts.',
+    useCases: [
+      'Observatory dashboards, aerospace UIs, and scientific data overlays',
+      'Interactive hero telemetry frames pairing monospaced coordinates with dark canvases',
+      'Lightweight HUD overlays that stay sharp at any DPI without canvas overhead',
+    ],
+    tech: ['Pointer Coordinates', '1px Hairline HUD', 'Tabular Nums'],
+    keywords: ['hud', 'telemetry', 'crosshair', 'reticle', 'nasa', 'astronomy', 'coordinates'],
+    params: [
+      { key: 'body', label: 'Default target', value: 0, options: ['Earth', 'Mars', 'Saturn', 'Neptune', 'Mercury'] },
+      { key: 'crosshair', label: 'Pointer crosshair', value: 1, toggle: true },
+      { key: 'grid', label: 'Coordinate grid', value: 1, toggle: true },
+    ],
+    code: (v) => `import { useState, type MouseEvent } from 'react';
+
+const TARGETS = [
+  { name: 'Earth', au: '1.000 AU', vel: '29.78 km/s', ra: 14.42, dec: -14.2, color: '#7cb5ff' },
+  { name: 'Mars', au: '1.524 AU', vel: '24.07 km/s', ra: 6.75, dec: 23.4, color: '#e07b54' },
+  { name: 'Saturn', au: '9.537 AU', vel: '9.68 km/s', ra: 23.18, dec: -7.8, color: '#ead4a2' },
+];
+
+export function CelestialTelemetryHud() {
+  const [idx, setIdx] = useState(${Math.min(2, Math.round(v.body))});
+  const [pos, setPos] = useState({ x: 0.5, y: 0.5 });
+  const target = TARGETS[idx] ?? TARGETS[0];
+
+  const onMove = (e: MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setPos({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+  };
+
+  return (
+    <div className="w-full max-w-xl border border-white/15 bg-[#07060c] p-5">
+      <div className="flex gap-2">
+        {TARGETS.map((t, i) => (
+          <button key={t.name} type="button" onClick={() => setIdx(i)} className="border border-white/15 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#f0ece6]">
+            {t.name}
+          </button>
+        ))}
+      </div>
+      <div onMouseMove={onMove} className="relative my-4 h-48 cursor-crosshair overflow-hidden border border-white/10">
+        ${v.crosshair > 0.5 ? `<div className="pointer-events-none absolute inset-x-0 h-px bg-white/15" style={{ top: \`\${pos.y * 100}%\` }} />
+        <div className="pointer-events-none absolute inset-y-0 w-px bg-white/15" style={{ left: \`\${pos.x * 100}%\` }} />` : ''}
+        <div className="pointer-events-none absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ backgroundColor: target.color }} />
+      </div>
+      <div className="grid grid-cols-3 gap-3 border-t border-white/10 pt-3 font-mono text-xs tabular-nums text-[#f0ece6]">
+        <span>{target.au}</span>
+        <span>{target.vel}</span>
+        <span className="text-violet-300">RA {(target.ra + (pos.x - 0.5) * 2).toFixed(2)}h</span>
+      </div>
     </div>
   );
 }`,
@@ -884,6 +1050,60 @@ export function OrbitalEphemerisOrrery() {
         </g>
       ))}
     </svg>
+  );
+}`,
+  },
+  {
+    id: 'fresnel-atmosphere-orb',
+    name: 'Fresnel Atmosphere Orb',
+    category: 'geometry',
+    tagline: 'Pure CSS and SVG planetary sphere with Fresnel horizon rim scattering and live solar terminator.',
+    description:
+      'Recreates the atmospheric limb-brightening glow of WebGL space sites without a single shader or Three.js context—layering calibrated radial gradients, inset rim bloom, and pointer-tracked illumination.',
+    useCases: [
+      'Lightweight planetary artwork for hero headers and chapter markers',
+      'Mobile-friendly space visuals where WebGL contexts should stay reserved',
+      'Interactive ambient emblems with instant first paint and zero GPU memory cost',
+    ],
+    tech: ['CSS Radial Fresnel', 'SVG Meridian Overlay', 'Zero WebGL'],
+    keywords: ['fresnel', 'atmosphere', 'planet', 'orb', 'halo', 'lightweight', 'css'],
+    params: [
+      { key: 'body', label: 'Atmosphere profile', value: 0, options: ['Earth', 'Mars', 'Saturn', 'Neptune', 'Mercury'] },
+      { key: 'rim', label: 'Fresnel rim scatter', value: 0.78, min: 0.25, max: 1, step: 0.05, fmt: pct },
+      { key: 'spread', label: 'Corona spread', value: 1.12, min: 1.0, max: 1.35, step: 0.03, fmt: (v) => `${v.toFixed(2)}×` },
+      { key: 'trackLight', label: 'Pointer solar angle', value: 1, toggle: true },
+    ],
+    code: (v) => `import { useState, type MouseEvent } from 'react';
+
+export function FresnelAtmosphereOrb() {
+  const [light, setLight] = useState({ x: 32, y: 28 });
+
+  const onMove = (e: MouseEvent<HTMLDivElement>) => {
+    ${v.trackLight > 0.5 ? `const r = e.currentTarget.getBoundingClientRect();
+    setLight({
+      x: Math.max(12, Math.min(88, ((e.clientX - r.left) / r.width) * 100)),
+      y: Math.max(12, Math.min(88, ((e.clientY - r.top) / r.height) * 100)),
+    });` : 'void e;'}
+  };
+
+  return (
+    <div onMouseMove={onMove} className="flex items-center justify-center p-10">
+      <div
+        className="relative h-56 w-56 overflow-hidden rounded-full"
+        style={{
+          background: \`radial-gradient(circle at \${light.x}% \${light.y}%, #7cb5ff 0%, #1d406b 42%, #050811 84%)\`,
+          boxShadow: 'inset 0 0 ${Math.round(34 * v.rim)}px #78beff, 0 0 ${Math.round(28 * v.spread * v.rim)}px rgba(120,190,255,0.4)',
+        }}
+      >
+        <div
+          className="pointer-events-none absolute inset-0 rounded-full"
+          style={{
+            background: 'radial-gradient(circle at 50% 50%, transparent 62%, rgba(120,190,255,0.42) 86%, rgba(120,190,255,0.82) 100%)',
+            opacity: ${v.rim.toFixed(2)},
+          }}
+        />
+      </div>
+    </div>
   );
 }`,
   },

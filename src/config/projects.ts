@@ -131,9 +131,9 @@ export const projects: Project[] = [
     mode: 4,
     motif: 'ripple',
     caption: 'Running on your GPU right now',
-    summary: 'Interactive graphics experiments, Hero backdrops, and 62 live components integrated directly into this portfolio.',
+    summary: 'Interactive graphics experiments, Hero backdrops, and 67 live components integrated directly into this portfolio.',
     overview: [
-      'The Shader Laboratory is a real-time graphics and UI workbench built into this site—combining full-viewport WebGL Hero backdrops, all five procedural project abstract art shaders, portfolio observatory planets, 3D drag-to-orbit Solar System worlds, and 62 interactive Helios components.',
+      'The Shader Laboratory is a real-time graphics and UI workbench built into this site—combining full-viewport WebGL Hero backdrops, all five procedural project abstract art shaders, portfolio observatory planets, 3D drag-to-orbit Solar System worlds, and 67 interactive Helios components.',
       'Each module runs locally in the browser and shares portable Helios tokens with copyable single-file React TSX.',
     ],
     role: 'Design & development',

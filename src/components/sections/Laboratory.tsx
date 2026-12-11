@@ -172,7 +172,7 @@ export function Laboratory() {
             className="md:col-span-8"
             title={
               <span id="lab-title">
-                Four ways to <em>bend</em> <span className="text-outline font-sans font-bold not-italic tracking-[-0.04em]">a pixel</span>
+                Five ways to <em>bend</em> <span className="text-outline font-sans font-bold not-italic tracking-[-0.04em]">a pixel</span>
               </span>
             }
           />
@@ -185,7 +185,7 @@ export function Laboratory() {
           role="tablist"
           aria-label="Experiments"
           onKeyDown={onTabKey}
-          className="no-scrollbar -mx-5 mt-10 flex gap-5 overflow-x-auto border-b border-white/10 px-5 sm:mt-12 md:mx-0 md:mt-14 md:grid md:grid-cols-4 md:gap-4 md:px-0"
+          className="no-scrollbar -mx-5 mt-10 flex gap-5 overflow-x-auto border-b border-white/10 px-5 sm:mt-12 md:mx-0 md:mt-14 md:grid md:grid-cols-5 md:gap-4 md:px-0"
           data-animate
         >
           {experiments.map((x, i) => {
@@ -220,7 +220,7 @@ export function Laboratory() {
             id="lab-stage"
             role="tabpanel"
             aria-labelledby={`lab-tab-${exp.id}`}
-            className={`editorial-plate aspect-[4/5] ${exp.id === 'geometry' ? 'touch-none' : 'touch-pan-y'} select-none bg-obsidian sm:aspect-[16/10] lg:aspect-[21/10]`}
+            className={`editorial-plate aspect-[4/5] ${exp.id === 'geometry' || exp.id === 'spatial' ? 'touch-none' : 'touch-pan-y'} select-none bg-obsidian sm:aspect-[16/10] lg:aspect-[21/10]`}
             style={{ background: exp.fallback }}
             onPointerEnter={(e) => {
               pointer.current.inside = true;

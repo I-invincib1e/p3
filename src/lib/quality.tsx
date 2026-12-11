@@ -1,6 +1,13 @@
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { detectCapabilities, type Capabilities } from '@/lib/capabilities';
 import { readLocal, writeLocal } from '@/lib/storage';
+import { perfStore, type PerfQualityTransition } from '@/lib/perf';
+import {
+  createGovernorState,
+  evaluateQualitySample,
+  type QualityGovernorState,
+  type QualitySample,
+} from '@/lib/qualityGovernor';
 
 export type QualityMode = 'auto' | 'low' | 'medium' | 'high';
 export type Tier = 'low' | 'medium' | 'high';
@@ -22,8 +29,8 @@ export const tierSettings: Record<Tier, TierSettings> = {
   high: { dpr: 2, bgScale: 0.6, octaves: 5, sculptDetail: 72, particles: 2800, fpsCap: 60, previewScale: 1 },
 };
 
-const ORDER: Tier[] = ['low', 'medium', 'high'];
 const STORAGE_KEY = 'sp:quality';
+const MAX_TRANSITIONS = 12;
 
 type Snapshot = { mode: QualityMode; tier: Tier; renderer: RendererKind; caps: Capabilities };
 
@@ -43,16 +50,35 @@ function createQualityStore() {
   const autoStart: Tier = caps.coarsePointer || caps.lowPower ? 'low' : 'medium';
   const saved = readLocal(STORAGE_KEY) as QualityMode | null;
   const mode: QualityMode = saved && ['auto', 'low', 'medium', 'high'].includes(saved) ? saved : 'auto';
+  const initialTier: Tier = mode === 'auto' ? autoStart : mode;
 
-  let snap: Snapshot = { mode, tier: mode === 'auto' ? autoStart : mode, renderer: 'pending', caps };
+  let snap: Snapshot = { mode, tier: initialTier, renderer: 'pending', caps };
+  let govState: QualityGovernorState = createGovernorState(mode, initialTier);
   const listeners = new Set<() => void>();
-  let slow = 0;
-  let fast = 0;
-  let cooldown = 0;
+  const transitions: PerfQualityTransition[] = [];
   let lastFps = 0;
+  let lastSample: QualitySample | null = null;
+
+  const syncPerf = () => {
+    perfStore.setQuality({
+      mode: snap.mode,
+      tier: snap.tier,
+      maxAuto,
+      softwareGl: caps.softwareGl,
+    });
+    perfStore.setBackend(snap.renderer);
+  };
+  syncPerf();
+
+  const recordTransition = (transition: PerfQualityTransition) => {
+    transitions.push(transition);
+    if (transitions.length > MAX_TRANSITIONS) transitions.shift();
+    perfStore.recordTransition(transition);
+  };
 
   const set = (patch: Partial<Snapshot>) => {
     snap = { ...snap, ...patch };
+    syncPerf();
     listeners.forEach((l) => l());
   };
 
@@ -65,8 +91,20 @@ function createQualityStore() {
     },
     setMode(m: QualityMode) {
       writeLocal(STORAGE_KEY, m);
-      slow = fast = 0;
-      set({ mode: m, tier: m === 'auto' ? autoStart : m });
+      const nextTier: Tier = m === 'auto' ? autoStart : m;
+      const prevTier = snap.tier;
+      const prevMode = snap.mode;
+      govState = createGovernorState(m, nextTier);
+      set({ mode: m, tier: nextTier });
+      if (prevMode !== m || prevTier !== nextTier) {
+        recordTransition({
+          at: Date.now(),
+          from: prevTier,
+          to: nextTier,
+          mode: m,
+          reason: m === 'auto' ? `Switched to auto governor (initial tier ${nextTier})` : `Manual quality mode set to ${m}`,
+        });
+      }
     },
     setRenderer(r: RendererKind) {
       if (snap.renderer !== r) set({ renderer: r });
@@ -74,31 +112,25 @@ function createQualityStore() {
     fps() {
       return lastFps;
     },
+    lastMetrics() {
+      return lastSample;
+    },
+    transitions() {
+      return transitions;
+    },
+    reportMetrics(sample: QualitySample) {
+      lastSample = sample;
+      lastFps = sample.submittedFps;
+      const decision = evaluateQualitySample(govState, sample, { maxAuto });
+      govState = decision.state;
+      if (decision.changed && decision.transition) {
+        set({ tier: govState.tier });
+        recordTransition(decision.transition);
+      }
+    },
     reportFps(fps: number) {
-      lastFps = fps;
-      if (snap.mode !== 'auto') return;
-      if (cooldown > 0) {
-        cooldown--;
-        return;
-      }
-      const i = ORDER.indexOf(snap.tier);
-      if (fps < 47) {
-        fast = 0;
-        if (++slow >= 2 && i > 0) {
-          slow = 0;
-          cooldown = 3;
-          set({ tier: ORDER[i - 1] });
-        }
-      } else if (fps > 57) {
-        slow = 0;
-        if (++fast >= 6 && ORDER[i] !== maxAuto) {
-          fast = 0;
-          cooldown = 3;
-          set({ tier: ORDER[i + 1] });
-        }
-      } else {
-        slow = fast = 0;
-      }
+      const targetFps = resolveSettings(snap.tier, caps.softwareGl).fpsCap;
+      this.reportMetrics({ submittedFps: fps, targetFps });
     },
   };
 }

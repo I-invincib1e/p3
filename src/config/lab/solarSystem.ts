@@ -1,6 +1,6 @@
 import type { Params } from '@/gfx/lab/types';
 import type { LabItem, SolarBodyId } from '@/config/lab/types';
-import { PLANET_ORDER, PLANETS, type PlanetId } from '@/gfx/planets/planetTextures';
+import { PLANET_ORDER, PLANETS, type PlanetId } from '@/gfx/planets/planetMetadata';
 
 export type SolarBodySpec = {
   id: SolarBodyId;

@@ -4,8 +4,14 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { Params } from '@/gfx/lab/types';
 import type { SolarBodyId } from '@/config/lab/types';
 import { SOLAR_BODIES } from '@/config/lab/solarSystem';
-import { getPlanetTextures } from '@/components/lab/solarTextures';
+import { createPlanetTextures } from '@/components/lab/solarTextures';
 import { useReducedMotion } from '@/lib/motion';
+import { perfStore } from '@/lib/perf';
+import { createLoop, type Loop } from '@/lib/loop';
+import { decaySnap, lambdaFromDecay60 } from '@/lib/damping';
+import { observeResize } from '@/lib/safeResizeObserver';
+
+const INERTIA_LAMBDA = lambdaFromDecay60(0.92);
 
 function buildRadialRingGeometry(innerR: number, outerR: number, segments = 128): THREE.RingGeometry {
   const geo = new THREE.RingGeometry(innerR, outerR, segments, 1);
@@ -23,12 +29,17 @@ function buildRadialRingGeometry(innerR: number, outerR: number, segments = 128)
 
 export default function SolarPlanet3D({ body, params }: { body: SolarBodyId; params: Params }) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const loopRef = useRef<Loop | null>(null);
   const paramsRef = useRef<Params>(params);
   paramsRef.current = params;
 
   const reducedMotion = useReducedMotion();
   const [contextLost, setContextLost] = useState(false);
   const spec = SOLAR_BODIES[body];
+
+  useEffect(() => {
+    loopRef.current?.wake();
+  }, [params]);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -49,6 +60,7 @@ export default function SolarPlanet3D({ body, params }: { body: SolarBodyId; par
       setContextLost(true);
       return;
     }
+    perfStore.trackContext('webgl', 1);
 
     const gl = renderer.getContext();
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -65,11 +77,23 @@ export default function SolarPlanet3D({ body, params }: { body: SolarBodyId; par
     el.innerHTML = '';
     el.appendChild(renderer.domElement);
 
+    let loop: Loop | null = null;
+    let isContextLost = false;
+    let texturesRef: ReturnType<typeof createPlanetTextures> | null = null;
+
     const onLost = (ev: Event) => {
       ev.preventDefault();
+      isContextLost = true;
+      loop?.pause();
       setContextLost(true);
     };
-    const onRestored = () => setContextLost(false);
+    const onRestored = () => {
+      isContextLost = false;
+      texturesRef?.markNeedsUpdate();
+      setContextLost(false);
+      if (reducedMotion) loop?.stepOnce();
+      else loop?.resume();
+    };
     renderer.domElement.addEventListener('webglcontextlost', onLost, false);
     renderer.domElement.addEventListener('webglcontextrestored', onRestored, false);
 
@@ -126,7 +150,8 @@ export default function SolarPlanet3D({ body, params }: { body: SolarBodyId; par
     orbitPivot.add(tiltPivot);
     scene.add(orbitPivot);
 
-    const textures = getPlanetTextures(body);
+    const textures = createPlanetTextures(body, renderer.capabilities.getMaxAnisotropy());
+    texturesRef = textures;
     const radius = 1.22;
     const segs = isSoftware ? 40 : 64;
 
@@ -324,6 +349,7 @@ export default function SolarPlanet3D({ body, params }: { body: SolarBodyId; par
       velX = 0;
       velY = 0;
       canvas.setPointerCapture(e.pointerId);
+      loop?.wake();
     };
     const onPointerMove = (e: PointerEvent) => {
       if (!dragging) return;
@@ -331,20 +357,23 @@ export default function SolarPlanet3D({ body, params }: { body: SolarBodyId; par
       const dy = e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
-      velY = dx * 0.0075;
-      velX = dy * 0.0065;
-      targetRotY += velY;
-      targetRotX = THREE.MathUtils.clamp(targetRotX + velX, -1.15, 1.15);
+      velY = dx * 0.45;
+      velX = dy * 0.39;
+      targetRotY += dx * 0.0075;
+      targetRotX = THREE.MathUtils.clamp(targetRotX + dy * 0.0065, -1.15, 1.15);
+      loop?.wake();
     };
     const onPointerUp = (e: PointerEvent) => {
       dragging = false;
       if (canvas.hasPointerCapture(e.pointerId)) {
         canvas.releasePointerCapture(e.pointerId);
       }
+      loop?.wake();
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       userZoom = THREE.MathUtils.clamp(userZoom * (1 + e.deltaY * 0.0008), 0.72, 1.45);
+      loop?.wake();
     };
     const onDblClick = () => {
       targetRotX = spec.hasRings ? 0.26 : 0.12;
@@ -352,6 +381,7 @@ export default function SolarPlanet3D({ body, params }: { body: SolarBodyId; par
       velX = 0;
       velY = 0;
       userZoom = 1;
+      loop?.wake();
     };
 
     canvas.addEventListener('pointerdown', onPointerDown);
@@ -361,95 +391,100 @@ export default function SolarPlanet3D({ body, params }: { body: SolarBodyId; par
     canvas.addEventListener('wheel', onWheel, { passive: false });
     canvas.addEventListener('dblclick', onDblClick);
 
-    const resizeObserver = new ResizeObserver((entries) => {
+    const unobserve = observeResize(el, (entries) => {
       const rect = entries[0]?.contentRect;
       if (!rect || rect.width < 10 || rect.height < 10) return;
       camera.aspect = rect.width / rect.height;
       camera.updateProjectionMatrix();
       renderer.setSize(rect.width, rect.height);
+      if (loop?.getState() === 'idle') loop.stepOnce();
     });
-    resizeObserver.observe(el);
 
-    let raf = 0;
-    let timer = 0;
-    const clock = new THREE.Clock();
+    const targetFps = isSoftware ? 30 : 60;
+    let elapsed = 0;
     const baseDist = spec.hasRings ? 5.65 : 4.45;
 
-    const renderFrame = () => {
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.getElapsedTime();
-      const p = paramsRef.current;
+    loop = createLoop(
+      (_nowSec, rawDt) => {
+        if (isContextLost) return true;
+        const dt = Math.min(rawDt, 0.05);
+        if (!reducedMotion) elapsed += dt;
+        const p = paramsRef.current;
 
-      const spin = p.spin ?? spec.defaultSpin;
-      const tiltDeg = p.tilt ?? spec.defaultTiltDeg;
-      const glow = p.glow ?? spec.defaultGlow;
-      const scale = p.scale ?? 1;
-      const featureOn = (p.feature ?? 1) > 0.5;
+        const spin = p.spin ?? spec.defaultSpin;
+        const tiltDeg = p.tilt ?? spec.defaultTiltDeg;
+        const glow = p.glow ?? spec.defaultGlow;
+        const scale = p.scale ?? 1;
+        const featureOn = (p.feature ?? 1) > 0.5;
 
-      // Apply axial tilt smoothly
-      tiltPivot.rotation.z = THREE.MathUtils.damp(
-        tiltPivot.rotation.z,
-        THREE.MathUtils.degToRad(tiltDeg),
-        7,
-        dt,
-      );
+        const targetTiltRad = THREE.MathUtils.degToRad(tiltDeg);
+        tiltPivot.rotation.z = THREE.MathUtils.damp(tiltPivot.rotation.z, targetTiltRad, 7, dt);
 
-      // Autonomous slow spin (respects reduced motion)
-      if (!reducedMotion) {
-        planetMesh.rotation.y += dt * spin;
-        if (cloudMesh) {
+        if (!reducedMotion) {
+          planetMesh.rotation.y += dt * spin;
+          if (cloudMesh) {
+            cloudMesh.visible = featureOn;
+            cloudMesh.rotation.y += dt * (spin * 1.28 + 0.06);
+          }
+          stars.rotation.y += dt * 0.012;
+        } else if (cloudMesh) {
           cloudMesh.visible = featureOn;
-          cloudMesh.rotation.y += dt * (spin * 1.28 + 0.06);
         }
-        stars.rotation.y += dt * 0.012;
-      } else if (cloudMesh) {
-        cloudMesh.visible = featureOn;
-      }
 
-      // Apply inertial drag-to-orbit damping
-      if (!dragging) {
-        velX *= Math.pow(0.92, dt * 60);
-        velY *= Math.pow(0.92, dt * 60);
-        targetRotY += velY;
-        targetRotX = THREE.MathUtils.clamp(targetRotX + velX, -1.15, 1.15);
-      }
-
-      currentRotX = THREE.MathUtils.damp(currentRotX, targetRotX, 11, dt);
-      currentRotY = THREE.MathUtils.damp(currentRotY, targetRotY, 11, dt);
-      orbitPivot.rotation.x = currentRotX;
-      orbitPivot.rotation.y = currentRotY;
-
-      // Sync Fresnel glow & camera zoom
-      glowMat.uniforms.uIntensity.value = glow;
-      innerRimMat.uniforms.uIntensity.value = glow;
-
-      if (featureMesh) {
-        featureMesh.visible = featureOn;
-        if (spec.isStar && featureMat instanceof THREE.ShaderMaterial) {
-          featureMat.uniforms.uTime.value = elapsed;
+        if (!dragging) {
+          velX = decaySnap(velX, INERTIA_LAMBDA, dt, 1e-4);
+          velY = decaySnap(velY, INERTIA_LAMBDA, dt, 1e-4);
+          targetRotY += velY * dt;
+          targetRotX = THREE.MathUtils.clamp(targetRotX + velX * dt, -1.15, 1.15);
         }
-      }
 
-      const desiredZ = (baseDist / Math.max(0.65, scale)) * userZoom;
-      camera.position.z = THREE.MathUtils.damp(camera.position.z, desiredZ, 8, dt);
+        currentRotX = THREE.MathUtils.damp(currentRotX, targetRotX, 11, dt);
+        currentRotY = THREE.MathUtils.damp(currentRotY, targetRotY, 11, dt);
+        orbitPivot.rotation.x = currentRotX;
+        orbitPivot.rotation.y = currentRotY;
 
-      renderer.render(scene, camera);
+        glowMat.uniforms.uIntensity.value = glow;
+        innerRimMat.uniforms.uIntensity.value = glow;
 
-      if (isSoftware) {
-        timer = window.setTimeout(() => {
-          raf = requestAnimationFrame(renderFrame);
-        }, 28);
-      } else {
-        raf = requestAnimationFrame(renderFrame);
-      }
-    };
+        if (featureMesh) {
+          featureMesh.visible = featureOn;
+          if (spec.isStar && featureMat instanceof THREE.ShaderMaterial) {
+            featureMat.uniforms.uTime.value = elapsed;
+          }
+        }
 
-    raf = requestAnimationFrame(renderFrame);
+        const desiredZ = (baseDist / Math.max(0.65, scale)) * userZoom;
+        camera.position.z = THREE.MathUtils.damp(camera.position.z, desiredZ, 8, dt);
+
+        renderer.render(scene, camera);
+
+        if (reducedMotion && !dragging) {
+          const settled =
+            velX === 0 &&
+            velY === 0 &&
+            Math.abs(currentRotX - targetRotX) < 1e-3 &&
+            Math.abs(currentRotY - targetRotY) < 1e-3 &&
+            Math.abs(tiltPivot.rotation.z - targetTiltRad) < 1e-3 &&
+            Math.abs(camera.position.z - desiredZ) < 1e-3;
+          if (settled) return false;
+        }
+        return true;
+      },
+      {
+        id: `lab-solar-3d-${body}`,
+        kind: 'experiment',
+        priority: 'experiment',
+        fpsCap: () => targetFps,
+      },
+    );
+    loopRef.current = loop;
+    loop.stepOnce();
+    loop.start();
 
     return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
-      resizeObserver.disconnect();
+      loop?.stop();
+      loopRef.current = null;
+      unobserve();
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
@@ -473,7 +508,11 @@ export default function SolarPlanet3D({ body, params }: { body: SolarBodyId; par
       featureMat?.dispose();
       envTarget?.dispose();
       pmrem?.dispose();
+      textures.dispose();
+      texturesRef = null;
       renderer.dispose();
+      renderer.forceContextLoss();
+      perfStore.trackContext('webgl', -1);
       if (el.contains(canvas)) el.removeChild(canvas);
     };
   }, [body, reducedMotion, spec]);

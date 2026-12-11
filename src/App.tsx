@@ -10,6 +10,7 @@ import { TerminalProvider } from '@/components/ui/Terminal';
 import { BackgroundCanvas } from '@/gfx/BackgroundCanvas';
 import { Cursor } from '@/components/layout/Cursor';
 import { Navbar } from '@/components/layout/Navbar';
+import { FloatingDock } from '@/components/layout/FloatingDock';
 import { Footer } from '@/components/layout/Footer';
 import { AppErrorBoundary, RouteErrorBoundary } from '@/components/layout/ErrorBoundaries';
 import { RouteLoader } from '@/components/ui/RouteLoader';
@@ -74,6 +75,7 @@ function AppShell() {
         </Suspense>
       </RouteErrorBoundary>}</PageTransition>
       {!isLab && <Footer />}
+      <FloatingDock />
     </TerminalProvider>
   );
 }

@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { arsenal, groupMeta, type ArsenalGroup } from '@/config/arsenal';
-import { PLANETS } from '@/gfx/planets/planetTextures';
+import { PLANETS } from '@/gfx/planets/planetMetadata';
 import { ChapterEyebrow } from '@/components/ui/ChapterEyebrow';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { PlanetSphere } from '@/gfx/planets/PlanetSphere';
 import { useInView } from '@/lib/useInView';
 import { useReducedMotion } from '@/lib/motion';
+import { createLoop, resolvePriorityFpsCap } from '@/lib/loop';
+import { damp, lambdaFromLerp60 } from '@/lib/damping';
 
+const CONSTELLATION_LAMBDA = lambdaFromLerp60(0.08);
 const nodes = arsenal.filter((n) => !n.placeholder);
 const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
 const edges = nodes.flatMap((n) => n.links.filter((l) => byId[l]).map((l) => [n.id, l] as const));
@@ -57,7 +60,6 @@ function ConstellationMap({
 
   useEffect(() => {
     if (!inView || reducedMotion) return;
-    let raf = 0;
     const state = nodes.map((n, i) => ({
       id: n.id,
       x: n.x,
@@ -70,53 +72,61 @@ function ConstellationMap({
     }));
     const mapById = Object.fromEntries(state.map((s) => [s.id, s]));
 
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      const t = now * 0.001;
-      const ptr = pointerRef.current;
+    const loop = createLoop(
+      (t, dt) => {
+        const ptr = pointerRef.current;
 
-      for (let i = 0; i < state.length; i++) {
-        const s = state[i];
-        let tx = s.bx + Math.cos(t * s.speed + s.phase) * s.amp;
-        let ty = s.by + Math.sin(t * s.speed * 0.85 + s.phase * 1.3) * s.amp;
+        for (let i = 0; i < state.length; i++) {
+          const s = state[i];
+          let tx = s.bx + Math.cos(t * s.speed + s.phase) * s.amp;
+          let ty = s.by + Math.sin(t * s.speed * 0.85 + s.phase * 1.3) * s.amp;
 
-        if (ptr.inside) {
-          const dx = ptr.x - s.bx;
-          const dy = ptr.y - s.by;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 26 && dist > 0.1) {
-            const pull = (1 - dist / 26) * 2.6;
-            tx += (dx / dist) * pull;
-            ty += (dy / dist) * pull;
+          if (ptr.inside) {
+            const dx = ptr.x - s.bx;
+            const dy = ptr.y - s.by;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 26 && dist > 0.1) {
+              const pull = (1 - dist / 26) * 2.6;
+              tx += (dx / dist) * pull;
+              ty += (dy / dist) * pull;
+            }
+          }
+
+          s.x = damp(s.x, tx, CONSTELLATION_LAMBDA, dt);
+          s.y = damp(s.y, ty, CONSTELLATION_LAMBDA, dt);
+
+          const btn = nodeRefs.current[s.id];
+          if (btn) {
+            btn.style.left = `${s.x.toFixed(2)}%`;
+            btn.style.top = `${s.y.toFixed(2)}%`;
           }
         }
 
-        s.x += (tx - s.x) * 0.08;
-        s.y += (ty - s.y) * 0.08;
-
-        const btn = nodeRefs.current[s.id];
-        if (btn) {
-          btn.style.left = `${s.x.toFixed(2)}%`;
-          btn.style.top = `${s.y.toFixed(2)}%`;
+        for (let i = 0; i < edges.length; i++) {
+          const line = lineRefs.current[i];
+          if (!line) continue;
+          const [a, b] = edges[i];
+          const sa = mapById[a];
+          const sb = mapById[b];
+          if (!sa || !sb) continue;
+          line.setAttribute('x1', sa.x.toFixed(2));
+          line.setAttribute('y1', sa.y.toFixed(2));
+          line.setAttribute('x2', sb.x.toFixed(2));
+          line.setAttribute('y2', sb.y.toFixed(2));
         }
-      }
+      },
+      {
+        id: 'arsenal-graph',
+        kind: 'ui',
+        priority: 'decorative',
+        fpsCap: () => resolvePriorityFpsCap(60, 'decorative'),
+      },
+    );
 
-      for (let i = 0; i < edges.length; i++) {
-        const line = lineRefs.current[i];
-        if (!line) continue;
-        const [a, b] = edges[i];
-        const sa = mapById[a];
-        const sb = mapById[b];
-        if (!sa || !sb) continue;
-        line.setAttribute('x1', sa.x.toFixed(2));
-        line.setAttribute('y1', sa.y.toFixed(2));
-        line.setAttribute('x2', sb.x.toFixed(2));
-        line.setAttribute('y2', sb.y.toFixed(2));
-      }
+    loop.start();
+    return () => {
+      loop.stop();
     };
-
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
   }, [inView, reducedMotion]);
 
   return (

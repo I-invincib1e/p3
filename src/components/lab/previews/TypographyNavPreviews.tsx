@@ -1,32 +1,43 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Code2, Compass, Layers, Orbit, RotateCcw, Search, Sparkles, Terminal } from 'lucide-react';
 import type { Params } from '@/gfx/lab/types';
+import { createLoop, resolvePriorityFpsCap } from '@/lib/loop';
+import { useReducedMotion } from '@/lib/motion';
 
 /* ========================= TYPOGRAPHY (5) ========================= */
 
 export function ReadingLinePreview({ params }: { params: Params }) {
+  const reducedMotion = useReducedMotion();
   const [auto, setAuto] = useState(params.progress);
   const sentence =
     'Good software strips away operational friction until the human behind the screen only notices clarity, speed, and quiet precision.';
   const words = sentence.split(' ');
 
   useEffect(() => {
-    if (params.autoSweep < 0.5) {
+    if (params.autoSweep < 0.5 || reducedMotion) {
       setAuto(params.progress);
       return;
     }
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (now: number) => {
-      const cyc = ((now - t0) * 0.00022) % 1;
-      setAuto(cyc);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [params.autoSweep, params.progress]);
+    let elapsed = 0;
+    const loop = createLoop(
+      (_, dt) => {
+        elapsed = (elapsed + dt * 0.22) % 1;
+        setAuto(elapsed);
+      },
+      {
+        id: 'lab-preview-reading-line',
+        kind: 'preview',
+        priority: 'preview',
+        fpsCap: () => resolvePriorityFpsCap(30, 'preview'),
+      },
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [params.autoSweep, params.progress, reducedMotion]);
 
-  const litCount = Math.round(words.length * (params.autoSweep > 0.5 ? auto : params.progress));
+  const litCount = Math.round(
+    words.length * (params.autoSweep > 0.5 && !reducedMotion ? auto : params.progress),
+  );
 
   return (
     <div className="flex h-full w-full items-center justify-center p-10">

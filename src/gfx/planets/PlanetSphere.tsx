@@ -1,9 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { PLANETS, type PlanetEdge, type PlanetId } from '@/gfx/planets/planetTextures';
+import {
+  PLANETS,
+  resolvePlanetTextureTier,
+  type PlanetEdge,
+  type PlanetId,
+  type PlanetTextureTier,
+  type PlanetVariant,
+} from '@/gfx/planets/planetMetadata';
+import {
+  getCachedPlanetTextureUrl,
+  loadPlanetTextureUrl,
+} from '@/gfx/planets/planetTextures';
 import { useReducedMotion } from '@/lib/motion';
 import { useInView } from '@/lib/useInView';
 
-export type PlanetVariant = 'hero-half' | 'edge-half' | 'edge-rings' | 'gravity-core' | 'anchor' | 'wide' | 'compact';
+export type { PlanetVariant };
 
 const variantBox: Record<PlanetVariant, string> = {
   'hero-half': 'h-[210px] w-[210px] sm:h-[300px] sm:w-[300px] md:h-[380px] md:w-[380px] lg:h-[480px] lg:w-[480px] xl:h-[540px] xl:w-[540px]',
@@ -35,6 +46,7 @@ export function PlanetSphere({
   showMeta = false,
   anchor = true,
   parallax = 26,
+  quality = 'auto',
 }: {
   planet: PlanetId;
   variant?: PlanetVariant;
@@ -45,21 +57,47 @@ export function PlanetSphere({
   /** Marks the visible limb/core coordinate that OrbitalTrail routes the spacecraft through */
   anchor?: boolean;
   parallax?: number;
+  /** Selects compact decorative WebP vs full-resolution LAB WebP */
+  quality?: 'auto' | PlanetTextureTier;
 }) {
   const spec = PLANETS[planet];
   const resolvedEdge = edge ?? spec.edge;
   const resolvedVariant: PlanetVariant = spec.wide && variant === 'edge-half' ? 'edge-rings' : variant;
+  const tier = resolvePlanetTextureTier(resolvedVariant, quality);
   const reducedMotion = useReducedMotion();
-  const [visRef, inView] = useInView<HTMLDivElement>({ rootMargin: '220px' });
+  const [visRef, inView] = useInView<HTMLDivElement>({ rootMargin: '260px' });
   const driftRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
+  const [src, setSrc] = useState<string | null>(() => getCachedPlanetTextureUrl(planet, tier));
   const [loaded, setLoaded] = useState(false);
 
+  // Lazy-fetch only this planet's WebP chunk when it approaches viewport (or immediately for compact/hero)
+  const shouldFetch = inView || resolvedVariant === 'compact' || resolvedVariant === 'hero-half';
+
   useEffect(() => {
-    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+    const cached = getCachedPlanetTextureUrl(planet, tier);
+    if (cached) {
+      setSrc(cached);
+      return;
+    }
+    setSrc(null);
+    setLoaded(false);
+    if (!shouldFetch) return;
+
+    let cancelled = false;
+    void loadPlanetTextureUrl(planet, tier).then((url) => {
+      if (!cancelled) setSrc(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [planet, tier, shouldFetch]);
+
+  useEffect(() => {
+    if (src && imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
       setLoaded(true);
     }
-  }, [spec.image]);
+  }, [src]);
 
   // Ultra-gentle GPU-composited scroll drift, automatically paused when offscreen or reduced-motion
   useEffect(() => {
@@ -144,22 +182,24 @@ export function PlanetSphere({
               animationPlayState: shouldAnimate ? 'running' : 'paused',
             }}
           >
-            <img
-              ref={imgRef}
-              src={spec.image}
-              alt={spec.alt}
-              loading={planet === 'sun' ? 'eager' : 'lazy'}
-              decoding="async"
-              draggable={false}
-              onLoad={() => setLoaded(true)}
-              className={`h-full w-full object-contain mix-blend-screen transition-opacity duration-700 ease-out ${
-                loaded ? 'opacity-100' : 'opacity-0'
-              }`}
-              style={{
-                WebkitMaskImage: spec.mask,
-                maskImage: spec.mask,
-              }}
-            />
+            {src && (
+              <img
+                ref={imgRef}
+                src={src}
+                alt={spec.alt}
+                loading={resolvedVariant === 'hero-half' ? 'eager' : 'lazy'}
+                decoding="async"
+                draggable={false}
+                onLoad={() => setLoaded(true)}
+                className={`h-full w-full object-contain mix-blend-screen transition-opacity duration-700 ease-out ${
+                  loaded ? 'opacity-100' : 'opacity-0'
+                }`}
+                style={{
+                  WebkitMaskImage: spec.mask,
+                  maskImage: spec.mask,
+                }}
+              />
+            )}
           </div>
 
           {/* Stationary directional sunlight terminator over the rotating surface */}
@@ -197,6 +237,7 @@ export function HorizonPlanet({
   topClass = 'top-12 md:top-16',
   opacityClass = 'opacity-55 sm:opacity-75 lg:opacity-90',
   parallax = 26,
+  quality = 'auto',
 }: {
   planet: PlanetId;
   variant?: PlanetVariant;
@@ -204,6 +245,7 @@ export function HorizonPlanet({
   topClass?: string;
   opacityClass?: string;
   parallax?: number;
+  quality?: 'auto' | PlanetTextureTier;
 }) {
   const resolvedEdge = edge ?? PLANETS[planet].edge;
   const edgePosition =
@@ -217,7 +259,7 @@ export function HorizonPlanet({
 
   return (
     <div className={`pointer-events-none absolute z-[1] ${topClass} ${edgePosition} ${opacityClass}`} aria-hidden>
-      <PlanetSphere planet={planet} variant={variant} edge={resolvedEdge} parallax={parallax} />
+      <PlanetSphere planet={planet} variant={variant} edge={resolvedEdge} parallax={parallax} quality={quality} />
     </div>
   );
 }

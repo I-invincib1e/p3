@@ -1,5 +1,5 @@
 import type { ParamDef, Params } from '@/gfx/lab/types';
-import type { PlanetId } from '@/gfx/planets/planetTextures';
+import type { PlanetId } from '@/gfx/planets/planetMetadata';
 
 export type LabCategory =
   | 'backgrounds'

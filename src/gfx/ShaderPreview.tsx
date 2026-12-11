@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { previewFrag } from '@/gfx/shaders/fragments.glsl';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { buildPreviewFrag } from '@/gfx/shaders/fragments.glsl';
 import { useShaderCanvas } from '@/gfx/useShaderCanvas';
 import { useInView } from '@/lib/useInView';
 import { useBus } from '@/lib/bus';
+import { dampSnap, lambdaFromLerp60 } from '@/lib/damping';
+import { subscribeMotion } from '@/lib/motion';
+
+const HOVER_LAMBDA = lambdaFromLerp60(0.08);
 
 const fallbackTint = [
   'radial-gradient(62% 54% at 32% 48%, rgb(185 157 255 / 0.34), transparent 72%), radial-gradient(48% 58% at 72% 44%, rgb(232 179 109 / 0.26), transparent 68%), linear-gradient(135deg, #090810 0%, #141022 100%)',
@@ -14,9 +18,30 @@ const fallbackTint = [
 
 type Props = { mode: number; image?: string; alt?: string; className?: string; intensity?: number };
 
-function PreviewCanvas({ mode, image, alt, visible, intensity }: { mode: number; image?: string; alt?: string; visible: boolean; intensity: number }) {
+function PreviewCanvas({
+  mode,
+  image,
+  alt,
+  visible,
+  intensity,
+}: {
+  mode: number;
+  image?: string;
+  alt?: string;
+  visible: boolean;
+  intensity: number;
+}) {
   const bus = useBus();
-  const state = useRef({ time: Math.random() * 50, reveal: 0, hover: 0, hoverTarget: 0, mx: 0.5, my: 0.5, hasTex: 0 });
+  const frag = useMemo(() => buildPreviewFrag(mode), [mode]);
+  const state = useRef({
+    time: Math.random() * 50,
+    reveal: 0,
+    hover: 0,
+    hoverTarget: 0,
+    mx: 0.5,
+    my: 0.5,
+    hasTex: 0,
+  });
   const visibleRef = useRef(visible);
   const mountedRef = useRef(true);
   const [imgFailed, setImgFailed] = useState(false);
@@ -29,20 +54,23 @@ function PreviewCanvas({ mode, image, alt, visible, intensity }: { mode: number;
     };
   }, []);
 
-  const { canvasRef, rendererRef, status } = useShaderCanvas(previewFrag, {
+  const { hostRef, rendererRef, loopRef, status } = useShaderCanvas(frag, {
     running: visible,
+    kind: 'preview',
+    priority: 'preview',
     onInit: (r) => {
       r.u1f('uMode', mode);
-      r.u1f('uHasTex', 0);
+      r.u1f('uHasTex', state.current.hasTex);
       if (bus.reducedMotion) state.current.reveal = 1.2;
-      if (image) {
+      if (image && state.current.hasTex === 0) {
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.referrerPolicy = 'no-referrer';
         img.onload = () => {
-          if (!mountedRef.current || rendererRef.current !== r || r.gl.isContextLost()) return;
+          if (!mountedRef.current || rendererRef.current !== r || r.isLost()) return;
           r.setTexture(img);
           state.current.hasTex = 1;
+          loopRef.current?.wake();
         };
         img.onerror = () => {
           if (mountedRef.current) setImgFailed(true);
@@ -54,20 +82,33 @@ function PreviewCanvas({ mode, image, alt, visible, intensity }: { mode: number;
       const s = state.current;
       if (!bus.reducedMotion) s.time += dt * (1 + s.hover * 0.6) * intensity;
       if (visibleRef.current && s.reveal < 1.2) s.reveal = Math.min(1.2, s.reveal + dt * 0.75);
-      s.hover += (s.hoverTarget - s.hover) * 0.08;
+      s.hover = dampSnap(s.hover, s.hoverTarget, HOVER_LAMBDA, dt, 1e-4);
       r.u1f('uTime', s.time);
       r.u1f('uReveal', s.reveal);
       r.u1f('uHover', s.hover);
       r.u1f('uHasTex', s.hasTex);
       r.u2f('uMouse', s.mx, s.my);
+
+      // Under reduced motion, sleep at 0 Hz once reveal and hover have settled
+      if (bus.reducedMotion && s.reveal >= 1.2 && s.hover === s.hoverTarget) {
+        return false;
+      }
+      return true;
     },
   });
 
-  const onMove = (e: PointerEvent<HTMLCanvasElement>) => {
+  useEffect(() => {
+    return subscribeMotion(() => {
+      if (visibleRef.current) loopRef.current?.wake();
+    });
+  }, [loopRef]);
+
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     state.current.mx = (e.clientX - rect.left) / rect.width;
     state.current.my = 1 - (e.clientY - rect.top) / rect.height;
+    loopRef.current?.wake();
   };
 
   if (status === 'failed') {
@@ -86,12 +127,18 @@ function PreviewCanvas({ mode, image, alt, visible, intensity }: { mode: number;
   }
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      ref={hostRef}
       className="absolute inset-0 h-full w-full"
       onPointerMove={onMove}
-      onPointerEnter={() => (state.current.hoverTarget = 1)}
-      onPointerLeave={() => (state.current.hoverTarget = 0)}
+      onPointerEnter={() => {
+        state.current.hoverTarget = 1;
+        loopRef.current?.wake();
+      }}
+      onPointerLeave={() => {
+        state.current.hoverTarget = 0;
+        loopRef.current?.wake();
+      }}
     />
   );
 }

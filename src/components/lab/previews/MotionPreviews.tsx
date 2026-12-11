@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Params } from '@/gfx/lab/types';
+import { createLoop, resolvePriorityFpsCap, type Loop } from '@/lib/loop';
+import { lambdaFromDecay60 } from '@/lib/damping';
+import { useReducedMotion } from '@/lib/motion';
+import { observeResize } from '@/lib/safeResizeObserver';
+
+const REPULSOR_DAMP_LAMBDA = lambdaFromDecay60(0.78);
 
 export function AuroraMeshPreview({ params }: { params: Params }) {
   const showOverlay = (params.heroOverlay ?? 1) > 0.5;
@@ -60,28 +66,36 @@ export function AuroraMeshPreview({ params }: { params: Params }) {
 }
 
 export function OrbitalScrubberPreview({ params }: { params: Params }) {
+  const reducedMotion = useReducedMotion();
   const pathRef = useRef<SVGPathElement>(null);
   const glowRef = useRef<SVGPathElement>(null);
   const shipRef = useRef<SVGGElement>(null);
   const [autoProgress, setAutoProgress] = useState(params.progress);
 
   useEffect(() => {
-    if (params.autoCruise < 0.5) {
+    if (params.autoCruise < 0.5 || reducedMotion) {
       setAutoProgress(params.progress);
       return;
     }
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const p = ((now - start) * 0.00018) % 1;
-      setAutoProgress(Math.max(0.04, p));
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [params.autoCruise, params.progress]);
+    let elapsed = 0;
+    const loop = createLoop(
+      (_, dt) => {
+        elapsed += dt;
+        const p = (elapsed * 0.18) % 1;
+        setAutoProgress(Math.max(0.04, p));
+      },
+      {
+        id: 'lab-preview-orbital-scrubber',
+        kind: 'preview',
+        priority: 'preview',
+        fpsCap: () => resolvePriorityFpsCap(30, 'preview'),
+      },
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [params.autoCruise, params.progress, reducedMotion]);
 
-  const progress = params.autoCruise > 0.5 ? autoProgress : params.progress;
+  const progress = params.autoCruise > 0.5 && !reducedMotion ? autoProgress : params.progress;
   const amp = Math.round(115 * (params.curvature ?? 0.75));
   const d = `M 48 165 C 160 ${165 - amp}, 270 ${165 + amp}, 395 110 C 485 ${110 - Math.round(amp * 0.72)}, 565 ${145 + Math.round(amp * 0.52)}, 652 78`;
 
@@ -125,8 +139,13 @@ export function OrbitalScrubberPreview({ params }: { params: Params }) {
 
 export function RepulsorGridPreview({ params }: { params: Params }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const loopRef = useRef<Loop | null>(null);
   const paramsRef = useRef(params);
   paramsRef.current = params;
+
+  useEffect(() => {
+    loopRef.current?.wake();
+  }, [params]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -136,8 +155,9 @@ export function RepulsorGridPreview({ params }: { params: Params }) {
 
     type Dot = { bx: number; by: number; x: number; y: number; vx: number; vy: number };
     let dots: Dot[] = [];
-    const pointer = { x: -999, y: -999 };
+    const pointer = { x: -999, y: -999, active: false };
     let lastSpacing = 0;
+    let loop: Loop | null = null;
 
     const rebuild = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -154,62 +174,89 @@ export function RepulsorGridPreview({ params }: { params: Params }) {
           dots.push({ bx: x, by: y, x, y, vx: 0, vy: 0 });
         }
       }
+      if (loop?.getState() === 'idle') loop.stepOnce();
+      else loop?.wake();
     };
     rebuild();
 
-    const ro = new ResizeObserver(rebuild);
-    ro.observe(canvas);
+    const unobserve = observeResize(canvas, rebuild);
 
     const onMove = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
       pointer.x = e.clientX - r.left;
       pointer.y = e.clientY - r.top;
+      pointer.active = true;
+      loop?.wake();
     };
     const onLeave = () => {
       pointer.x = -999;
       pointer.y = -999;
+      pointer.active = false;
+      loop?.wake();
     };
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerleave', onLeave);
 
-    let raf = 0;
-    const tick = () => {
-      const p = paramsRef.current;
-      if (Math.round(p.density) !== lastSpacing) rebuild();
+    loop = createLoop(
+      (_, dt) => {
+        const p = paramsRef.current;
+        if (Math.round(p.density) !== lastSpacing) rebuild();
 
-      const radius = p.radius;
-      const strength = p.attract > 0.5 ? -p.strength : p.strength;
-      ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+        const radius = p.radius;
+        const strength = p.attract > 0.5 ? -p.strength : p.strength;
+        const stepScale = Math.min(dt * 60, 2);
+        const dampMul = Math.exp(-REPULSOR_DAMP_LAMBDA * dt);
+        ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
 
-      for (const d of dots) {
-        const dx = d.bx - pointer.x;
-        const dy = d.by - pointer.y;
-        const dist = Math.hypot(dx, dy);
-        let tx = d.bx;
-        let ty = d.by;
-        let heat = 0;
-        if (dist < radius && dist > 0.1) {
-          heat = 1 - dist / radius;
-          tx += (dx / dist) * heat * strength;
-          ty += (dy / dist) * heat * strength;
+        let moving = false;
+        for (const d of dots) {
+          const dx = d.bx - pointer.x;
+          const dy = d.by - pointer.y;
+          const dist = Math.hypot(dx, dy);
+          let tx = d.bx;
+          let ty = d.by;
+          let heat = 0;
+          if (dist < radius && dist > 0.1) {
+            heat = 1 - dist / radius;
+            tx += (dx / dist) * heat * strength;
+            ty += (dy / dist) * heat * strength;
+          }
+          d.vx = (d.vx + (tx - d.x) * 0.14 * stepScale) * dampMul;
+          d.vy = (d.vy + (ty - d.y) * 0.14 * stepScale) * dampMul;
+          d.x += d.vx * stepScale;
+          d.y += d.vy * stepScale;
+
+          if (Math.abs(d.x - tx) > 0.05 || Math.abs(d.y - ty) > 0.05 || Math.abs(d.vx) > 0.05 || Math.abs(d.vy) > 0.05) {
+            moving = true;
+          } else {
+            d.x = tx;
+            d.y = ty;
+            d.vx = 0;
+            d.vy = 0;
+          }
+
+          ctx.fillStyle = heat > 0.04 ? `rgba(185, 157, 255, ${(0.35 + heat * 0.65).toFixed(2)})` : 'rgba(240, 236, 230, 0.25)';
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, 1.5 + heat * 1.6, 0, Math.PI * 2);
+          ctx.fill();
         }
-        d.vx = (d.vx + (tx - d.x) * 0.14) * 0.78;
-        d.vy = (d.vy + (ty - d.y) * 0.14) * 0.78;
-        d.x += d.vx;
-        d.y += d.vy;
-
-        ctx.fillStyle = heat > 0.04 ? `rgba(185, 157, 255, ${(0.35 + heat * 0.65).toFixed(2)})` : 'rgba(240, 236, 230, 0.25)';
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, 1.5 + heat * 1.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+        return moving || pointer.active;
+      },
+      {
+        id: 'lab-preview-repulsor-grid',
+        kind: 'preview',
+        priority: 'preview',
+        fpsCap: () => resolvePriorityFpsCap(60, 'preview'),
+      },
+    );
+    loopRef.current = loop;
+    loop.stepOnce();
+    loop.start();
 
     return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
+      loop?.stop();
+      loopRef.current = null;
+      unobserve();
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerleave', onLeave);
     };
@@ -226,6 +273,7 @@ export function RepulsorGridPreview({ params }: { params: Params }) {
 }
 
 export function ConstellationPreview({ params }: { params: Params }) {
+  const reducedMotion = useReducedMotion();
   const miniNodes = [
     { id: 'voice', label: 'Voice AI', x: 24, y: 36, links: ['api', 'ops'] },
     { id: 'api', label: 'REST / Webhooks', x: 54, y: 24, links: ['voice', 'saas', 'ops'] },
@@ -236,20 +284,28 @@ export function ConstellationPreview({ params }: { params: Params }) {
   const [phase, setPhase] = useState(0);
 
   useEffect(() => {
-    if (params.orbit < 0.5) return;
-    let raf = 0;
-    const tick = (now: number) => {
-      setPhase(now * 0.001);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [params.orbit]);
+    if (params.orbit < 0.5 || reducedMotion) return;
+    let elapsed = 0;
+    const loop = createLoop(
+      (_, dt) => {
+        elapsed += dt;
+        setPhase(elapsed);
+      },
+      {
+        id: 'lab-preview-constellation',
+        kind: 'preview',
+        priority: 'preview',
+        fpsCap: () => resolvePriorityFpsCap(30, 'preview'),
+      },
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [params.orbit, reducedMotion]);
 
   const positioned = miniNodes.map((n, i) => ({
     ...n,
-    cx: params.orbit > 0.5 ? n.x + Math.cos(phase + i * 1.4) * 1.8 : n.x,
-    cy: params.orbit > 0.5 ? n.y + Math.sin(phase * 0.9 + i * 1.7) * 2.1 : n.y,
+    cx: params.orbit > 0.5 && !reducedMotion ? n.x + Math.cos(phase + i * 1.4) * 1.8 : n.x,
+    cy: params.orbit > 0.5 && !reducedMotion ? n.y + Math.sin(phase * 0.9 + i * 1.7) * 2.1 : n.y,
   }));
 
   return (
@@ -346,17 +402,27 @@ function buildHarmonicPath(phase: number, harmonics: number, amp: number) {
 }
 
 export function HarmonicBlobPreview({ params }: { params: Params }) {
+  const reducedMotion = useReducedMotion();
   const [phase, setPhase] = useState(0);
 
   useEffect(() => {
-    let raf = 0;
-    const tick = (now: number) => {
-      setPhase(now * 0.0012 * params.speed);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [params.speed]);
+    if (reducedMotion || params.speed <= 0) return;
+    let elapsed = 0;
+    const loop = createLoop(
+      (_, dt) => {
+        elapsed += dt * 1.2 * params.speed;
+        setPhase(elapsed);
+      },
+      {
+        id: 'lab-preview-harmonic-blob',
+        kind: 'preview',
+        priority: 'preview',
+        fpsCap: () => resolvePriorityFpsCap(30, 'preview'),
+      },
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [params.speed, reducedMotion]);
 
   const outer = buildHarmonicPath(phase, Math.round(params.harmonics), params.amplitude);
   const inner = buildHarmonicPath(-phase * 0.85, Math.max(2, Math.round(params.harmonics) - 1), params.amplitude * 0.65);

@@ -1,5 +1,5 @@
 import { experiments } from '@/gfx/lab/experiments';
-import { PLANET_ORDER, PLANETS } from '@/gfx/planets/planetTextures';
+import { PLANET_ORDER, PLANETS } from '@/gfx/planets/planetMetadata';
 import type { Params } from '@/gfx/lab/types';
 import type { LabItem } from '@/config/lab/types';
 

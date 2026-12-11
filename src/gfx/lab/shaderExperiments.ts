@@ -1,7 +1,6 @@
 import { shaderExperiment } from '@/gfx/lab/shaderExperiment';
 import { horizonFrag, liquidFrag } from '@/gfx/lab/shaders.glsl';
-
-const ease = (a: number, b: number, k: number) => a + (b - a) * Math.min(1, k);
+import { damp } from '@/lib/damping';
 
 export const LiquidMatter = shaderExperiment(
   liquidFrag,
@@ -10,9 +9,9 @@ export const LiquidMatter = shaderExperiment(
     if (!reduced) s.t += dt * p.speed;
     const tx = pointer.inside ? pointer.x : 0.5 + Math.sin(s.t * 0.3) * 0.22;
     const ty = pointer.inside ? pointer.y : 0.5 + Math.cos(s.t * 0.23) * 0.18;
-    s.mx = ease(s.mx, tx, dt * 5);
-    s.my = ease(s.my, ty, dt * 5);
-    s.press = ease(s.press, pointer.down ? 1 : pointer.inside ? 0.35 : 0, dt * 4);
+    s.mx = damp(s.mx, tx, 5, dt);
+    s.my = damp(s.my, ty, 5, dt);
+    s.press = damp(s.press, pointer.down ? 1 : pointer.inside ? 0.35 : 0, 4, dt);
     r.u1f('uTime', s.t);
     r.u2f('uMouse', s.mx, s.my);
     r.u1f('uPress', s.press);
@@ -32,8 +31,8 @@ export const EventHorizon = shaderExperiment(
     const aspect = r.canvas.width / r.canvas.height;
     const tx = pointer.inside ? (pointer.x - 0.5) * aspect * 0.75 : Math.sin(s.t * 0.11) * 0.05;
     const ty = pointer.inside ? (pointer.y - 0.5) * 0.75 : Math.cos(s.t * 0.09) * 0.03;
-    s.hx = ease(s.hx, tx, dt * 2.2);
-    s.hy = ease(s.hy, ty, dt * 2.2);
+    s.hx = damp(s.hx, tx, 2.2, dt);
+    s.hy = damp(s.hy, ty, 2.2, dt);
     if (p.mass >= 1.95 && !s.maxed) {
       s.maxed = true;
       milestone?.('singularity');

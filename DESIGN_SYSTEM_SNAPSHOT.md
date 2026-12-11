@@ -23,7 +23,6 @@ Every code block is verbatim from the codebase at time of writing.
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
-    "@react-three/fiber": "^8.18.0",
     "gsap": "^3.15.1",
     "lucide-react": "^0.446.0",
     "react": "^18.3.1",
@@ -56,7 +55,8 @@ Bundler / framework notes:
 
 - Vite 7 + `@vitejs/plugin-react`, React 18, TypeScript strict project (`tsconfig.app.json`), path alias `@` → `src/`.
 - Tailwind CSS 3 (JIT, config in `tailwind.config.js`), PostCSS + Autoprefixer.
-- Rendering stack is deliberately split: raw WebGL2/WebGPU for fullscreen fragment work (`src/gfx/`), `@react-three/fiber` only for the hero (one `<Canvas>` in the entire app), raw `three.js` for two LAB experiments and the 3D solar planet, GSAP + ScrollTrigger for page transitions and homepage scroll choreography.
+- Rendering stack is deliberately split: raw WebGL (`getContext('webgl')` in `src/gfx/webgl.ts`) / WebGPU for fullscreen fragment work (`src/gfx/`), inline SVG + CSS keyframes (`HeroSignalField`) for the active homepage hero, raw `three.js` for `GeometryEngine`, `SpatialGallery`, and `SolarPlanet3D` in LAB, and GSAP + ScrollTrigger for page transitions and homepage scroll choreography. (Unreachable legacy `HeroScene.tsx`, `sculpture.glsl.ts`, and `@react-three/fiber` were pruned in Phase 5.)
+- Runtime performance & asset engine (Helios 0.2 Phases 1–5): unified `createLoop` scheduler with `0 Hz` idle suspension, 6-tier workload priority yielding, frame-rate-independent `dt` damping, cap-aware quality governor, zero-allocation uniform packing, specialized single-mode `ShaderPreview` shaders, imperative fresh-canvas WebGL mounting with context-loss/WebGPU device-loss recovery, layout-free event-driven parallax, `<main>`-scoped observers, reduced first-visit intro hold (`900ms`, `2400ms` cinematic `reboot`), and per-planet dynamic dual-tier WebP loading (`planetMetadata.ts` / `planetTextures.ts`).
 - Production build splits vendor chunks: `vendor-three`, `vendor-gsap`, `vendor-react`, `vendor-icons`.
 - A build-time Vite plugin (`crawler.config.ts`, data in `crawler.docsData.ts`, bundled via esbuild at `closeBundle`) emits agent-facing docs: `llms.txt`, `llms-full.txt`, `docs/helios-tokens.md`, `docs/lab-<category>.md`, `design-system.json`, `components.json`. Docs derive from the same config files that render the site.
 
@@ -77,7 +77,7 @@ src/
 ├── main.tsx
 ├── index.css
 ├── vite-env.d.ts
-├── assets/images/                  (planet + project raster textures, OG share image)
+├── assets/images/planets/          (16 dual-tier WebP planet textures: 8 compact + 8 full)
 ├── components/
 │   ├── lab/
 │   │   ├── CodeBlock.tsx
@@ -3292,7 +3292,7 @@ How the layers stack on a typical page:
 
 1. `BackgroundCanvas` — fixed `z-0` fullscreen WebGPU/WebGL fragment shader; hue/speed driven per-section by `data-tint`/`data-calm` attributes observed above.
 2. Page content — `relative z-10`; sections opt into reveal (`data-animate`), parallax (`data-depth`), and GSAP scroll-scrub via `useHomeMotion`.
-3. `Hero` mounts `HeroScene` (the single R3F canvas); project cards and LAB previews mount `ShaderPreview` (raw WebGL, viewport-gated).
+3. `Hero` mounts `HeroSignalField` (inline SVG + CSS keyframe breathing + pointer transform; `HeroScene.tsx` is unused); project cards and LAB previews mount `ShaderPreview` (raw WebGL, viewport-gated).
 4. Decorative planets mount `PlanetSphere`/`HorizonPlanet` (CSS rotation + rAF scroll drift, paused offscreen).
 5. Overlays (`ProjectOverlay`, `PageTransition` banner) animate with GSAP timelines; all honour reduced motion.
 
@@ -3307,7 +3307,7 @@ Animation-mechanism legend: **WebGL** (raw WebGL context), **WebGPU**, **R3F** (
 | Component / module | Path | Props / signature | Animation |
 | --- | --- | --- | --- |
 | `BackgroundCanvas` | `src/gfx/BackgroundCanvas.tsx` | none (site-root singleton) | WebGPU/WebGL + rAF (`createLoop`, fps-capped 12 under reduced motion) |
-| `HeroScene` (default export) | `src/gfx/HeroScene.tsx` | `{ bus: Bus; settings: TierSettings; active: boolean; softwareGl: boolean; pokeRef: MutableRefObject<number> }` | R3F + rAF (frameloop demand/always/never) |
+| `HeroScene` (default export, **unused**) | `src/gfx/HeroScene.tsx` | `{ bus: Bus; settings: TierSettings; active: boolean; softwareGl: boolean; pokeRef: MutableRefObject<number> }` | R3F + rAF — unreachable from active routes (`Hero` renders `HeroSignalField`) |
 | `ShaderPreview` / `PreviewCanvas` | `src/gfx/ShaderPreview.tsx` | `{ mode: number; image?: string; alt?: string; className?: string; intensity?: number }` | WebGL + rAF, two-stage IO gating (550px mount / 300px run) |
 | `PlanetSphere`, `HorizonPlanet` | `src/gfx/planets/PlanetSphere.tsx` | `PlanetSphere: { planet: PlanetId; variant?; edge?; className?; showMeta?; anchor?; parallax? }`; `HorizonPlanet: { planet; variant?; edge?; topClass?; opacityClass?; parallax? }` | CSS (planet-spin/saturn-precess) + rAF scroll drift, IO-paused |
 | `useShaderCanvas` | `src/gfx/useShaderCanvas.ts` | `(frag: string, { running, onFrame, onInit? })` → `{ canvasRef, rendererRef, status }` | rAF via `createLoop`, ResizeObserver, quality-store subscription |
@@ -3389,7 +3389,7 @@ Animation-mechanism legend: **WebGL** (raw WebGL context), **WebGPU**, **R3F** (
 
 ### Section components (`src/components/sections/`)
 
-Composition-level blocks (Hero, HomeHighlights, HomeFeaturedProjects, HomeJourney, HomeCompactContact, About, Arsenal, Contact, Experience, HeroSignalField, LabPanels, Laboratory, LiquidGateway, MentalOS, Projects, WorkflowPlayground, mentalOsApps). Their animation budget comes exclusively from the primitives above: `useHomeMotion` scrubbing, `data-animate` reveals, `LazySection` boundaries, `ShaderPreview`/`HeroScene`/`PlanetSphere` mounts, and CSS keyframes. No section runs its own WebGL context or rAF loop.
+Composition-level blocks (Hero, HomeHighlights, HomeFeaturedProjects, HomeJourney, HomeCompactContact, About, Arsenal, Contact, Experience, HeroSignalField, LabPanels, Laboratory, LiquidGateway, MentalOS, Projects, WorkflowPlayground, mentalOsApps). Their animation budget comes from `useHomeMotion` scrubbing, `data-animate` reveals, `ShaderPreview`/`PlanetSphere` mounts, `HeroSignalField` SVG breathing, and CSS keyframes. (`HeroScene` and `EditorialRibbon` are unused; `LazySection` is only re-exported by `src/design-system/index.ts`.)
 
 ---
 
@@ -3401,7 +3401,7 @@ JavaScript chunks (minified / gzip):
 
 | Chunk | Raw | Gzip | Notes |
 | --- | --- | --- | --- |
-| `vendor-three` | 473.96 kB | 119.69 kB | three.js; loads with the hero/lab routes only |
+| `vendor-three` | 473.96 kB | 119.69 kB | three.js; lazy-loaded on LAB routes only (`SolarPlanet3D`, `GeometryEngine`) |
 | `vendor-react` | 163.17 kB | 53.52 kB | react + react-dom + router; on every page |
 | `vendor-gsap` | 114.55 kB | 45.32 kB | GSAP + ScrollTrigger; on every page (page wipes) |
 | `index` (entry) | 141.97 kB | 48.07 kB | app shell, BackgroundCanvas, providers, HomePage |
@@ -3425,74 +3425,62 @@ JavaScript chunks (minified / gzip):
 | misc (`SectionHeading`, `ChapterEyebrow`, `types`) | ~2.3 kB | ~1.3 kB | |
 | **JS total (all chunks)** | **~1,245 kB** | **~387 kB** | never loaded at once; see critical path below |
 
-Other assets:
+Other assets (updated after Helios 0.2 Phase 5, 2026-12-11 build):
 
 | Asset | Size | Notes |
 | --- | --- | --- |
-| `index.css` | 87.05 kB / 16.14 kB gzip | includes Tailwind base/utilities + all keyframes |
+| `index.css` | 95.83 kB / 17.28 kB gzip | includes Tailwind base/utilities + all keyframes + Helios 0.2 motion tokens |
 | `index.html` | 3.86 kB / 1.38 kB gzip | |
-| 8 planet textures | 520–853 kB each (~5.2 MB total) | lazy-loaded per planet; eager only for the sun |
-| project images, OG image | (see `src/assets/images/`) | lazy; not on critical path |
+| 16 dual-tier WebP planet textures | 10–55 kB (`compact`) / 41–168 kB (`full`); **902.79 kB total** (down from 5.21 MB JPEGs, **-82.7%**) | Dynamic per-planet `import()` (`planetTextures.ts`); `/` loads **0 kB** until Menu opens (`55.39 kB`), `/work` loads `21.50 kB`, `/about` loads `66.07 kB`, LAB showcases load `full` 1024px WebP |
+| OG share image | `public/og-share.jpg` | Static public asset; 5 unreferenced legacy JPGs (`2.93 MB`) pruned from `src/assets/images/` |
 
-Estimated initial critical path (home page, gzip): `vendor-react` + `vendor-gsap` + `vendor-icons` + `index` + `index.css` ≈ **166 kB**. `vendor-three` (119.69 kB gzip) is fetched only when `HeroScene` mounts; `labLibrary`/`LabPage` only on LAB routes.
+Estimated initial critical path (home page, gzip, verified post-Phase 5 build): `vendor-react` (`110.63 kB`) + `vendor-gsap` (`45.32 kB`) + `vendor-icons` (`3.63 kB`) + `index` (`65.84 kB`) + `index.css` (`17.28 kB`) ≈ **242.7 kB** gzip, with **0 kB** of planet images fetched on initial `/` paint (down from `852.58 kB` eager `planet_sun_corona.jpg`). `vendor-three` (`477.38 kB` raw / `120.78 kB` gzip) is fetched only on LAB routes (`SolarPlanet3D`, `GeometryEngine`, `SpatialGallery`), NOT on the homepage; `labLibrary`/`LabPage` load only on LAB routes.
 
-Audit observations (factual):
+Audit observations (factual, updated 2026-12-11 after Phase 5):
 
-- `vendor-three` at 473.96 kB raw is the single largest chunk; it is already code-split but loads for every route that touches R3F or raw three (`HeroScene`, `SolarPlanet3D`, `GeometryEngine`). The hero is the landing view, so first-time visitors pay it.
-- `vendor-gsap` is in the initial path because `PageTransition` (page wipes) needs it before first paint of any route.
-- The 8 planet JPGs total ≈ 5.2 MB; only the sun is `loading="eager"` (`PlanetSphere`), the rest lazy-decode. This is the heaviest byte cost on image-heavy pages and the first candidate for compression / AVIF.
+- `vendor-three` at 477.38 kB raw (`120.78 kB` gzip) is the single largest chunk; it is already code-split and loads only when LAB 3D modules mount. The homepage uses SVG `HeroSignalField` and does **not** load `vendor-three`.
+- `vendor-gsap` (`114.55 kB` raw / `45.32 kB` gzip) is in the initial path because `PageTransition` (page wipes) and `useHomeMotion` use it on entry.
+- Phase 5 replaced the 8 statically referenced planet JPEGs (`5,210.53 kB`) with 16 dynamically imported dual-tier WebP assets (`902.79 kB` total), pruned 5 unreferenced JPGs (`2,933.58 kB`), deleted unreachable `HeroScene.tsx` / `sculpture.glsl.ts`, and removed unused `@react-three/fiber` from `package.json`. Total `src/assets/images/` dropped from `8.14 MB` → `902.79 kB` (**-88.9%**).
 
-### B. Shader compilation workload
+### B. Shader compilation & GPU lifecycle (updated for Helios 0.2 Phases 3–4, 2026-12-11)
 
-GPU-side compile/link **times were not measured** — this sandbox has no GPU or browser, and shader compilation cost is device- and driver-dependent. No benchmark numbers are claimed. What is verifiable from source is the *compile workload* (how many programs, when):
+Hardware GPU compile/link times remain device- and driver-dependent (not benchmarked on discrete hardware in this container; container runs SwiftShader WebGL). Verified source-level and live browser runtime behavior:
 
-| Shader program | Source | When compiled | Approx. cost drivers |
+| Shader program | Source | When compiled | Optimizations & lifecycle |
 | --- | --- | --- | --- |
-| `backgroundFrag` (WebGL) | `fragments.glsl.ts` | BackgroundCanvas mount, if WebGL path | fbm up to 6 octaves × 4 evaluations/px + 8 trail rotations |
-| `backgroundWGSL` (WebGPU) | `background.wgsl.ts` | BackgroundCanvas mount, WebGPU path (`createRenderPipelineAsync`) | same math; compiled async |
-| `fullscreenVert` | `fragments.glsl.ts` | with every `createFragmentRenderer` | trivial |
-| `previewFrag` | `fragments.glsl.ts` | **per `ShaderPreview` instance** (each card/preview compiles its own program) | 5 mode branches compiled once; runtime branch is uniform-selected |
-| `sculptureVert`/`sculptureFrag` | `sculpture.glsl.ts` | hero Canvas init | 3-octave simplex noise × 3 displacement evaluations/vertex (normal reconstruction); vertex count = icosahedron detail from tier (18/40/72) |
-| `particlesVert`/`particlesFrag` | `sculpture.glsl.ts` | hero Canvas init | trivial per-vertex; 500–2,800 points |
-| `liquidFrag`, `horizonFrag` | `lab/shaders.glsl.ts` | when that LAB experiment is first opened | liquid: 3 fbm evals + normal reconstruction (2 extra fbm); horizon: 3-layer starfield + 2 disk evals |
-| `pointVert`/`pointFrag`/`fadeFrag` | `lab/ParticleUniverse.tsx` | Particle Universe open | trivial |
-| geometry `vert`/`frag` | `lab/GeometryEngine.tsx` | Geometry Engine open | exact surface re-evaluated 3× per vertex for normals; grid 16²–260² |
+| `backgroundFrag` (WebGL) | `fragments.glsl.ts` | `BackgroundCanvas` mount, WebGL path | Zero-alloc uniform packing (`backgroundUniforms.ts`, pre-sliced `Float32Array` views); uniform-branch skips when lens (`u2.w <= 0.001`) or max trail (`u3.w <= 0.001`) is idle; `webglcontextlost`/`restored` rebuilds program & VBO. |
+| `backgroundWGSL` (WebGPU) | `background.wgsl.ts` | `BackgroundCanvas` mount, WebGPU path (`createRenderPipelineAsync`) | Mirrors identical uniform-branch skips; every async `await` checks unmount cancellation and destroys leaked devices; bounded 150ms retry → permanent WebGL fallback (`contextRecovery.ts`). |
+| `fullscreenVert` | `fragments.glsl.ts` | with every `createFragmentRenderer` | Trivial fullscreen triangle; rebuilt automatically on `webglcontextrestored`. |
+| `buildPreviewFrag(mode)` | `fragments.glsl.ts` | **specialized per `ShaderPreview` card** (modes `0..4`) | Compiles only the card's single visual mode (instead of a 5-mode uber-shader); skips hover lens when `uHover <= 0.001` and skips 4-octave dissolve `fbm` once `uReveal >= 1.1`. Fresh imperative `<canvas>` eliminates StrictMode `Shader compile failed: null`. |
+| `sculptureVert`/`sculptureFrag` | ~~`sculpture.glsl.ts`~~ | **removed (Phase 5)** | Pruned along with unreachable `HeroScene.tsx` and unused `@react-three/fiber`. |
+| `liquidFrag`, `horizonFrag` | `lab/shaders.glsl.ts` | when that LAB experiment is opened | Viewport-gated via `useShaderCanvas` with imperative `<canvas>` + context-loss recovery. |
+| `pointVert`/`pointFrag`/`fadeFrag` | `lab/ParticleUniverse.tsx` | Particle Universe open | Imperative `<canvas>` + full dual-program/VBO rebuild on `webglcontextrestored`. |
+| geometry `vert`/`frag` | `lab/GeometryEngine.tsx` | Geometry Engine open | Imperative `<canvas>` + `webglcontextlost`/`restored` pause/resume. |
+| `SpatialGallery` (Three.js) | `lab/SpatialGallery.tsx` | Experiment `05 Spatial Gallery` open | Procedural sRGB `CanvasTexture` curved plates + PMREM horology astrolabe; imperative `<canvas>` + texture `needsUpdate` on context restore. |
+| `SolarPlanet3D` (Three.js) | `components/lab/SolarPlanet3D.tsx` | LAB 3D planet previews | CPU-only canvas cache in `solarTextures.ts`; each renderer owns & disposes its own `THREE.CanvasTexture` handles cleanly. |
 
-Compile-count behaviour worth auditing:
+### C. Framerate targets & scheduling (updated for Helios 0.2 Phases 1–4)
 
-- `useShaderCanvas` compiles one program per mounted canvas. On a Work/LAB page with N visible `ShaderPreview` cards, that is N compilations of the same `previewFrag` (identical GLSL, N contexts → no program sharing). Contexts are disposed on unmount, so scroll churn re-compiles.
-- Failure paths are cheap and safe: compile errors surface as `status: 'failed'` and fall back to an image or CSS gradient — no retry loops.
-- Recommendation for measurement (needs a real browser): record `performance.now()` around `createFragmentRenderer` and around `device.createRenderPipelineAsync` awaited promise, on target GPUs; log via the existing hidden terminal or a temporary `console.time`.
-
-### C. Framerate targets (derived from code constants)
-
-These are the targets the code actually enforces — not aspirations:
+These are the runtime targets enforced by `createLoop`, `qualityGovernor.ts`, and `perfStore` (`window.__HELIOS_PERF__()`):
 
 | Surface / condition | Target | Enforced by |
 | --- | --- | --- |
-| Background canvas, auto or manual medium/high tier | 60 fps | `tierSettings[.].fpsCap = 60` |
-| Background canvas, low tier | 30 fps | `tierSettings.low.fpsCap = 30` |
-| Background canvas, software-GL devices | ≤ 30 fps at dpr 1 | `softwareTierSettings` |
-| Background canvas, reduced motion | 12 fps (time frozen; only static frame churn) | `fpsCap: () => (bus.reducedMotion ? 12 : …)` |
-| ShaderPreview / LAB shader experiments | tier fpsCap (30/60/60) | `useShaderCanvas` → `createLoop` |
-| Particle Universe (CPU sim) | tier fpsCap; particle budget 5k/12k/20k | `MAX[store.get().tier]` |
-| Geometry Engine | tier fpsCap; grid ≤ 260² | `detail` param clamp |
-| All loops, hidden tab | 0 work | `document.hidden` skip in `createLoop` |
-| Bus smoothing tick | 60 fps (uncapped rAF), trail sampled every ≥ 45 ms | `bus.tsx` |
+| Background canvas, auto/manual medium & high tier | 60 fps (yields to `15 fps` while an active LAB experiment runs) | `tierSettings` + `resolvePriorityFpsCap` |
+| Background canvas, low tier / software-GL | 30 fps (at `dpr: 1` on software-GL) | `softwareTierSettings` |
+| Background canvas, reduced motion | **0 Hz idle sleep** after static frame render (wakes on-demand on resize/quality/bus changes) | `BackgroundCanvas.tsx` + `createLoop` |
+| Input bus (`BusProvider`) & `Cursor` | 60 fps while moving, **0 Hz idle sleep** once damped to equilibrium (`dt` exponential damping) | `busState.ts`, `damping.ts`, `createLoop` |
+| DOM parallax (`useParallax`) | **0 listeners/loops** when no `[data-depth]` nodes exist; event-driven batched writes with **0 scroll-time `getBoundingClientRect()`** calls when active | `useParallax.ts` + `parallaxMath.ts` |
+| ShaderPreview / LAB shader experiments | tier `fpsCap` (30/60/60); viewport-gated & paused on context loss | `useShaderCanvas` → `createLoop` |
+| Particle Universe / Geometry Engine / Spatial Gallery / SolarPlanet3D | tier `fpsCap`; unified `createLoop` lifecycle & context tracking | `perfStore.trackContext` + `createLoop` |
+| All loops, hidden tab | **0 Hz** (`cancelAnimationFrame` on `visibilitychange`, resets telemetry window on resume) | `createLoop` |
 
-Auto-governor behaviour (auto mode only): the background loop's measured FPS feeds `reportFps` — two consecutive samples below 47 fps downgrade the tier, six consecutive samples above 57 fps upgrade toward the device's ceiling (`low` for software-GL, `medium` for coarse pointers, else `high`), with a 3-sample cooldown after any switch. Motion preference (`sp:motion` → `reduce`/`full`) independently clamps or freezes animation regardless of tier.
+Auto-governor behaviour (`src/lib/qualityGovernor.ts`, auto mode only): evaluates **submitted FPS relative to the active `targetFps` cap** plus CPU submission p95 (never confusing an intentional 30 FPS cap, reduced motion, or hidden tab for lag). Downgrades after 2 consecutive underperforming windows, upgrades after 6 smooth windows with low CPU submit time up to `maxAuto`, with a 3-window cooldown and structured transition-reason logs.
 
-Suggested acceptance targets for the audit (recommendations, not measured):
+### D. Structural facts (updated 2026-12-11, Helios 0.2 Phases 0–5 complete)
 
-- Background canvas: sustained ≥ 55 fps at medium tier on mid-range discrete GPU; ≥ 30 fps at low tier on 4-core mobile.
-- Hero R3F scene: ≥ 55 fps at high tier (72-detail sculpture + 2,800 particles); consider measuring frame GPU time, since vertex displacement runs 3 simplex evaluations per vertex.
-- LAB shader experiments: ≥ 30 fps at low tier on integrated graphics (`liquidFrag` and `horizonFrag` are the heaviest fragment workloads in the app).
-- Interaction latency: pointer → uniform upload is same-frame for the bus (no throttle beyond the 45 ms trail sampling), so visible response should stay under one frame at the target rate.
-
-### D. Structural facts (factual summary, no benchmarks)
-
-- Exactly **one R3F canvas** (hero), **one persistent fullscreen fragment canvas** (background, WebGPU-first), and **one live LAB experiment canvas at a time**; all other WebGL usage is viewport-gated `ShaderPreview` instances that dispose their GL contexts on unmount.
-- All rAF loops flow through `createLoop` (fps cap, hidden-tab skip, dt clamp) except: the bus smoothing tick, `useParallax`, `PlanetSphere` scroll drift (rAF-throttled listener), LAB preview panels' direct ticks, and `SolarPlanet3D`'s own three.js loop.
-- FPS telemetry from the background loop feeds an auto-tier governor (downgrade after 2 samples < 47 fps, upgrade after 6 samples > 57 fps, 3-sample cooldown, auto mode only).
-- Every canvas path has a non-WebGL fallback: static CSS gradients (`static-backdrop`, `fallbackTint`, per-experiment `fallback`), and every animation honours `prefers-reduced-motion` plus a user override (`sp:motion` localStorage → `html.reduce-motion` / `html.motion-full` classes).
-- GSAP is confined to `PageTransition`, `ProjectOverlay`, and `useHomeMotion`; CSS keyframes are transform/opacity/filter only; scroll listeners are passive; `scrollRestoration` is manual with per-route scroll persistence.
+- **Active GPU budget**: One persistent fullscreen fragment canvas (`BackgroundCanvas`, WebGPU-first with bounded retry → WebGL fallback), zero R3F canvases (`@react-three/fiber` removed; homepage uses SVG `HeroSignalField`), one live LAB experiment canvas at a time, and viewport-gated `ShaderPreview` / `SolarPlanet3D` surfaces with leak-free disposal (`contexts: { webgl: 1, webgpu: 0, canvas2d: 0 }` on `/`).
+- **Unified scheduling & telemetry**: All continuous visual workloads flow through `createLoop` with deterministic `start`/`pause`/`resume`/`sleep`/`wake`/`stepOnce`/`stop` lifecycles, 6-tier priority ordering (`input` → `experiment` → `primary` → `background` → `preview` → `decorative`), and allocation-free ring-buffer metrics exposed via `window.__HELIOS_PERF__()` (GPU frame time explicitly reported as `null` where unsupported).
+- **DOM, observers & compositing (Phase 4)**: All `document.body` MutationObservers have been replaced with `<main>`-scoped incremental `addedNodes` observers (`domObserver.ts`, `useInView.ts`, `useSectionTint`); `Hero` display-name fitting batches reads/writes to a single pass; `.grain` uses `inset: -6%` + `contain: strict` + `translate3d` (-68% composited pixel area vs `-50%`); `FloatingDock` only applies drawer `backdrop-blur-xl` when expanded; and `PageTransition` cuts mandatory first-visit hold from `4800ms` → `900ms` (`220ms` repeat, `0ms` `?autostart=1`/reduced motion) while preserving the `2400ms` cinematic replay via terminal `reboot`.
+- **Leaner assets & chunks (Phase 5)**: Pure planetary metadata (`planetMetadata.ts`) is decoupled from per-planet dynamic WebP loaders (`planetTextures.ts`); all 8 planetary JPEGs (`5.21 MB`) are replaced by 16 dual-tier WebP variants (`902.79 kB` total, **-82.7%**); `Navbar` lazy-mounts its compact Sun sphere only when open (`0 kB` planet images on initial `/`, `21.50 kB` on `/work`, `66.07 kB` on `/about`, `167.58 kB` full 1024px in LAB); and unused `@react-three/fiber`, `HeroScene.tsx`, `sculpture.glsl.ts`, and 5 unreferenced JPGs (`2.93 MB`) have been pruned.
+- **Resilience & accessibility**: Every canvas path has a non-WebGL fallback (`static-backdrop`, per-experiment `fallback`), every WebGL/Three.js surface handles `webglcontextlost`/`webglcontextrestored`, and every animation honours `prefers-reduced-motion` plus user overrides (`sp:motion`).
+- **Pending Helios 0.2 phases**: Phase 6 (terminal `debug perf` Helios Observatory UI), Phase 7 (canonical token deduplication, LAB/docs parity audit, root `README.md`).

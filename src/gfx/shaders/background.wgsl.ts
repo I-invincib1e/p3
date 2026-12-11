@@ -54,18 +54,25 @@ fn fs(v: VOut) -> @location(0) vec4f {
   let oct = u.u0.w;
   var st = vec2f(v.uv.x * aspect, v.uv.y);
 
-  let ld = st - u.u2.xy;
-  let lr = length(ld);
-  let pull = u.u2.w * u.u2.z * u.u2.z / (lr * lr + u.u2.z * u.u2.z * 0.35);
-  st = st - ld * pull * 0.55;
+  var lr = 0.0;
+  if (u.u2.w > 0.001) {
+    let ld = st - u.u2.xy;
+    lr = length(ld);
+    let r2 = u.u2.z * u.u2.z;
+    let pull = u.u2.w * r2 / (lr * lr + r2 * 0.35);
+    st = st - ld * pull * 0.55;
+  }
 
-  for (var i = 0; i < 8; i++) {
-    let tp = u.trail[i];
-    let d = st - tp.xy;
-    let a = tp.z * exp(-dot(d, d) * 26.0) * 2.4 * u.u4.x;
-    let s = sin(a);
-    let c = cos(a);
-    st = tp.xy + mat2x2f(c, -s, s, c) * d;
+  if (u.u3.w > 0.001) {
+    for (var i = 0; i < 8; i++) {
+      let tp = u.trail[i];
+      if (tp.z <= 0.001) { continue; }
+      let d = st - tp.xy;
+      let a = tp.z * exp(-dot(d, d) * 26.0) * 2.4 * u.u4.x;
+      let s = sin(a);
+      let c = cos(a);
+      st = tp.xy + mat2x2f(c, -s, s, c) * d;
+    }
   }
 
   let p = st * 1.6 + vec2f(0.0, u.u3.z * 0.18);
@@ -82,7 +89,9 @@ fn fs(v: VOut) -> @location(0) vec4f {
   col += iri * (0.06 + u.u3.y * 0.16) * pow(ink, 3.0);
   let md = st - u.u1.xy;
   col += vec3f(0.5, 0.36, 1.0) * 0.05 * exp(-dot(md, md) * 10.0) * (0.5 + u.u1.z);
-  col += iri * 0.08 * u.u2.w * exp(-pow((lr - u.u2.z * 0.9) * 22.0, 2.0));
+  if (u.u2.w > 0.001) {
+    col += iri * 0.08 * u.u2.w * exp(-pow((lr - u.u2.z * 0.9) * 22.0, 2.0));
+  }
   col *= 1.0 - smoothstep(0.25, 1.35, length(v.uv - 0.5) * 1.45);
   col += (hash(v.pos.xy + fract(t)) - 0.5) / 160.0;
   return vec4f(col, 1.0);

@@ -1,5 +1,5 @@
 import { getSiteRoute } from '@/config/site';
-import { PLANETS, type PlanetId } from '@/gfx/planets/planetTextures';
+import { PLANETS, type PlanetId } from '@/gfx/planets/planetMetadata';
 
 type Props = {
   /** Route path or id from src/config/site.ts (siteRoutes) */

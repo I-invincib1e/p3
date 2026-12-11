@@ -3,6 +3,11 @@ import { createPortal } from 'react-dom';
 import { useLocation, type Location } from 'react-router-dom';
 import gsap from 'gsap';
 import { hasSeenIntro, markIntroSeen, onReboot } from '@/lib/intro';
+import {
+  isAutostartRequested,
+  resolveIntroHoldMs,
+  ROUTE_TRANSITION_HOLD_MS,
+} from '@/lib/introTiming';
 import { projects } from '@/config/projects';
 import { useReducedMotion } from '@/lib/motion';
 
@@ -21,6 +26,7 @@ export function PageTransition({ children }: { children: (location: Location, re
   const animation = useRef<gsap.core.Timeline | null>(null);
   const initial = useRef(true);
   const firstVisit = useRef(!hasSeenIntro());
+  const isReboot = useRef(false);
   const earliest = useRef(0);
   const waiting = useRef(false);
   const readyKey = useRef<string | null>(null);
@@ -31,16 +37,43 @@ export function PageTransition({ children }: { children: (location: Location, re
     if (!waiting.current || readyKey.current !== target.current.key) return;
     const delay = Math.max(0, (earliest.current - performance.now()) / 1000);
     animation.current?.kill();
-    animation.current = gsap.timeline().to(line.current, { scaleX: 1, duration: delay, ease: 'power2.inOut' }).to(banner.current, { yPercent: -100, duration: 0.7, ease: 'power4.inOut', onComplete: () => { waiting.current = false; gsap.set(banner.current, { visibility: 'hidden', pointerEvents: 'none' }); const main = document.querySelector<HTMLElement>('main'); if (main) { main.setAttribute('tabindex', '-1'); main.focus({ preventScroll: true }); } } });
+    animation.current = gsap
+      .timeline()
+      .to(line.current, { scaleX: 1, duration: delay, ease: 'power2.inOut' })
+      .to(banner.current, {
+        yPercent: -100,
+        duration: 0.55,
+        ease: 'power4.inOut',
+        onComplete: () => {
+          waiting.current = false;
+          gsap.set(banner.current, { visibility: 'hidden', pointerEvents: 'none' });
+          const main = document.querySelector<HTMLElement>('main');
+          if (main) {
+            main.setAttribute('tabindex', '-1');
+            main.focus({ preventScroll: true });
+          }
+        },
+      });
   }, []);
   const ready = useCallback(() => { readyKey.current = displayed.key; reveal(); }, [displayed.key, reveal]);
 
-  useEffect(() => onReboot(() => { firstVisit.current = true; initial.current = true; setReboot((value) => value + 1); }), []);
+  useEffect(
+    () =>
+      onReboot(() => {
+        firstVisit.current = true;
+        isReboot.current = true;
+        initial.current = true;
+        setReboot((value) => value + 1);
+      }),
+    [],
+  );
 
   useLayoutEffect(() => {
     animation.current?.kill();
-    if (reduced) {
+    const autostart = isAutostartRequested(location.search);
+    if (reduced || (initial.current && autostart && !isReboot.current)) {
       initial.current = false;
+      isReboot.current = false;
       waiting.current = false;
       markIntroSeen();
       setDisplayed(location);
@@ -50,9 +83,22 @@ export function PageTransition({ children }: { children: (location: Location, re
     if (initial.current) {
       initial.current = false;
       markIntroSeen();
-      waiting.current = true;
-      earliest.current = performance.now() + (firstVisit.current ? 4800 : 450);
+      const holdMs = resolveIntroHoldMs({
+        firstVisit: firstVisit.current,
+        isReboot: isReboot.current,
+        reducedMotion: reduced,
+        autostart,
+      });
       firstVisit.current = false;
+      isReboot.current = false;
+      if (holdMs <= 0) {
+        waiting.current = false;
+        setDisplayed(location);
+        gsap.set(banner.current, { visibility: 'hidden', pointerEvents: 'none' });
+        return;
+      }
+      waiting.current = true;
+      earliest.current = performance.now() + holdMs;
       gsap.set(banner.current, { yPercent: 0, visibility: 'visible', pointerEvents: 'auto' });
       gsap.set(line.current, { scaleX: 0 });
       setDisplayed(location);
@@ -62,11 +108,20 @@ export function PageTransition({ children }: { children: (location: Location, re
       readyKey.current = null;
       gsap.set(banner.current, { visibility: 'visible', pointerEvents: 'auto' });
       gsap.set(line.current, { scaleX: 0 });
-      animation.current = gsap.timeline().fromTo(banner.current, { yPercent: -100 }, { yPercent: 0, duration: 0.45, ease: 'power3.inOut', onComplete: () => {
-        waiting.current = true;
-        earliest.current = performance.now() + 250;
-        setDisplayed(target.current);
-      } });
+      animation.current = gsap.timeline().fromTo(
+        banner.current,
+        { yPercent: -100 },
+        {
+          yPercent: 0,
+          duration: 0.38,
+          ease: 'power3.inOut',
+          onComplete: () => {
+            waiting.current = true;
+            earliest.current = performance.now() + ROUTE_TRANSITION_HOLD_MS;
+            setDisplayed(target.current);
+          },
+        },
+      );
     } else {
       setDisplayed(location);
       if (waiting.current) reveal();

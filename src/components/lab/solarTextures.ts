@@ -3,13 +3,22 @@ import type { SolarBodyId } from '@/config/lab/types';
 
 type RGB = [number, number, number];
 
-type CachedPlanetTextures = {
+type CachedPlanetCanvases = {
+  surface: HTMLCanvasElement;
+  cloud?: HTMLCanvasElement;
+  ring?: HTMLCanvasElement;
+};
+
+export type OwnedPlanetTextures = {
   map: THREE.CanvasTexture;
   cloudMap?: THREE.CanvasTexture;
   ringMap?: THREE.CanvasTexture;
+  markNeedsUpdate: () => void;
+  dispose: () => void;
 };
 
-const textureCache = new Map<SolarBodyId, CachedPlanetTextures>();
+// Cache only CPU-generated 2D canvases so each WebGLRenderer owns & disposes its own GPU textures cleanly
+const canvasCache = new Map<SolarBodyId, CachedPlanetCanvases>();
 
 // Fast deterministic 3D value noise evaluated on unit-sphere coords for zero UV seams
 function hash3(x: number, y: number, z: number): number {
@@ -85,12 +94,16 @@ function samplePalette(stops: [number, RGB][], t: number): RGB {
   return stops[stops.length - 1][1];
 }
 
-function createCanvasTexture(canvas: HTMLCanvasElement, isColor = true): THREE.CanvasTexture {
+function createCanvasTexture(
+  canvas: HTMLCanvasElement,
+  isColor = true,
+  anisotropy = 4,
+): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = Math.max(1, Math.min(4, anisotropy));
   tex.needsUpdate = true;
   return tex;
 }
@@ -399,22 +412,57 @@ function buildRingCanvas(body: 'saturn' | 'uranus'): HTMLCanvasElement {
   return canvas;
 }
 
-export function getPlanetTextures(body: SolarBodyId): CachedPlanetTextures {
-  const existing = textureCache.get(body);
+function getPlanetCanvases(body: SolarBodyId): CachedPlanetCanvases {
+  const existing = canvasCache.get(body);
   if (existing) return existing;
 
-  const map = createCanvasTexture(buildSurfaceCanvas(body), true);
-  const entry: CachedPlanetTextures = { map };
+  const entry: CachedPlanetCanvases = {
+    surface: buildSurfaceCanvas(body),
+  };
 
   if (body === 'earth') {
-    entry.cloudMap = createCanvasTexture(buildEarthCloudCanvas(), true);
+    entry.cloud = buildEarthCloudCanvas();
   }
   if (body === 'saturn' || body === 'uranus') {
-    entry.ringMap = createCanvasTexture(buildRingCanvas(body), true);
-    entry.ringMap.wrapS = THREE.ClampToEdgeWrapping;
-    entry.ringMap.wrapT = THREE.ClampToEdgeWrapping;
+    entry.ring = buildRingCanvas(body);
   }
 
-  textureCache.set(body, entry);
+  canvasCache.set(body, entry);
   return entry;
+}
+
+/**
+ * Returns fresh `THREE.CanvasTexture` wrappers backed by cached procedural 2D canvases
+ * so each WebGL renderer owns, re-uploads, and disposes its own GPU textures cleanly.
+ */
+export function createPlanetTextures(body: SolarBodyId, maxAnisotropy = 4): OwnedPlanetTextures {
+  const sources = getPlanetCanvases(body);
+  const map = createCanvasTexture(sources.surface, true, maxAnisotropy);
+  const cloudMap = sources.cloud ? createCanvasTexture(sources.cloud, true, maxAnisotropy) : undefined;
+  let ringMap: THREE.CanvasTexture | undefined;
+  if (sources.ring) {
+    ringMap = createCanvasTexture(sources.ring, true, maxAnisotropy);
+    ringMap.wrapS = THREE.ClampToEdgeWrapping;
+    ringMap.wrapT = THREE.ClampToEdgeWrapping;
+  }
+
+  return {
+    map,
+    cloudMap,
+    ringMap,
+    markNeedsUpdate() {
+      map.needsUpdate = true;
+      if (cloudMap) cloudMap.needsUpdate = true;
+      if (ringMap) ringMap.needsUpdate = true;
+    },
+    dispose() {
+      map.dispose();
+      cloudMap?.dispose();
+      ringMap?.dispose();
+    },
+  };
+}
+
+export function getPlanetTextures(body: SolarBodyId): OwnedPlanetTextures {
+  return createPlanetTextures(body, 4);
 }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { findProject, kindLabels, projects } from '@/config/projects';
@@ -22,6 +22,7 @@ export function ProjectPage() {
 }
 
 function ProjectView({ slug }: { slug: string }) {
+  const mainRef = useRef<HTMLElement>(null);
   const project = findProject(slug)!;
   const i = projects.indexOf(project);
   const prev = projects[(i - 1 + projects.length) % projects.length];
@@ -41,7 +42,7 @@ function ProjectView({ slug }: { slug: string }) {
   ].filter(([, v]) => isReal(v));
 
   useDocumentMeta(`${project.name} — ${person.name}`, `${project.name}: ${project.summary} (${kindLabels[project.kind].label})`);
-  useRevealOnScroll([slug]);
+  useRevealOnScroll([slug], mainRef);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -50,7 +51,7 @@ function ProjectView({ slug }: { slug: string }) {
   }, [project, bus, unlock]);
 
   return (
-    <main id="main" className="page-enter relative z-10 px-5 pb-24 pt-28 md:px-10 md:pt-32">
+    <main ref={mainRef} id="main" className="page-enter relative z-10 px-5 pb-24 pt-28 md:px-10 md:pt-32">
       <article className="mx-auto max-w-[1440px]">
         <Link to={backTo} className="link-grow inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-platinum-muted hover:text-platinum">
           <ArrowLeft className="h-3.5 w-3.5" /> {cameFromHome ? 'Back to home' : 'Back to work'}
