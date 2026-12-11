@@ -58,12 +58,16 @@ export function ParamControls({
                 aria-checked={on}
                 aria-labelledby={`lab-${d.key}`}
                 onClick={() => onChange(d.key, on ? 0 : 1)}
-                className={`relative min-h-[44px] min-w-[44px] shrink-0 rounded-full border transition-colors duration-300 ${on ? 'border-violet-300/60 bg-violet-400/30' : 'border-white/20 bg-white/5'}`}
+                className="press relative inline-flex h-11 w-11 items-center justify-center shrink-0"
               >
                 <span
-                  className={`absolute top-0.5 h-3.5 w-3.5 rounded-full transition-transform duration-300 ease-spring ${on ? 'translate-x-[18px] bg-platinum' : 'translate-x-0.5 bg-platinum-muted'}`}
-                  aria-hidden
-                />
+                  className={`relative block h-5 w-9 rounded-full border transition-colors duration-300 ${on ? 'border-violet-300/60 bg-violet-400/30' : 'border-white/20 bg-white/5'}`}
+                >
+                  <span
+                    className={`absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full transition-[left,background-color] duration-300 ease-expo ${on ? 'left-[calc(100%-0.9rem)] bg-platinum' : 'left-1 bg-platinum-muted'}`}
+                    aria-hidden
+                  />
+                </span>
               </button>
             </div>
           );
