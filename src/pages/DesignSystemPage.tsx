@@ -197,6 +197,10 @@ export function DesignSystemPage() {
               Helios keeps every surface calm, legible, and free of visual clutter.
             </p>
 
+            <div className="mt-6 max-w-2xl border-l border-white/20 pl-4 text-sm leading-relaxed text-platinum-muted">
+              <p>Helios is this portfolio’s brand, not a drop-in theme. Reuse its original foundations freely: adapt the colours and typography, include the required styles, and check contrast in your own layout. Its components currently depend on this site’s custom styling.</p>
+              <a href="/lab-license.txt" className="inline-flex min-h-[44px] items-center text-platinum underline underline-offset-4">MIT reuse licence</a>
+            </div>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <MagneticButton
                 to="/lab/interfaces"

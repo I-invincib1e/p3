@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { createLoop } from '@/lib/loop';
+import { useReducedMotion } from '@/lib/motion';
 import { ArrowUpRight } from 'lucide-react';
 import { createWebGLBackground, BG_FLOATS } from '@/gfx/backgroundRenderers';
 import { ShaderPreview } from '@/gfx/ShaderPreview';
@@ -71,6 +73,7 @@ function HeroCompositionOverlay({
  */
 export function ObsidianNebulaHeroPreview({ params }: { params: Params }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const reduced = useReducedMotion();
   const paramsRef = useRef(params);
   paramsRef.current = params;
 
@@ -107,13 +110,9 @@ export function ObsidianNebulaHeroPreview({ params }: { params: Params }) {
     };
     canvas.addEventListener('pointermove', onMove);
 
-    let raf = 0;
     let time = 12;
-    let prev = performance.now();
 
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - prev) * 0.001);
-      prev = now;
+    const tick = (_now: number, dt: number) => {
       const p = paramsRef.current;
       const W = Math.max(1, canvas.clientWidth);
       const H = Math.max(1, canvas.clientHeight);
@@ -145,17 +144,30 @@ export function ObsidianNebulaHeroPreview({ params }: { params: Params }) {
       }
 
       renderer.render(data);
-      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    const loop = createLoop(tick, { fpsCap: () => 30 });
+    let visible = false;
+    const sync = () => {
+      if (visible && !document.hidden && !reduced) loop.start();
+      else loop.stop();
+    };
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    visibility.observe(canvas);
+    document.addEventListener('visibilitychange', sync);
+    tick(0, 0);
 
     return () => {
-      cancelAnimationFrame(raf);
+      loop.stop();
+      visibility.disconnect();
+      document.removeEventListener('visibilitychange', sync);
       ro.disconnect();
       canvas.removeEventListener('pointermove', onMove);
       renderer.dispose();
     };
-  }, []);
+  }, [reduced]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-obsidian">

@@ -19,6 +19,11 @@ export function LabOverviewPage() {
           <p className="eyebrow">Personal laboratory</p>
           <h1 id="lab-overview-title" className="mt-5 font-display text-6xl leading-none text-platinum md:text-8xl">Things I make<br /><em className="text-platinum-muted">to understand.</em></h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-platinum-muted">Away from selected work, this is where I try ideas, explore unfamiliar systems, and take things apart. Pick a room. There’s no required order.</p>
+          <div className="mt-8 max-w-2xl border-l border-white/20 pl-5 text-sm leading-relaxed text-platinum-muted">
+            <p>Original examples and Helios code are free for personal and commercial use under the MIT licence. Keep the copyright and permission notice; third-party libraries, fonts, and assets retain their own terms.</p>
+            <a href="/lab-license.txt" className="inline-flex min-h-[44px] items-center text-platinum underline underline-offset-4">Read the reuse licence</a>
+            <p>Reuse review: simple interface examples are the best starting point. Portfolio backgrounds may require supporting artwork helpers. Performance varies by device; these are studies, not independently benchmarked guarantees.</p>
+          </div>
           <div className="mt-12 border-t border-white/15">
             {rooms.map((room, index) => (
               <Link key={room.to} to={room.to} className="group grid gap-4 border-b border-white/15 py-8 transition-colors hover:bg-white/[0.03] md:grid-cols-[48px_1fr_1fr_24px]">

@@ -3,12 +3,10 @@ import { lazyDefault } from '@/lib/lazy';
 import type { Params } from '@/gfx/lab/types';
 import type { SolarBodyId } from '@/config/lab/types';
 import type { PlanetId } from '@/gfx/planets/planetTextures';
-import {
-  HorizonBackdropPreview,
-  ObsidianNebulaHeroPreview,
-  PortfolioPlanetPreview,
-  ProjectAbstractBgPreview,
-} from '@/components/lab/previews/PortfolioBackdropsPreviews';
+const HorizonBackdropPreview = lazyDefault(async () => ({ default: (await import('@/components/lab/previews/PortfolioBackdropsPreviews')).HorizonBackdropPreview }));
+const ObsidianNebulaHeroPreview = lazyDefault(async () => ({ default: (await import('@/components/lab/previews/PortfolioBackdropsPreviews')).ObsidianNebulaHeroPreview }));
+const PortfolioPlanetPreview = lazyDefault(async () => ({ default: (await import('@/components/lab/previews/PortfolioBackdropsPreviews')).PortfolioPlanetPreview }));
+const ProjectAbstractBgPreview = lazyDefault(async () => ({ default: (await import('@/components/lab/previews/PortfolioBackdropsPreviews')).ProjectAbstractBgPreview }));
 import {
   BentoDossierPreview,
   BorderBeamCardPreview,

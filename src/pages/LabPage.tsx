@@ -1045,6 +1045,12 @@ export function LabPage() {
 
               {inspectorTab === 'about' && (
                 <div className="space-y-5">
+                  <div className="border-b border-white/10 pb-4 text-xs leading-relaxed text-platinum-muted">
+                    <p className="text-platinum">Reuse: {codeString.includes("@/") ? 'Requires portfolio helpers' : 'Requires standalone setup and verification'}</p>
+                    <p className="mt-2">{activeItem.shaderId || activeItem.solarBody || activeItem.abstractMode !== undefined ? 'Graphics workload: device-dependent. Test resolution and animation cost on your target devices.' : 'No performance benchmark yet. CSS, canvas, and interaction costs depend on usage.'}</p>
+                    <p className="mt-2">Check imports, styles, fonts, and motion preferences before reuse. Copied examples have not been verified as independent applications.</p>
+                    <a href="/lab-license.txt" className="inline-flex min-h-[44px] items-center text-platinum underline">MIT licence · personal and commercial use</a>
+                  </div>
                   <div>
                     <p className="font-mono text-[9.5px] uppercase tracking-[0.22em] text-violet-200/90">How it works</p>
                     <p className="mt-2 text-sm leading-relaxed text-platinum-muted">{activeItem.description}</p>
