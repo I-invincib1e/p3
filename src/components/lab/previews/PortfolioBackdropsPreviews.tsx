@@ -181,7 +181,7 @@ export function ObsidianNebulaHeroPreview({ params }: { params: Params }) {
 
 const ABSTRACT_META: Record<number, { eyebrow: string; lead: string; italic: string; desc: string }> = {
   0: {
-    eyebrow: 'Project Art · Weeber Voice AI',
+    eyebrow: 'Project Art · Vent Voice AI',
     lead: 'Acoustic',
     italic: 'Ribbons',
     desc: 'Warm solar-amber and violet-silver harmonic ribbons reacting smoothly to pointer drift—calibrated as a full-bleed Hero or section backdrop.',

@@ -64,7 +64,7 @@ uniform float uHover; uniform vec2 uMouse; uniform sampler2D uTex; uniform float
 varying vec2 vUv;
 ${common}
 
-// 0: Weeber — Sculptural Acoustic Ribbons & Solar-Violet Harmonics
+// 0: Vent — Sculptural Acoustic Ribbons & Solar-Violet Harmonics
 vec3 abstractVoice(vec2 p, float t){
   float r = length(p);
   float a = atan(p.y, p.x);

@@ -184,7 +184,7 @@ const portfolioRootBackdrops: LabItem[] = [
       { key: 'glow', label: 'Atmospheric glow', value: 0.28, min: 0, max: 0.85, step: 0.05, fmt: pct },
       { key: 'hue', label: 'Hue shift', value: 0.0, min: 0, max: 1, step: 0.01, fmt: (v) => `${Math.round(v * 360)}°` },
       { key: 'vignette', label: 'Edge vignette', value: 0.45, min: 0, max: 0.85, step: 0.05, fmt: pct },
-      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 0, toggle: true },
     ],
     code: (v) => `import { useEffect, useRef, type ReactNode } from 'react';
 import { createWebGLBackground, BG_FLOATS } from '@/gfx/backgroundRenderers';
@@ -271,7 +271,7 @@ export function PortfolioObsidianBackdrop({ children }: { children?: ReactNode }
       },
       { key: 'edge', label: 'Horizon edge', value: 0, options: ['Left Horizon', 'Right Horizon'] },
       { key: 'opacity', label: 'Planet opacity', value: 0.92, min: 0.35, max: 1, step: 0.05, fmt: pct },
-      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 0, toggle: true },
     ],
     code: (v) => {
       const pid = PLANET_ORDER[Math.max(0, Math.min(PLANET_ORDER.length - 1, Math.round(v.planet ?? 0)))];
@@ -333,7 +333,7 @@ const abstractArtBackdrops: LabItem[] = [
     id: 'abstract-acoustic-ribbons',
     name: 'Acoustic Ribbons Backdrop',
     category: 'backgrounds',
-    tagline: 'Project-card WebGL abstract art (Weeber) scaled into a full-viewport Hero backdrop.',
+    tagline: 'Project-card WebGL abstract art (Vent) scaled into a full-viewport Hero backdrop.',
     description:
       'Uses the exact live `ShaderPreview` mode 0 acoustic harmonic ribbons in warm solar-amber and violet-silver over obsidian, layered beneath an AA-safe reading scrim for Hero and whole-portfolio use.',
     useCases: [
@@ -342,13 +342,13 @@ const abstractArtBackdrops: LabItem[] = [
       'Interactive section header replacing heavy MP4 background loops',
     ],
     tech: ['ShaderPreview', 'WebGL2', 'Hero Backdrop'],
-    keywords: ['abstract', 'art', 'project', 'weeber', 'ribbons', 'acoustic', 'hero', 'portfolio'],
+    keywords: ['abstract', 'art', 'project', 'vent', 'weeber', 'ribbons', 'acoustic', 'hero', 'portfolio'],
     abstractMode: 0,
     params: [
       { key: 'speed', label: 'Motion speed', value: 1.0, min: 0.2, max: 2.2, step: 0.1, fmt: xFmt },
       { key: 'scrim', label: 'Reading scrim', value: 0.42, min: 0, max: 0.85, step: 0.05, fmt: pct },
       { key: 'grain', label: 'Film grain', value: 1, toggle: true },
-      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 0, toggle: true },
     ],
     code: (v) => abstractArtBackdropSnippet(0, 'AcousticRibbons', '#e8b36d', '#b99dff', v),
   },
@@ -371,7 +371,7 @@ const abstractArtBackdrops: LabItem[] = [
       { key: 'speed', label: 'Motion speed', value: 1.0, min: 0.2, max: 2.2, step: 0.1, fmt: xFmt },
       { key: 'scrim', label: 'Reading scrim', value: 0.44, min: 0, max: 0.85, step: 0.05, fmt: pct },
       { key: 'grain', label: 'Film grain', value: 1, toggle: true },
-      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 0, toggle: true },
     ],
     code: (v) => abstractArtBackdropSnippet(1, 'SignalInterference', '#9bd5de', '#8d9bf0', v),
   },
@@ -394,7 +394,7 @@ const abstractArtBackdrops: LabItem[] = [
       { key: 'speed', label: 'Motion speed', value: 0.9, min: 0.2, max: 2.2, step: 0.1, fmt: xFmt },
       { key: 'scrim', label: 'Reading scrim', value: 0.4, min: 0, max: 0.85, step: 0.05, fmt: pct },
       { key: 'grain', label: 'Film grain', value: 1, toggle: true },
-      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 0, toggle: true },
     ],
     code: (v) => abstractArtBackdropSnippet(2, 'MonolithStrata', '#f0ece6', '#b99dff', v),
   },
@@ -417,7 +417,7 @@ const abstractArtBackdrops: LabItem[] = [
       { key: 'speed', label: 'Motion speed', value: 1.0, min: 0.2, max: 2.2, step: 0.1, fmt: xFmt },
       { key: 'scrim', label: 'Reading scrim', value: 0.46, min: 0, max: 0.85, step: 0.05, fmt: pct },
       { key: 'grain', label: 'Film grain', value: 1, toggle: true },
-      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 0, toggle: true },
     ],
     code: (v) => abstractArtBackdropSnippet(3, 'OrbitalPrismCaustics', '#f2acd4', '#9d7aff', v),
   },
@@ -440,7 +440,7 @@ const abstractArtBackdrops: LabItem[] = [
       { key: 'speed', label: 'Motion speed', value: 0.9, min: 0.2, max: 2.2, step: 0.1, fmt: xFmt },
       { key: 'scrim', label: 'Reading scrim', value: 0.45, min: 0, max: 0.85, step: 0.05, fmt: pct },
       { key: 'grain', label: 'Film grain', value: 1, toggle: true },
-      { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+      { key: 'heroOverlay', label: 'Preview Hero layout', value: 0, toggle: true },
     ],
     code: (v) => abstractArtBackdropSnippet(4, 'LiquidChromeSilk', '#8cbef2', '#b99dff', v),
   },
@@ -499,7 +499,7 @@ const auroraBackground: LabItem = {
     { key: 'spread', label: 'Ribbon spread', value: 0.65, min: 0.3, max: 1, step: 0.05, fmt: pct },
     { key: 'luminance', label: 'Luminance', value: 0.42, min: 0.15, max: 0.75, step: 0.05, fmt: pct },
     { key: 'grain', label: 'Film grain', value: 1, toggle: true },
-    { key: 'heroOverlay', label: 'Preview Hero layout', value: 1, toggle: true },
+    { key: 'heroOverlay', label: 'Preview Hero layout', value: 0, toggle: true },
   ],
   code: (v) => `import type { ReactNode } from 'react';
 

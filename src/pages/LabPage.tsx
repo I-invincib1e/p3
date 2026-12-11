@@ -145,7 +145,7 @@ export function LabPage() {
   const pointerRef = useRef<LabPointer>({ x: 0.5, y: 0.5, inside: false, down: false });
   const captureRef = useRef<(() => string | null) | null>(null);
 
-  const [shaderHeroOverlay, setShaderHeroOverlay] = useState(true);
+  const [shaderHeroOverlay, setShaderHeroOverlay] = useState(false);
 
   const { caps } = useQuality();
   const reducedMotion = useReducedMotion();
@@ -190,7 +190,6 @@ export function LabPage() {
   useEffect(() => {
     if (requestedId && labLibrary.some((i) => i.id === requestedId)) {
       setSelectedId(requestedId);
-      setFilterMode('all');
     }
   }, [requestedId]);
 
@@ -216,8 +215,8 @@ export function LabPage() {
   }, [filterMode, searchQuery, favoriteSet]);
 
   const activeItem = useMemo(
-    () => labLibrary.find((item) => item.id === selectedId) ?? filtered[0] ?? labLibrary[0],
-    [filtered, selectedId],
+    () => labLibrary.find((item) => item.id === selectedId) ?? labLibrary[0],
+    [selectedId],
   );
 
   const activeIndex = useMemo(
@@ -239,6 +238,10 @@ export function LabPage() {
     setShaderFailed(false);
     setSearchParams({ item: id }, { replace: true });
   };
+
+  // User direction: background previews show artwork only by default; a button reveals
+  // the sample-text layout, and that choice must survive switching between modules.
+  const showOverlayToggle = Boolean(shaderExp && activeItem.category === 'backgrounds');
 
   const toggleFavorite = (id: string) => {
     setFavorites((prev) => {
@@ -822,7 +825,7 @@ export function LabPage() {
                   />
                 )}
 
-                {shaderExp && activeItem.category === 'backgrounds' && shaderHeroOverlay && (
+                {showOverlayToggle && shaderHeroOverlay && (
                   <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between bg-gradient-to-b from-obsidian/55 via-obsidian/20 to-obsidian/75 p-8 sm:p-10">
                     <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 font-mono text-[10px] uppercase tracking-[0.22em] text-platinum-dim">
                       <span className="text-platinum">Invi · Helios</span>
@@ -830,13 +833,13 @@ export function LabPage() {
                     </div>
                     <div className="my-auto max-w-lg">
                       <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-violet-200/90">
-                        Hero / Site Canvas · {shaderExp.name}
+                        Hero / Site Canvas · {shaderExp!.name}
                       </p>
                       <h2 className="mt-3 font-display text-4xl leading-[0.98] text-platinum sm:text-5xl">
-                        {shaderExp.name} <em className="italic text-platinum-muted">Stage</em>
+                        {shaderExp!.name} <em className="italic text-platinum-muted">Stage</em>
                       </h2>
                       <p className="mt-4 max-w-md text-xs leading-relaxed text-platinum-muted sm:text-sm">
-                        {shaderExp.tagline} Mount fixed behind a portfolio layout or Hero section with a calibrated obsidian scrim.
+                        {shaderExp!.tagline} Mount fixed behind a portfolio layout or Hero section with a calibrated obsidian scrim.
                       </p>
                     </div>
                     <div className="h-6" aria-hidden />
@@ -847,7 +850,7 @@ export function LabPage() {
                   <div className="absolute bottom-3.5 left-5 right-5 z-20 flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.2em] text-platinum-muted/85">
                     <span className="pointer-events-none">{shaderExp.hint}</span>
                     <div className="flex items-center gap-3">
-                      {activeItem.category === 'backgrounds' && (
+                      {showOverlayToggle && (
                         <button
                           type="button"
                           onClick={() => setShaderHeroOverlay((v) => !v)}
@@ -858,7 +861,7 @@ export function LabPage() {
                               : 'border-white/[0.14] bg-obsidian/70 text-platinum-muted hover:text-platinum'
                           }`}
                         >
-                          {shaderHeroOverlay ? 'Hide Hero Overlay' : 'Preview Hero Overlay'}
+                          {shaderHeroOverlay ? 'Hide text overlay' : 'Show text overlay'}
                         </button>
                       )}
                       <span className="pointer-events-none hidden text-platinum-dim xl:inline">{shaderExp.honesty}</span>

@@ -474,7 +474,7 @@ const portfolioObservatoryItems: LabItem[] = PLANET_ORDER.map((planetId) => {
         options: ['Left Edge', 'Right Edge'],
       },
       { key: 'opacity', label: 'Planet opacity', value: 0.95, min: 0.35, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
-      { key: 'showMeta', label: 'Show coordinates', value: 1, toggle: true },
+      { key: 'showMeta', label: 'Show coordinates', value: 0, toggle: true },
       { key: 'sectionOverlay', label: 'Preview section layout', value: 0, toggle: true },
     ],
     code: (values) => portfolioPlanetSnippet(planetId, values),

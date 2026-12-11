@@ -5,7 +5,6 @@ import { findProject, kindLabels, projects } from '@/config/projects';
 import { person } from '@/config/site';
 import { ShaderPreview } from '@/gfx/ShaderPreview';
 import { KindBadge } from '@/components/ui/KindBadge';
-import { MagneticButton } from '@/components/ui/MagneticButton';
 import { isReal } from '@/components/ui/Txt';
 import { useDocumentMeta } from '@/lib/meta';
 import { useRevealOnScroll } from '@/lib/useInView';
@@ -145,14 +144,6 @@ function ProjectView({ slug }: { slug: string }) {
             )}
           </aside>
         </div>
-
-        {project.kind === 'live' && (
-          <div className="mt-20" data-animate>
-            <MagneticButton to="/lab" className="bg-platinum px-6 py-4 text-sm font-medium text-obsidian hover:bg-white">
-              Step into the /lab Library <ArrowRight className="h-4 w-4" aria-hidden />
-            </MagneticButton>
-          </div>
-        )}
 
         <nav className="mt-32 grid border-t border-white/[0.06] md:grid-cols-2" aria-label="More projects">
           {[

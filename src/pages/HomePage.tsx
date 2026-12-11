@@ -4,7 +4,6 @@ import { HomeJourney } from '@/components/sections/HomeJourney';
 import { useLocation } from 'react-router-dom';
 import { site } from '@/config/site';
 import { Hero } from '@/components/sections/Hero';
-import { Link } from 'react-router-dom';
 import { HomeHighlights } from '@/components/sections/HomeHighlights';
 import { HomeFeaturedProjects } from '@/components/sections/HomeFeaturedProjects';
 import { HomeCompactContact } from '@/components/sections/HomeCompactContact';
@@ -74,12 +73,6 @@ export function HomePage() {
       <HomeHighlights />
       <HomeFeaturedProjects />
       <HomeJourney />
-      <aside className="relative mx-5 border-y border-white/15 px-0 py-10 md:mx-10 md:py-12">
-        <p className="eyebrow">04 / Curiosity, without a brief</p>
-        <h2 className="mt-4 font-display text-3xl text-platinum md:text-4xl">Some ideas deserve a <em className="text-platinum-muted">place to play.</em></h2>
-        <p className="mt-3 max-w-xl text-platinum-muted">My LAB holds the experiments, interface studies, and unusual ideas I explore in between projects.</p>
-        <Link to="/lab" className="mt-4 inline-flex min-h-[44px] items-center text-platinum">Explore my LAB →</Link>
-      </aside>
       <HomeCompactContact />
     </main>
   );

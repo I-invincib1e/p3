@@ -28,7 +28,7 @@ const blueprints: WorkflowBlueprint[] = [
   {
     id: 'voice-ai',
     label: 'Voice AI Receptionist',
-    domain: 'Weeber · Conversational SaaS',
+    domain: 'Vent · Conversational SaaS',
     headline: 'Inbound phone call to structured appointment booking',
     impact: 'Eliminates missed calls by classifying caller intent in real time, checking live calendar slots, and dispatching CRM summaries.',
     steps: [

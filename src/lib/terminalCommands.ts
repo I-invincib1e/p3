@@ -34,7 +34,7 @@ const help: Line[] = [
   L('  experience           professional timeline'),
   L('  skills               technical areas of experience & interest'),
   L('  projects             all five featured builds'),
-  L('  open <project>       open a project page (weeber, nox, codesaathi…)'),
+  L('  open <project>       open a project page (vent, nox, codesaathi…)'),
   L('  contact | github     availability, GitHub, and note composer'),
   L('  goto <section>       jump to a section'),
   L('  lab [experiment]     list or launch a laboratory experiment'),

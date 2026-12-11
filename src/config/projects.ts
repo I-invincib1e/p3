@@ -35,14 +35,14 @@ export const projects: Project[] = [
   {
     slug: 'weeber',
     index: '01',
-    name: 'Weeber',
+    name: 'Vent',
     kind: 'previous',
     mode: 0,
     motif: 'wave',
     caption: 'Listening for the first word',
     summary: 'Voice-first AI receptionist SaaS platform.',
     overview: [
-      'Weeber is a voice-first AI receptionist SaaS platform built to answer, qualify, and route inbound business calls through natural conversation rather than rigid phone menus.',
+      'Vent is a voice-first AI receptionist SaaS platform built to answer, qualify, and route inbound business calls through natural conversation rather than rigid phone menus.',
       'As a Product & Engineering Contributor, I worked across conversational workflows, API orchestration, and product-facing interfaces—helping bridge real-time voice AI capabilities with practical SaaS reliability.',
     ],
     role: 'Product & Engineering Contributor',
@@ -51,7 +51,7 @@ export const projects: Project[] = [
     stack: ['Voice AI Systems', 'Python', 'API Integrations', 'SaaS Architecture'],
     explores: ['Voice-first interaction', 'AI-assisted reception', 'SaaS product engineering'],
     links: [{ label: 'Ask about this work', url: '/contact' }],
-    imageAlt: 'Generative abstract acoustic ribbons and solar-violet harmonics representing Weeber voice AI',
+    imageAlt: 'Generative abstract acoustic ribbons and solar-violet harmonics representing Vent voice AI',
   },
   {
     slug: 'nox',

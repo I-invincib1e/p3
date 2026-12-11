@@ -9,7 +9,7 @@ import { SpaceGeometryPlate } from '@/components/ui/SpaceGeometryPlate';
 import { useGoSection } from '@/lib/navigation';
 
 const envHighlights = [
-  { label: 'Voice AI Startup', value: 'Weeber SaaS' },
+  { label: 'Voice AI Startup', value: 'Vent SaaS' },
   { label: 'Client Commerce', value: 'Shopify + Webhooks' },
   { label: 'Enterprise Exposure', value: 'Structured Ops' },
 ];

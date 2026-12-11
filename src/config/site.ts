@@ -57,7 +57,7 @@ export const experience: ExperienceEntry[] = [
     id: 'weeber',
     index: '01',
     role: 'Product & Engineering Contributor',
-    organization: 'Weeber',
+    organization: 'Vent',
     period: 'Mar 2026 – Aug 2026',
     summary: 'Built conversational workflows and SaaS tooling for a voice-first AI receptionist platform.',
     highlights: [

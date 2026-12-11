@@ -36,7 +36,7 @@ export const arsenal: ArsenalNode[] = [
     group: 'ai',
     x: 80,
     y: 22,
-    note: 'Explored through startup product work on Weeber—real-time conversational call flows and voice-first UX.',
+    note: 'Explored through startup product work on Vent—real-time conversational call flows and voice-first UX.',
     links: ['ai-agents', 'apis', 'saas'],
   },
   {

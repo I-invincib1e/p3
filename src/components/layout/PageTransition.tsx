@@ -2,8 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { createPortal } from 'react-dom';
 import { useLocation, type Location } from 'react-router-dom';
 import gsap from 'gsap';
-import { person } from '@/config/site';
 import { hasSeenIntro, markIntroSeen, onReboot } from '@/lib/intro';
+import { projects } from '@/config/projects';
 import { useReducedMotion } from '@/lib/motion';
 
 export function PageReady({ onReady }: { onReady: () => void }) {
@@ -75,5 +75,28 @@ export function PageTransition({ children }: { children: (location: Location, re
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location, reduced, reboot]);
 
-  return <>{children(displayed, ready)}{createPortal(<div ref={banner} className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-8 bg-platinum px-5 text-obsidian" style={{ visibility: 'hidden' }} aria-label="Page transition"><button type="button" onClick={() => { earliest.current = 0; reveal(); }} className="absolute right-5 top-5 min-h-[44px] border border-obsidian/30 px-4 text-sm text-obsidian">Skip animation</button><span className="font-mono text-[10px] uppercase tracking-[0.3em]">Personal portfolio</span><span className="font-display text-[clamp(2rem,7vw,6rem)]">{person.name}</span><div className="h-px w-48 bg-obsidian/15"><div ref={line} className="h-full w-full origin-left bg-obsidian" /></div><span className="font-mono text-[9px] uppercase tracking-[0.2em]">{displayed.pathname === '/' ? 'Opening the portfolio' : 'Entering / ' + displayed.pathname.split('/').filter(Boolean).join(' / ')}</span></div>, document.body)}</>;
+  const bannerText = useCallback((path: string) => {
+    if (path === '/') return { eyebrow: 'Rushikesh Pawar', title: 'Portfolio' };
+    if (path.startsWith('/lab/')) {
+      const section = path.split('/')[2] ?? '';
+      const label = section
+        .split('-')
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+      return { eyebrow: 'Rushikesh Pawar · LAB', title: label || 'Lab' };
+    }
+    if (path.startsWith('/lab')) return { eyebrow: 'Rushikesh Pawar · LAB', title: 'Lab' };
+    if (path.startsWith('/projects/')) {
+      const slug = path.split('/')[2] ?? '';
+      const project = projects.find((p) => p.slug === slug);
+      return { eyebrow: 'Rushikesh Pawar · Work', title: project?.name ?? 'Project' };
+    }
+    if (path === '/projects' || path === '/work') return { eyebrow: 'Rushikesh Pawar', title: 'Selected Work' };
+    if (path === '/about') return { eyebrow: 'Rushikesh Pawar', title: 'About' };
+    if (path === '/contact') return { eyebrow: 'Rushikesh Pawar', title: 'Contact' };
+    return { eyebrow: 'Rushikesh Pawar', title: 'Portfolio' };
+  }, []);
+  const bannerCopy = bannerText(displayed.pathname);
+
+  return <>{children(displayed, ready)}{createPortal(<div ref={banner} className="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-8 bg-platinum px-5 text-obsidian" style={{ visibility: 'hidden' }} aria-label="Page transition"><button type="button" onClick={() => { earliest.current = 0; reveal(); }} className="absolute right-5 top-5 min-h-[44px] border border-obsidian/30 px-4 text-sm text-obsidian">Skip animation</button><span className="font-mono text-[10px] uppercase tracking-[0.3em]">{bannerCopy.eyebrow}</span><span className="font-display text-[clamp(2rem,7vw,6rem)]">{bannerCopy.title}</span><div className="h-px w-48 bg-obsidian/15"><div ref={line} className="h-full w-full origin-left bg-obsidian" /></div><span className="font-mono text-[9px] uppercase tracking-[0.2em]">{displayed.pathname === '/' ? 'Opening the portfolio' : 'Entering / ' + displayed.pathname.split('/').filter(Boolean).join(' / ')}</span></div>, document.body)}</>;
 }

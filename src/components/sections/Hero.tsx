@@ -32,7 +32,7 @@ export function Hero() {
   }, []);
 
   return <section ref={sectionRef} id="hero" data-tint="0.08" className="cinematic-hero relative flex flex-col px-5 pb-4 pt-16 sm:px-7 md:px-10 md:pt-[72px]" aria-label="Introduction">
-    <div className="flex items-center justify-between gap-6 border-b border-white/15 pb-4"><span className="eyebrow">Personal portfolio / Invi</span><span className="hidden max-w-xs text-right text-[11px] text-platinum-muted sm:block">{person.availability}</span></div>
+    <div className="flex items-center justify-between gap-6 border-b border-white/15 pb-4"><span className="eyebrow">Invi · Rushikesh Pawar</span><span className="hidden max-w-xs text-right text-[11px] text-platinum-muted sm:block">{person.availability}</span></div>
     <HeroSignalField />
     <div className="hero-identity relative z-10 shrink-0">
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4"><p className="text-[10px] tracking-[0.08em] text-platinum-muted sm:text-xs">AI Engineer · Software Developer · MCA Student</p><MagneticButton to="/work" className="min-h-[44px] gap-3 text-xs text-platinum">View my work <ArrowDownRight className="h-4 w-4" aria-hidden /></MagneticButton></div>
