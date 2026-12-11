@@ -10,7 +10,7 @@
 - **Hero (user-driven):** hero sells visually, not textually. Banner doubles as full-screen loading/intro. **"RUSHIKESH PAWAR" edge-to-edge, one uninterrupted line near hero bottom** (fit-to-width, verified narrow screens). Line above: "AI Engineer · Software Developer · MCA Student". Upper space = pointer-reactive "signal field"; static fallback for touch. Scroll: artwork stretches/recedes, no scroll trapping; discreet "View my work". No planets, floating cards, fake screens, dashboard controls.
 - Projects: strongest AI project larger/distinctive; real screenshots or clearly labelled sketches; each shows contribution + one meaningful decision; varied layouts.
 - **Pages are self-dedicated (user):** each page serves its own purpose only; LAB stays in main navigation and cross-navigates within its own sections.
-- **Agent-readable design system (new direction):** LAB/design-system docs must be consumable by browserless agents — expand existing `/llms.txt` generation (no competing duplicate), add `/llms-full.txt` + per-category docs, publish machine-readable tokens/components JSON in `public/`, pre-render LAB pages so raw HTML is readable, use explicit Must/Must-not rules, point coding agents at docs via AGENTS.md-style pointers.
+- **Agent-readable design system:** LAB/design-system docs consumable by browserless agents — docs generated from the same configs that render the site so content can't drift; point coding agents at docs via AGENTS.md-style pointers.
 
 ## Brand personality & voice
 
@@ -28,7 +28,8 @@
 - Hidden terminal = dev/secrets hub; all commands plus `lab` / `lab <name>`.
 - Accessibility: semantic HTML, keyboard reachable, WebGL/static fallbacks, readable before shaders init; mobile concise.
 - **Tables/lists must have active interactions** (expandable rows/stages, inspectable elements).
-- Core tokens in play: base `#060609`, violet accent `#b99dff`, warm gold `#e8b36d`, ivory `#f0ece6` — to be exposed as machine-readable tokens for the design system.
+- Core tokens: base `#060609`, violet accent `#b99dff`, warm gold `#e8b36d`, ivory `#f0ece6` — now exposed as machine-readable tokens.
+- **Switch component pattern (settled):** compact pill (~36×20) with vertically centred dot sliding between on/off ends; invisible 44px hit target preserved; settings panel already matched this — LAB panel was the outlier.
 
 ## Decisions, constraints & rationale
 
@@ -37,11 +38,12 @@
 - Intro/loading banner is one unified system; reveal only when destination content ready.
 - **Hero desktop-fit fix (implemented):** reduced header-to-hero gap, no fixed desktop min-height; not yet visually verified by user.
 - **SEO (implemented):** generated `sitemap.xml`, `robots.txt`, `llms.txt`, page metadata, non-JS-crawler summaries/links for all 15 pages; regenerated at publish.
-- All preferences in localStorage; no backend. Production build and TS checks pass.
+- All preferences in localStorage; no backend. Production build, typecheck, and lint pass.
 - **Project rename (user):** "Weeber" → **"Vent"** everywhere (names, descriptions, captions, search; old links preserved).
-- **LAB reuse direction (user confirmed + implementation started):** LAB examples are **freely reusable** (personal + commercial). Implemented: free reuse permission with third-party exclusions and setup warnings for original LAB/Helios code. Remaining: isolate copied examples from portfolio helpers; measure load/responsiveness/workload; render only visible examples, stop offscreen effects, quality limits, reduced-motion/unsupported fallbacks; self-contained copies; separate reusable foundations from personal branding; honest **Lightweight / Adaptive / Demanding** labels backed by measurement; small dependable first collection verified standalone.
-- **Performance work (implemented):** background previews load on demand; nebula suspends offscreen/in hidden tabs, respects reduced motion, targets 30 fps; type mismatch in deferred-loading check fixed. No unsupported speed labels claimed.
-- **Agent-docs approach (decided):** extend existing `llms.txt` generator rather than add a second file; generate agent docs from the same content as the site for consistency; distinguish example controls from component props; mark unverified info explicitly; static files only — no MCP server or extra server for now; verify deployed responses return docs, not the SPA loading shell.
+- **LAB reuse direction (user confirmed + partially implemented):** LAB examples are **freely reusable** (personal + commercial). Implemented: free reuse permission with third-party exclusions and setup warnings. Remaining: isolate copied examples from portfolio helpers; measure load/responsiveness/workload; render only visible examples, stop offscreen effects, quality limits, reduced-motion/unsupported fallbacks; self-contained copies; separate reusable foundations from personal branding; honest **Lightweight / Adaptive / Demanding** labels backed by measurement; small dependable first collection verified standalone.
+- **Performance work (implemented):** background previews load on demand; nebula suspends offscreen/in hidden tabs, respects reduced motion, targets 30 fps; deferred-loading type mismatch fixed. No unsupported speed labels claimed.
+- **Agent-docs generator (implemented):** extends existing crawler generator; emits `llms.txt` index, `llms-full.txt`, per-category Markdown under `/docs/`, `design-system.json`, `components.json` (with honest `requiresPortfolioHelpers` flag), and enriched LAB page HTML with real content (component lists, tokens, principles) so curl returns docs, not loading shell. `AGENTS.md` pointer file added. Technical note: Vite's config loader ignores project aliases, so docs generation runs at `closeBundle` — a data entry is bundled with esbuild (`@/` alias injected, image loader set) and evaluated; single source of truth stays in LAB configs.
+- Static files only — no MCP server or extra server for now; docs distinguish example controls from component props; unverified info marked explicitly.
 
 ## Open questions & assumptions
 
@@ -51,6 +53,4 @@
 - **LAB pending:** text-overlay toggle behaviour verification, category persistence check, full performance/portability audit; standalone isolation of examples from portfolio helpers; real-device measurements; phones get curated subset; keyboard access, preview-switch failure recovery, favourites/search edge cases.
 - Browser verification still needed: intro/wipe timing, rapid navigation, contextual banner text, hero name fit on full desktop + mobile.
 - Runtime unverified: all six lab experiments on phone + desktop (esp. Artificial Life drawing, Geometry Engine drag); new scroll interactions and canvas stage inspection untested.
-- SEO additions not browser-verified; republish needed for sitemap/robots/llms.txt to go live.
-- **Agent-docs pending:** implement `/llms-full.txt`, per-category docs, `design-system.json` tokens/props; confirm LAB routes pre-render for plain-HTTP agents (curl test on `/lab/design-system`); validate JSON and links; whether hosting rules serve raw content vs SPA shell.
-- Design system documentation split (personal brand vs reusable foundations) not yet done.
+- SEO additions not browser-verified; republish needed for sitemap/robots/llms.txt to …
