@@ -280,6 +280,10 @@ function createPerfStore() {
       return version;
     },
 
+    getListenerCount() {
+      return listeners.size;
+    },
+
     getSnapshot(): PerfSnapshot {
       const list = Array.from(workloads.values())
         .map((w) => ({ ...w }))

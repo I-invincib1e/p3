@@ -93,9 +93,9 @@ const tsTokenSnippet = `export const helios = {
     hairline: '${designTokens.colors.hairline}',
   },
   typography: {
-    display: ${designTokens.typography.display},
-    sans: ${designTokens.typography.sans},
-    mono: ${designTokens.typography.mono},
+    display: '${designTokens.typography.display}',
+    sans: '${designTokens.typography.sans}',
+    mono: '${designTokens.typography.mono}',
   },
   motion: {
     easeExpo: '${designTokens.motion.easeExpo}',

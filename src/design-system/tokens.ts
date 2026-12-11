@@ -1,5 +1,15 @@
 // Helios Design System — Portable design tokens for the Obsidian / Warm Platinum / Violet-Silver system.
 // Decoupled from personal copy so this module can be lifted into any React + Tailwind site.
+// All raw RGB channels, planetary accents, font stacks, and motion curves derive from `./canonical.js`.
+
+import {
+  CANONICAL_FONT_FAMILIES,
+  CANONICAL_LAYOUT,
+  CANONICAL_MOTION,
+  CANONICAL_PLANETARY_ACCENTS,
+  CANONICAL_RGB_CHANNELS,
+  rgbChannelToHex,
+} from './canonical.js';
 
 export const designSystemMeta = {
   name: 'Helios',
@@ -9,41 +19,42 @@ export const designSystemMeta = {
   author: 'Rushikesh Pawar (Invi)',
 } as const;
 
+const canvasHex = rgbChannelToHex(CANONICAL_RGB_CHANNELS.obsidian);
+const surfaceHex = rgbChannelToHex(CANONICAL_RGB_CHANNELS['obsidian-2']);
+const surfaceElevatedHex = rgbChannelToHex(CANONICAL_RGB_CHANNELS['obsidian-3']);
+const foregroundHex = rgbChannelToHex(CANONICAL_RGB_CHANNELS.platinum);
+const foregroundMutedHex = rgbChannelToHex(CANONICAL_RGB_CHANNELS['platinum-muted']);
+const foregroundDimHex = rgbChannelToHex(CANONICAL_RGB_CHANNELS['platinum-dim']);
+const accentHex = rgbChannelToHex(CANONICAL_RGB_CHANNELS['violet-300']);
+const accentStrongHex = rgbChannelToHex(CANONICAL_RGB_CHANNELS['violet-400']);
+const silverGlowHex = rgbChannelToHex(CANONICAL_RGB_CHANNELS['silver-glow']);
+
 export const designTokens = {
   colors: {
-    canvas: '#060609',
-    surface: '#0d0c13',
-    surfaceElevated: '#161420',
-    foreground: '#f0ece6',
-    foregroundMuted: '#b6b0c4',
-    foregroundDim: '#7f7890',
-    accent: '#b99dff',
-    accentStrong: '#9d7aff',
-    silverGlow: '#d8d4f0',
-    hairline: 'rgb(240 236 230 / 0.09)',
+    canvas: canvasHex,
+    surface: surfaceHex,
+    surfaceElevated: surfaceElevatedHex,
+    foreground: foregroundHex,
+    foregroundMuted: foregroundMutedHex,
+    foregroundDim: foregroundDimHex,
+    accent: accentHex,
+    accentStrong: accentStrongHex,
+    silverGlow: silverGlowHex,
+    hairline: `rgb(${CANONICAL_RGB_CHANNELS.line} / 0.09)`,
   },
-  planetaryAccents: {
-    sol: '#e8b36d',
-    mercury: '#cfc9c0',
-    earth: '#8cbef2',
-    mars: '#d68262',
-    jupiter: '#d6b692',
-    saturn: '#decba3',
-    uranus: '#9bd5de',
-    neptune: '#8d9bf0',
-  },
+  planetaryAccents: { ...CANONICAL_PLANETARY_ACCENTS },
   typography: {
-    display: '"Fraunces", Georgia, serif',
-    sans: '"Plus Jakarta Sans", system-ui, sans-serif',
-    mono: '"JetBrains Mono", ui-monospace, monospace',
+    display: CANONICAL_FONT_FAMILIES.display.join(', '),
+    sans: CANONICAL_FONT_FAMILIES.sans.join(', '),
+    mono: CANONICAL_FONT_FAMILIES.mono.join(', '),
   },
   motion: {
-    easeExpo: 'cubic-bezier(0.16, 1, 0.3, 1)',
-    easeSpring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+    easeExpo: CANONICAL_MOTION.easeExpo,
+    easeSpring: CANONICAL_MOTION.easeSpring,
   },
   layout: {
-    maxWidth: '1440px',
-    minTouchTargetPx: 44,
+    maxWidth: CANONICAL_LAYOUT.maxWidth,
+    minTouchTargetPx: CANONICAL_LAYOUT.minTouchTargetPx,
   },
 } as const;
 
@@ -61,7 +72,7 @@ export const heliosSwatches: SwatchSpec[] = [
     name: 'Obsidian Canvas',
     token: 'colors.canvas',
     cssVar: '--helios-canvas',
-    value: '#060609',
+    value: designTokens.colors.canvas,
     role: 'Primary 60% viewport field',
     group: 'surfaces',
   },
@@ -69,7 +80,7 @@ export const heliosSwatches: SwatchSpec[] = [
     name: 'Obsidian Surface',
     token: 'colors.surface',
     cssVar: '--helios-surface',
-    value: '#0d0c13',
+    value: designTokens.colors.surface,
     role: 'Single-elevation cards & frames',
     group: 'surfaces',
   },
@@ -77,7 +88,7 @@ export const heliosSwatches: SwatchSpec[] = [
     name: 'Elevated Panel',
     token: 'colors.surfaceElevated',
     cssVar: '--helios-surface-elevated',
-    value: '#161420',
+    value: designTokens.colors.surfaceElevated,
     role: 'Interactive drawers & active rows',
     group: 'surfaces',
   },
@@ -85,7 +96,7 @@ export const heliosSwatches: SwatchSpec[] = [
     name: 'Warm Platinum',
     token: 'colors.foreground',
     cssVar: '--helios-fg',
-    value: '#f0ece6',
+    value: designTokens.colors.foreground,
     role: 'Primary display & body ink (16.9:1)',
     group: 'ink',
   },
@@ -93,7 +104,7 @@ export const heliosSwatches: SwatchSpec[] = [
     name: 'Platinum Muted',
     token: 'colors.foregroundMuted',
     cssVar: '--helios-fg-muted',
-    value: '#b6b0c4',
+    value: designTokens.colors.foregroundMuted,
     role: 'Lead copy & editorial prose (9.4:1)',
     group: 'ink',
   },
@@ -101,7 +112,7 @@ export const heliosSwatches: SwatchSpec[] = [
     name: 'Platinum Dim',
     token: 'colors.foregroundDim',
     cssVar: '--helios-fg-dim',
-    value: '#7f7890',
+    value: designTokens.colors.foregroundDim,
     role: 'Quiet eyebrows & tabular indexes (4.9:1)',
     group: 'ink',
   },
@@ -109,7 +120,7 @@ export const heliosSwatches: SwatchSpec[] = [
     name: 'Violet Silver',
     token: 'colors.accent',
     cssVar: '--helios-accent',
-    value: '#b99dff',
+    value: designTokens.colors.accent,
     role: 'Primary 10% interactive focus & links',
     group: 'accent',
   },
@@ -117,7 +128,7 @@ export const heliosSwatches: SwatchSpec[] = [
     name: 'Violet Strong',
     token: 'colors.accentStrong',
     cssVar: '--helios-accent-strong',
-    value: '#9d7aff',
+    value: designTokens.colors.accentStrong,
     role: 'Active controls & focus rings',
     group: 'accent',
   },
@@ -125,7 +136,7 @@ export const heliosSwatches: SwatchSpec[] = [
     name: 'Solar Gold',
     token: 'planetaryAccents.sol',
     cssVar: '--helios-sol',
-    value: '#e8b36d',
+    value: designTokens.planetaryAccents.sol,
     role: 'Sol origin horizon & warm highlights',
     group: 'accent',
   },

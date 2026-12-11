@@ -1,4 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  Suspense,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { completeTerminalInput, runCommand, type Line, type TermCtx } from '@/lib/terminalCommands';
@@ -9,9 +20,18 @@ import { useBus } from '@/lib/bus';
 import { useGoSection, useOpenProjectPage } from '@/lib/navigation';
 import { copyText } from '@/lib/clipboard';
 import { requestReboot } from '@/lib/intro';
+import { lazyNamed } from '@/lib/lazy';
 import { person } from '@/config/site';
 
-type Ctx = { open: boolean; setOpen: (o: boolean) => void; toggleOverdrive: () => boolean };
+const PerfObservatory = lazyNamed(() => import('@/components/ui/PerfObservatory'), 'PerfObservatory');
+
+type Ctx = {
+  open: boolean;
+  setOpen: (o: boolean) => void;
+  toggleOverdrive: () => boolean;
+  observatoryOpen: boolean;
+  setObservatoryOpen: (next: boolean | 'toggle') => boolean;
+};
 const TerminalContext = createContext<Ctx | null>(null);
 
 export function useTerminal() {
@@ -38,6 +58,8 @@ const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'Ar
 
 export function TerminalProvider({ children }: { children: ReactNode }) {
   const [open, setOpenState] = useState(false);
+  const [observatoryOpen, setObservatoryState] = useState(false);
+  const observatoryOpenRef = useRef(false);
   const bus = useBus();
   const { unlock } = useAchievements();
 
@@ -48,6 +70,13 @@ export function TerminalProvider({ children }: { children: ReactNode }) {
     },
     [unlock],
   );
+
+  const setObservatoryOpen = useCallback((next: boolean | 'toggle') => {
+    const resolved = next === 'toggle' ? !observatoryOpenRef.current : next;
+    observatoryOpenRef.current = resolved;
+    setObservatoryState(resolved);
+    return resolved;
+  }, []);
 
   const toggleOverdrive = useCallback(() => {
     bus.overdrive.on = !bus.overdrive.on;
@@ -79,17 +108,25 @@ export function TerminalProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [toggleOverdrive, unlock]);
 
-  const value = useMemo(() => ({ open, setOpen, toggleOverdrive }), [open, setOpen, toggleOverdrive]);
+  const value = useMemo(
+    () => ({ open, setOpen, toggleOverdrive, observatoryOpen, setObservatoryOpen }),
+    [open, setOpen, toggleOverdrive, observatoryOpen, setObservatoryOpen],
+  );
   return (
     <TerminalContext.Provider value={value}>
       {children}
+      {observatoryOpen && (
+        <Suspense fallback={null}>
+          <PerfObservatory onClose={() => setObservatoryOpen(false)} />
+        </Suspense>
+      )}
       {open && <TerminalPanel />}
     </TerminalContext.Provider>
   );
 }
 
 function TerminalPanel() {
-  const { setOpen, toggleOverdrive } = useTerminal();
+  const { setOpen, toggleOverdrive, setObservatoryOpen } = useTerminal();
   const { unlock, unlocked } = useAchievements();
   const quality = useQuality();
   const store = useQualityStore();
@@ -151,6 +188,7 @@ function TerminalPanel() {
     unlock,
     unlocked: () => unlockedRef.current,
     toggleOverdrive,
+    setObservatoryOpen,
     close: () => {
       window.clearTimeout(closeTimer.current);
       closeTimer.current = window.setTimeout(() => setOpen(false), 450);

@@ -30,6 +30,23 @@
   --error-300: 252 165 165;
   --error-500: 239 68 68;
   --line: 240 236 230;
+
+  /* Portable Helios semantic aliases (parity-checked against src/design-system/canonical.js) */
+  --helios-canvas: rgb(var(--obsidian));
+  --helios-surface: rgb(var(--obsidian-2));
+  --helios-surface-elevated: rgb(var(--obsidian-3));
+  --helios-hairline: rgb(var(--line) / 0.09);
+  --helios-fg: rgb(var(--platinum));
+  --helios-fg-muted: rgb(var(--platinum-muted));
+  --helios-fg-dim: rgb(var(--platinum-dim));
+  --helios-accent: rgb(var(--violet-300));
+  --helios-accent-strong: rgb(var(--violet-400));
+  --helios-sol: #e8b36d;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   color-scheme: dark;
 }
 

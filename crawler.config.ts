@@ -108,7 +108,7 @@ async function loadDocsData(): Promise<DocsData> {
     platform: 'node',
     packages: 'external',
     alias: { '@': resolve('src') },
-    loader: { '.jpg': 'dataurl', '.png': 'dataurl' },
+    loader: { '.jpg': 'dataurl', '.png': 'dataurl', '.webp': 'dataurl' },
     outfile,
     logLevel: 'silent',
   });

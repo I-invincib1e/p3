@@ -1,4 +1,6 @@
 /** @type {import('tailwindcss').Config} */
+import { CANONICAL_FONT_FAMILIES, CANONICAL_MOTION } from './src/design-system/canonical.js';
+
 const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 
 export default {
@@ -28,13 +30,13 @@ export default {
         line: v('line'),
       },
       fontFamily: {
-        display: ['"Fraunces"', 'Georgia', 'serif'],
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        display: [...CANONICAL_FONT_FAMILIES.display],
+        sans: [...CANONICAL_FONT_FAMILIES.sans],
+        mono: [...CANONICAL_FONT_FAMILIES.mono],
       },
       transitionTimingFunction: {
-        expo: 'cubic-bezier(0.16, 1, 0.3, 1)',
-        spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        expo: CANONICAL_MOTION.easeExpo,
+        spring: CANONICAL_MOTION.easeSpring,
       },
     },
   },

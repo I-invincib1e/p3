@@ -6,6 +6,8 @@
  * pull planetary texture URLs into the entry bundle unless a planet actually renders.
  */
 
+import { CANONICAL_PLANETARY_ACCENTS } from '../../design-system/canonical.js';
+
 export type PlanetId = 'sun' | 'mercury' | 'earth' | 'mars' | 'jupiter' | 'saturn' | 'uranus' | 'neptune';
 export type PlanetEdge = 'left' | 'right' | 'center';
 export type PlanetVariant = 'hero-half' | 'edge-half' | 'edge-rings' | 'gravity-core' | 'anchor' | 'wide' | 'compact';
@@ -63,7 +65,7 @@ export const PLANETS: Record<PlanetId, PlanetMetadata> = {
     purpose: 'Center of the system — identity, fundamentals, and momentum',
     sectionId: 'hero',
     alt: 'High-resolution solar observatory photograph of the Sun with golden granulation and coronal loops',
-    accent: '#e8b36d',
+    accent: CANONICAL_PLANETARY_ACCENTS.sol,
     edge: 'left',
     spinSeconds: 200,
     spinDirection: 1,
@@ -79,7 +81,7 @@ export const PLANETS: Record<PlanetId, PlanetMetadata> = {
     purpose: 'Dense, stripped-back rocky core — computer science and engineering discipline',
     sectionId: 'about',
     alt: 'Observatory photograph of planet Mercury with crisp silicate craters and sharp shadow terminator',
-    accent: '#cfc9c0',
+    accent: CANONICAL_PLANETARY_ACCENTS.mercury,
     edge: 'right',
     spinSeconds: 220,
     spinDirection: 1,
@@ -94,7 +96,7 @@ export const PLANETS: Record<PlanetId, PlanetMetadata> = {
     purpose: 'Living systems — where software ships into real startups and storefronts',
     sectionId: 'experience',
     alt: 'Orbital photograph of planet Earth showing continents, cloud formations, and night city lights along the terminator',
-    accent: '#8cbef2',
+    accent: CANONICAL_PLANETARY_ACCENTS.earth,
     edge: 'left',
     spinSeconds: 175,
     spinDirection: 1,
@@ -109,7 +111,7 @@ export const PLANETS: Record<PlanetId, PlanetMetadata> = {
     purpose: 'Field engineering — products, concepts, and public open-source code',
     sectionId: 'work',
     alt: 'Observatory photograph of planet Mars highlighting terracotta deserts and Valles Marineris canyons',
-    accent: '#d68262',
+    accent: CANONICAL_PLANETARY_ACCENTS.mars,
     edge: 'right',
     spinSeconds: 190,
     spinDirection: 1,
@@ -124,7 +126,7 @@ export const PLANETS: Record<PlanetId, PlanetMetadata> = {
     purpose: 'Strongest gravitational pull — holding core technical domains in orbit',
     sectionId: 'arsenal',
     alt: 'Observatory photograph of planet Jupiter showing swirling cloud bands and the Great Red Spot',
-    accent: '#d6b692',
+    accent: CANONICAL_PLANETARY_ACCENTS.jupiter,
     edge: 'center',
     spinSeconds: 155,
     spinDirection: 1,
@@ -139,7 +141,7 @@ export const PLANETS: Record<PlanetId, PlanetMetadata> = {
     purpose: 'Concentric rings of craft — real-time shaders and copyable UI modules',
     sectionId: 'laboratory',
     alt: 'Cassini observatory photograph of planet Saturn and its concentric translucent ring system',
-    accent: '#decba3',
+    accent: CANONICAL_PLANETARY_ACCENTS.saturn,
     wide: true,
     edge: 'right',
     spinSeconds: 0,
@@ -155,7 +157,7 @@ export const PLANETS: Record<PlanetId, PlanetMetadata> = {
     purpose: 'Sideways axial tilt — thinking differently through autonomous workflows',
     sectionId: 'workflows',
     alt: 'Observatory photograph of planet Uranus showing glacial cyan atmospheric haze and vertical ring',
-    accent: '#9bd5de',
+    accent: CANONICAL_PLANETARY_ACCENTS.uranus,
     edge: 'left',
     spinSeconds: 230,
     spinDirection: -1,
@@ -170,7 +172,7 @@ export const PLANETS: Record<PlanetId, PlanetMetadata> = {
     purpose: 'Outer horizon — off-duty curiosity and an open line for opportunities',
     sectionId: 'contact',
     alt: 'Observatory photograph of planet Neptune with deep cobalt bands and silver-violet methane cloud streaks',
-    accent: '#8d9bf0',
+    accent: CANONICAL_PLANETARY_ACCENTS.neptune,
     edge: 'right',
     spinSeconds: 195,
     spinDirection: 1,

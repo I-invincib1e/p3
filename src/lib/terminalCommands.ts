@@ -5,6 +5,8 @@ import { achievementList, hasDiscoveries, type AchievementId } from '@/lib/achie
 import { experiments } from '@/gfx/lab/experiments';
 import type { QualityMode } from '@/lib/quality';
 import { isReal } from '@/components/ui/Txt';
+import { perfStore } from '@/lib/perf';
+import { formatTerminalPerfSummary, parseDebugPerfCommand } from '@/lib/perfObservatory';
 
 export type Tone = 'muted' | 'accent' | 'ok' | 'warn' | 'err' | 'plain';
 export type Line = { text: string; tone?: Tone };
@@ -21,6 +23,7 @@ export type TermCtx = {
   unlock: (id: AchievementId) => void;
   unlocked: () => Set<AchievementId>;
   toggleOverdrive: () => boolean;
+  setObservatoryOpen: (open: boolean | 'toggle') => boolean;
   close: () => void;
   copy: (text: string) => void;
 };
@@ -40,7 +43,8 @@ const help: Line[] = [
   L('  lab [experiment]     list or launch a laboratory experiment'),
   L('  quality [mode]       auto | low | medium | high'),
   L('  sound [on|off]       ambient sound'),
-  L('  stats                what the GPU is up to'),
+  L('  stats                live telemetry summary'),
+  L('  debug perf [on|off]  toggle Helios Observatory overlay (or `snapshot`)'),
   L('  reboot               replay the opening sequence'),
   L('  ls | cat <file>      poke around'),
   L('  clear | exit'),
@@ -82,7 +86,7 @@ const files: Record<string, Line[]> = {
 
 export const commandNames = [
   'help', 'about', 'whoami', 'experience', 'skills', 'projects', 'open', 'contact', 'github', 'email', 'goto', 'quality',
-  'sound', 'stats', 'reboot', 'secrets', 'ls', 'cat', 'clear', 'exit', 'date', 'echo', 'joke', 'lab', 'invi',
+  'sound', 'stats', 'debug', 'reboot', 'secrets', 'ls', 'cat', 'clear', 'exit', 'date', 'echo', 'joke', 'lab', 'invi',
 ];
 
 const argSources: Record<string, () => string[]> = {
@@ -93,6 +97,7 @@ const argSources: Record<string, () => string[]> = {
   cat: () => Object.keys(files),
   quality: () => ['auto', 'low', 'medium', 'high'],
   sound: () => ['on', 'off'],
+  debug: () => ['perf', 'perf on', 'perf off', 'perf snapshot'],
 };
 
 export function completeTerminalInput(raw: string): { replacement?: string; candidates: string[] } {
@@ -238,8 +243,37 @@ export function runCommand(raw: string, ctx: TermCtx): Line[] | 'clear' {
     case 'fps':
     case 'renderer':
     case 'gpu': {
-      const fps = Math.round(ctx.fps());
-      return [L(`renderer   ${ctx.renderer()}`), L(`${ctx.qualityInfo()}`), L(`fps        ${fps || 'idle'}`), L(fps >= 55 ? 'The GPU is relaxed. Suspiciously relaxed.' : 'The GPU would like a word.', 'muted')];
+      const snap = perfStore.getSnapshot();
+      const lines = formatTerminalPerfSummary(snap).map((text) => L(text));
+      lines.push(L('Run `debug perf` to toggle the live Helios Observatory overlay.', 'muted'));
+      return lines;
+    }
+    case 'debug': {
+      const action = parseDebugPerfCommand(args);
+      if (action.kind === 'usage') {
+        return [
+          L('Usage: debug perf [on|off|toggle|snapshot]', 'warn'),
+          L('  debug perf           toggle the Helios Observatory overlay', 'muted'),
+          L('  debug perf snapshot  print measured/derived/unavailable metrics inline', 'muted'),
+        ];
+      }
+      if (action.kind === 'snapshot') {
+        return [
+          L('Helios Observatory · Instant Snapshot', 'accent'),
+          ...formatTerminalPerfSummary(perfStore.getSnapshot()).map((text) => L(text)),
+        ];
+      }
+      const next = ctx.setObservatoryOpen(
+        action.kind === 'toggle' ? 'toggle' : action.kind === 'open',
+      );
+      return [
+        L(
+          next
+            ? 'Helios Observatory mounted (sampling at 350ms). Run `debug perf off` to unmount.'
+            : 'Helios Observatory unmounted (0 DOM nodes, 0 telemetry listeners).',
+          next ? 'ok' : 'muted',
+        ),
+      ];
     }
     case 'reboot':
     case 'restart':
