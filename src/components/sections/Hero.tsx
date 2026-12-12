@@ -70,7 +70,7 @@ export function Hero() {
     <div className="hero-identity relative z-10 shrink-0">
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4"><p className="text-[10px] tracking-[0.08em] text-platinum-muted sm:text-xs">AI Engineer · Software Developer · MCA Student</p><MagneticButton to="/work" className="roll-trigger min-h-[44px] gap-3 text-xs text-platinum"><RollingText text="View my work" /> <ArrowDownRight className="h-4 w-4" aria-hidden /></MagneticButton></div>
       <h1 className="hero-name m-0 w-full py-2 font-display leading-[1.15] tracking-[-0.045em] text-platinum"><span ref={nameRef} className="inline-block whitespace-nowrap" style={{ letterSpacing: '-0.045em' }}>{person.name}</span></h1>
-      <div className="flex items-center justify-between border-t border-white/10 pt-3 text-[10px] text-platinum-muted"><span>Intelligent systems. Human curiosity.</span><a href="#highlights" className="roll-trigger inline-flex min-h-[44px] items-center gap-2 text-platinum"><RollingText text="Scroll to explore" /> <ArrowDownRight className="h-3.5 w-3.5" aria-hidden /></a></div>
+      <div className="flex items-center justify-between border-t border-white/10 pt-3 text-[10px] text-platinum-muted"><span>Intelligent systems. Human curiosity.</span><a href="#work" className="roll-trigger inline-flex min-h-[44px] items-center gap-2 text-platinum"><RollingText text="Scroll to explore" /> <ArrowDownRight className="h-3.5 w-3.5" aria-hidden /></a></div>
     </div>
   </section>;
 }

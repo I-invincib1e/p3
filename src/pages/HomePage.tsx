@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useHomeMotion } from '@/lib/useHomeMotion';
-import { HomeJourney } from '@/components/sections/HomeJourney';
 import { useLocation } from 'react-router-dom';
 import { site } from '@/config/site';
 import { Hero } from '@/components/sections/Hero';
-import { HomeHighlights } from '@/components/sections/HomeHighlights';
 import { HomeFeaturedProjects } from '@/components/sections/HomeFeaturedProjects';
+import { HomeCraft } from '@/components/sections/HomeCraft';
 import { HomeCompactContact } from '@/components/sections/HomeCompactContact';
 import { useDocumentMeta } from '@/lib/meta';
 import { useRevealOnScroll, useSectionTint } from '@/lib/useInView';
@@ -38,9 +37,8 @@ export function HomePage() {
     <main ref={mainRef} id="main" className="page-enter relative z-10">
       <div className="home-scroll-line pointer-events-none fixed inset-x-0 top-0 z-[80] h-[2px] origin-left bg-platinum/70" aria-hidden />
       <Hero />
-      <HomeHighlights />
       <HomeFeaturedProjects />
-      <HomeJourney />
+      <HomeCraft />
       <HomeCompactContact />
     </main>
   );

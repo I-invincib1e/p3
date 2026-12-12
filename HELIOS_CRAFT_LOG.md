@@ -181,3 +181,22 @@ Each entry records **what changed**, **why we built it that way**, **trade-offs*
   - Docs parity check verified `dist/components.json` (`67` unique items, `0` empty code exports), `dist/llms-full.txt` (`0` missing component names), `dist/design-system.json` (`#060609`, `9` swatches), and all `10` docs in `dist/docs/`.
   - Headless Chromium on `/lab/design-system` confirmed `0` errors, crisp Jupiter WebP horizon, and live computed `--helios-canvas: rgb(6 6 9)`, `--helios-surface: rgb(13 12 19)`, `--helios-fg: rgb(240 236 230)`, `--helios-accent: rgb(185 157 255)`, and `--ease-expo: cubic-bezier(0.16, 1, 0.3, 1)`.
   - **Helios 0.2 Roadmap Status**: All 8 phases (**Phases 0–7**) completed, verified, and logged.
+
+### Entry 013 — Home Page 4-Act Proof-First Restructure (`/` Deduplication & Lab Portal) *(Verified)*
+- **Goal**: Audit `/` against elite individual Awwwards-caliber portfolios (Snellenberg, Benoist, Freiberg, Coursey, Herasymenko), eliminate duplicated work/bio/CTA repetition on the main page, move proof ahead of philosophy, and surface the Helios Component Library & Lab directly on `/`.
+- **Diagnosis Fixed**:
+  - Removed back-to-back duplication where **Vent** and **Shopify/CodeSaathi** appeared in `HomeFeaturedProjects` and immediately again inside `HomeJourney` (`Vent` expanded by default).
+  - Removed split `/about` CTAs (`HomeHighlights` + unnumbered `HomeJourney`), missing `04 /` section numbering, repeated availability copy between Hero and Contact, duplicate `~/invi` terminal trigger above the Footer, and 3× repetitive `"Generative visual study · Not a product screenshot"` stamps on project cards.
+- **Changes**:
+  - **Lightweight Home Config (`src/config/home.ts`, `src/config/home.test.ts`)**: Added `HOME_FEATURED_SLUGS` (`['weeber', 'nox', 'shader-laboratory']`), `getHomeFeaturedProjects()`, and `homeCraftPortals` (3 LAB portals without importing heavy LAB bundles into the `/` entry chunk) plus 2 `node:test` unit tests.
+  - **Act 01 → 02 → 03 → 04 Sequence (`src/pages/HomePage.tsx`, `src/components/sections/Hero.tsx`, `HomeFeaturedProjects.tsx`, `HomeCraft.tsx`, `HomeCompactContact.tsx`)**:
+    - `01 / Signal` (`Hero`): Pointed `Scroll to explore` directly to `#work`.
+    - `02 / Selected work` (`HomeFeaturedProjects`): Promoted immediately after Hero with **Vent**, **Nox**, and live **Shader Laboratory**; consolidated the procedural-plate note into one editorial header caption and tightened card metadata (`role · period` + `Open dossier →`).
+    - `03 / Approach & The Lab` (`HomeCraft`): Replaced `HomeHighlights.tsx` and `HomeJourney.tsx` (deleted) with a focused 2-sentence thesis, single `/about` and `/lab/design-system` links, a hairline-ruled 3-column LAB index (`/lab/interfaces`, `/lab/ai`, `/lab/experiments`), and a quiet `Off-duty lenses` signature strip.
+    - `04 / Next conversation` (`HomeCompactContact`): Updated eyebrow to `04 /`, removed repeated availability line and duplicate `~/invi` button, and added `RollingText` to the primary CTA.
+- **Visual Polish Caught During Chromium Review**:
+  - Round 1 caught `data-animate` on individual `<li>` columns in `HomeCraft` causing vertical `border-l` hairlines to protrude ~12px below `<ol>`'s bottom rule during GSAP scroll scrub, and missing whitespace before `<br />` in display headings for screen-reader text. Moved `data-animate` onto `<ol>` and added explicit spaces before `<br />`; Round 2 confirmed razor-flush grid alignment.
+- **Verified Live Runtime Checks (`1440×900` + `390×844` Chromium + `node:test`)**:
+  - **63 / 63** unit tests pass (`node:test`), `compile_applet` + `lint_applet` 0 errors.
+  - Headless Chromium verified `4` sequential sections (`hero`, `work`, `craft`, `contact`), `Vent` appearing once on `/`, working `ProjectOverlay` open/close, live `/lab/ai` portal navigation, intact `/about` experience ledger, `0` horizontal overflow on desktop and mobile (`390×844`), and `0` console/page errors.
+

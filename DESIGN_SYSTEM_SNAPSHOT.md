@@ -99,8 +99,8 @@ src/
 │   │   ├── PageTransition.tsx
 │   │   ├── SettingsDock.tsx
 │   │   └── SubpageShell.tsx
-│   ├── sections/                   (Hero, HomeHighlights, HomeFeaturedProjects, HomeJourney,
-│   │                                HomeCompactContact, About, Arsenal, Contact, Experience,
+│   ├── sections/                   (Hero, HomeFeaturedProjects, HomeCraft, HomeCompactContact,
+│   │                                About, Arsenal, Contact, Experience,
 │   │                                HeroSignalField, LabPanels, Laboratory, LiquidGateway,
 │   │                                MentalOS, Projects, WorkflowPlayground, mentalOsApps)
 │   └── ui/
@@ -3389,7 +3389,7 @@ Animation-mechanism legend: **WebGL** (raw WebGL context), **WebGPU**, **R3F** (
 
 ### Section components (`src/components/sections/`)
 
-Composition-level blocks (Hero, HomeHighlights, HomeFeaturedProjects, HomeJourney, HomeCompactContact, About, Arsenal, Contact, Experience, HeroSignalField, LabPanels, Laboratory, LiquidGateway, MentalOS, Projects, WorkflowPlayground, mentalOsApps). Their animation budget comes from `useHomeMotion` scrubbing, `data-animate` reveals, `ShaderPreview`/`PlanetSphere` mounts, `HeroSignalField` SVG breathing, and CSS keyframes. (`HeroScene` and `EditorialRibbon` are unused; `LazySection` is only re-exported by `src/design-system/index.ts`.)
+Composition-level blocks (Hero, HomeFeaturedProjects, HomeCraft, HomeCompactContact, About, Arsenal, Contact, Experience, HeroSignalField, LabPanels, Laboratory, LiquidGateway, MentalOS, Projects, WorkflowPlayground, mentalOsApps). Their animation budget comes from `useHomeMotion` scrubbing, `data-animate` reveals, `ShaderPreview`/`PlanetSphere` mounts, `HeroSignalField` SVG breathing, and CSS keyframes. (`HeroScene`, `HomeHighlights`, and `HomeJourney` were retired; `EditorialRibbon` is unused; `LazySection` is only re-exported by `src/design-system/index.ts`.)
 
 ---
 
